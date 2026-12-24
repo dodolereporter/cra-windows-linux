@@ -310,6 +310,7 @@
   host.window?.((state) => { told = state; });
   /** The engine can take the system's picture of a drag away, until it says otherwise. */
   let carries = $state(true);
+  // svelte-ignore state_referenced_locally
   host.drag?.((what) => { if (what.stays) carries = false; else pageHas(what, (id) => find((shell?.spaces ?? []).flatMap((s) => [...s.favorites, ...s.pinned, ...s.today]), id)); });
   // svelte-ignore state_referenced_locally
   host.captions?.((look) => { desktops.told = look; });
