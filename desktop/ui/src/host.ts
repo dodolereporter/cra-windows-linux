@@ -1,5 +1,6 @@
 // The shell behind the interface: desktop/shell/Shell.swift through the engine. `ShellState` and `Command` are its
 // ShellState and ShellCommand.
+import type { SplitPicture } from "./splitPicture";
 /** A tab container, its colour "#RRGGBB"; and those a space lists, `usual` its default one, `off` while Settings has them off. */
 export interface Container { id: string; name: string; color: string }
 export interface Containers { list: Container[]; usual?: string; off?: boolean }
@@ -36,7 +37,7 @@ export interface Row {
 /** A row of a live folder's menu, or of a space's Live Folders (CraCore's DesktopLiveFolder.Item). `note`: text alone. */
 export interface LiveMenuRow { title: string; action?: string; name?: string; value?: string; id?: string; on?: boolean; off?: boolean; note?: boolean; under?: LiveMenuRow[][] }
 export interface Palette {
-  dark: boolean; ground: string; grain?: { texture: string; opacity: number; blend: "multiply" | "screen" | "hard-light" }; /** Where the desktop shows through [DesktopGlass]. */ glass?: { blurred: string; sharp?: string; resting: string }; ink: string; secondaryInk: string; hover: string; selected: string; separator: string; pill: string;
+  dark: boolean; ground: string; /** In a window that isn't in front, for a theme with no `glass`. */ resting?: string; grain?: { texture: string; opacity: number; blend: "multiply" | "screen" | "hard-light" }; /** Where the desktop shows through [DesktopGlass]. */ glass?: { blurred: string; sharp?: string; resting: string }; ink: string; secondaryInk: string; hover: string; selected: string; separator: string; pill: string;
   pillHover: string; address: string; placeholder: string; sectionTitle: string; /** [ArcMenuTones] the + menu's, light or dark as the window. */ menu?: { fill: string; hover: string; separator: string; shortcut: string; disabled: string; ink: string }; /** [ToastTones] */ toast?: { fill: string; top: string; bottom: string; ink: string }; clear: string; rowGlyph: string; rowClose: string; badge: string; emptyCard: string; cardInk: string; cardStar: string; cardEdge: string; tipFill: string; tipEdge: string; tipTitle: string; tipCap: string; tipGlyph: string; tipCapEdge: string; addFill: string; addInk: string; railLines: string; railInside: string; folderTint: string; folderFill: string; folderBack: string; floatingDark: boolean;
 }
 /** SpaceIcon: `symbol` is an SF Symbol's name, `image` a PNG in base64, `tinted` in the theme's ink. */
@@ -46,11 +47,15 @@ export interface Space extends IconOf {
   /** Its profile's id; none: Default. */
   profile?: string;
   favoritesList: string; pinnedList: string; todayList: string; favorites: Row[]; /** "Drag to add Favorites" stands where they go. */ favoritesCard?: boolean; pinned: Row[]; today: Row[];
+  /** Tidy on the line above Today: it can sort the tabs, or is at it. */
+  tidy?: "offered" | "running";
   liveFolders?: LiveMenuRow[];
   menu?: SpaceMenuState; containers?: Containers; headerHidden?: boolean; /** Its pinned tabs are folded under its name. */ folded?: boolean;
   /** Where Move to Folder ▸ goes. */
   places?: { id: string; title: string; depth: number }[];
 }
+/** The Create a Space page's draft (Shell+NewSpace.swift): `chosen` once a theme was picked, `making` once Create Space was pressed. */
+export interface NewSpace extends IconOf { id: string; name: string; chosen?: boolean; ready: boolean; button: string; profile?: string; profileName: string; usual: string; engine?: string; engines: { keyword: string; name: string }[]; making?: boolean }
 /** Settings ▸ Design where it isn't Arc's (CraCore's DesktopAppearance): `css` goes over look.css, in points. */
 export interface Look {
   css?: Record<string, number>; margin: number; corner: number; /** The page fills the window. */ fills?: boolean; narrow?: boolean;
@@ -92,7 +97,8 @@ export interface SettingRow { id: string; title: string; detail: string; value: 
   ticks?: boolean;
   buttons?: { value: string; title: string }[]; busy?: boolean;
   /** A row that only tells something, and in red. */
-  note?: string; failed?: boolean }
+  note?: string; failed?: boolean;
+  /** A white glyph on a colour before its name. */ tile?: { symbol: string; colour: "blue" | "purple" } }
 /** "adaway", "anudeep" or a list's address. */
 export interface BlockListRow { id: string; name: string; detail: string; on: boolean; count?: string; fetching: boolean; failure?: string; removable: boolean }
 export interface BlockListsState {
@@ -120,6 +126,8 @@ export interface BoostEditorState {
   id: string; name: string; host: string; canUndo: boolean; canShare: boolean; invert: boolean; plain: boolean; contrast: number; brightness: number; saturation: number; font?: number;
   wheel: { big: number[]; small: number[]; sweep: number; tinted: boolean; tint: string; accent: string; tintRim: string; accentRim: string };
   zapped: string[]; zapping: boolean; picking: boolean; devTools: boolean; code: boolean; js: boolean; text: string;
+  /** What Size and Case say of a change, in its colour, and what Code has in it. */ size?: { text: string; colour: string }; letters?: { text: string; colour: string }; written: string;
+  /** The code's coloured parts: a kind (code.ts), its start and its end, in turn; and what can follow the caret. */ spans: number[]; choices?: { at: number; prefix: string; rows: string[] };
 }
 /** The picker's menu, at the click in the panes' area. */
 export interface BoostPick { x: number; y: number; rows: { action: string; title: string; off: boolean }[] }
@@ -174,7 +182,8 @@ export interface EnginesState {
   /** The extension that sets the engine, and what was picked. */
   blocked?: { name: string; engine: string };
 }
-export interface ImportItem { title: string; icon?: string; folder?: number }
+/** `folder`: how many are in it; `at`: its place in the preview's lists; `open`: only of a folder that opens; `depth`: how many it is in. */
+export interface ImportItem { title: string; icon?: string; folder?: number; split?: boolean; at?: string; open?: boolean; depth?: number }
 /** The first launch's steps around the import (Shell+Onboarding.swift). */
 export interface OnboardingState {
   intro: boolean; neighbours: string[]; isDefault: boolean; setDefault: boolean; atLogin: boolean; adAway: boolean; anudeep: boolean;
@@ -183,11 +192,11 @@ export interface OnboardingState {
 }
 /** The import window (Shell+Import.swift). */
 export interface ImportState {
-  step: "cover" | "defaultBrowser" | "privacy" | "source" | "unlock" | "file" | "spaces" | "progress" | "result" | "pins" | "personalize" | "outro"; browsers: { id: string; name: string; here: boolean }[]; browser?: string; name: string;
+  step: "cover" | "defaultBrowser" | "privacy" | "source" | "unlock" | "file" | "spaces" | "extensions" | "progress" | "result" | "pins" | "personalize" | "outro"; browsers: { id: string; name: string; here: boolean }[]; browser?: string; name: string;
   spaces: { id: number; title: string; emoji: string; tabs: number; on: boolean }[]; extras: { id: string; title: string; detail: string; on: boolean }[]; profiles: { id: string; name: string; on: boolean }[];
   preview?: { title: string; emoji: string; on: boolean; palette: Palette; favorites: ImportItem[]; pinned: ImportItem[]; today: ImportItem[] }; colours?: string[]; accent?: string;
   tiles: { id: string; title: string; detail: string; state: "waiting" | "working" | "done" | "failed"; skipped: { title: string; url: string; reason: string }[]; text: string }[];
-  onboarding?: OnboardingState;
+  onboarding?: OnboardingState; /** What it has from the Chrome Web Store, on their own step. */ extensions?: { id: string; name: string; version: string; icon?: string; on: boolean }[];
   ready: boolean; busy: boolean; finished: boolean; succeeded: boolean; problem?: string; takes: string; file?: string;
   /** What the browser keeps to itself, in a sentence. */
   kept?: string;
@@ -249,7 +258,7 @@ export interface SettingsState { agents?: AgentSettings;
   asksDefault?: boolean;
   engines?: EnginesState; profiles?: ProfilesState;
   page: string; tab: string; tabs: { id: string; title: string; first: string; pages: { id: string; title: string }[] }[];
-  sections: { title?: string; rows: SettingRow[]; footnote?: string; buttons?: { value: string; title: string }[] }[];
+  sections: { title?: string; rows: SettingRow[]; footnote?: string; buttons?: { value: string; title: string }[]; /** What it is about, in place of its title. */ intro?: string; /** Boxes to tick, without lines. */ checks?: boolean }[];
   shortcuts?: ShortcutRow[]; /** `current`: the tab in front, when it is one of them. */ pinShortcuts?: { groups: { title: string; rows: PinShortcut[] }[]; current?: string };
   /** Why the keys recorded for `id` weren't taken. */ shortcutNote?: { id: string; text: string }; priorities?: { id: string; title: string; subtitle: string }[];
 }
@@ -297,11 +306,14 @@ export interface ShellState {
   reveals: number;
   /** With no tab, the pinned extensions: for the window's top, no page's bar being there. */
   loosePins?: Tile[];
+  bin?: DownloadStanding;
+  /** With the address in the sidebar: in its field, or in a `grid` over the favorites [PinnedExtensionGrid]. */
+  sidePins?: { tiles: Tile[]; grid?: { columns: number; gap: number; icon: number } };
   /** The extension's side panel on screen (Shell+SidePanel.swift); and how the engine draws what is an extension's. */
   sidePanel?: SidePanelState;
   extensionLook?: { popover?: boolean; headerAbove?: boolean; x?: number; y?: number };
   home?: HomeState;
-  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
+  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean; /** A button shares the address: with our menu, or Windows' panel. */ share?: "menu" | "panel" }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; newSpace?: NewSpace; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
   /** SVG, by live folder plugin. */
   pluginIcons?: Record<string, string>;
   profiles?: Profile[]; profileDialog?: ProfileDialogState;
@@ -312,6 +324,8 @@ export interface ShellState {
   translate?: TranslateState;
   /** The tabs' menus offer to watch a page. */
   watches?: boolean;
+  /** The system has a panel of its own to share a page. */
+  sharePanel?: boolean;
   /** The panes on screen, in the panes' area; none for a page alone with no bar. */
   panes?: PanesState;
   /** The panes just told go to their places over 0.2 s: `n` is new each time. */
@@ -331,6 +345,8 @@ export interface ShellState {
   back: boolean; forward: boolean; loading: boolean;
   /** Hide Space Header, with one space: its icon goes too. */
   hidesDock?: boolean;
+  /** Panes a split holds, when that isn't Arc's four. */
+  splitMost?: number;
   /** Folders are cards, and called groups. */
   cards?: boolean;
   /** Where a Blank Window's tabs can move. */
@@ -359,8 +375,10 @@ export interface ShellState {
   caption?: boolean;
   /** The bar that floats over its page: whether it is out, its slide in and out in ms, and whether it is the title bar. */
   floatBar?: { out: boolean; ms: number[]; title?: boolean };
-  /** Settings ▸ "Hide the title bar until you need it": the page has the room of the strip with the window's buttons. */
+  /** Settings ▸ "Window buttons" ▸ "Hidden until you need them": the page has the room of the strip with the window's buttons. */
   hidesTitle?: boolean;
+  /** Settings ▸ "Window buttons" ▸ In the sidebar: they are at its top, out or not, and no strip is above the page. */
+  sideButtons?: boolean;
   /** The window has the screen, and none of its buttons. */
   fullScreen?: boolean;
   /** The bar above the page has the address, or ← → ↻, in the sidebar's place. */
@@ -396,6 +414,13 @@ export interface QuickActionsState { rows: { alias: string; url?: string; script
 /** The engine's word on the window, and which of its buttons the pointer is on and holds: "minimize", "maximize", "close" or "". */
 export interface WheelTold { phase: "began" | "ended"; /** A touch pad, not a mouse's wheel. */ touch: boolean }
 /** `behind`: what there is behind the window [DesktopBehind]; `blurs`: the page can be blurred under a panel. */
+/** One of the desktop's own buttons: what it takes across, its picture's size, and its pictures, each once it is drawn. */
+export interface CaptionLook {
+  name: "minimize" | "maximize" | "close"; width: number; size: [number, number];
+  active: { normal?: string; hovered?: string; pressed?: string }; away: { normal?: string; hovered?: string; pressed?: string };
+}
+/** The desktop's, in its order; `ink`: what its glyphs are made of, unless it paints them. */
+export interface CaptionsTold { restored?: CaptionLook[]; maximized?: CaptionLook[]; ink?: "dark" | "light" }
 export interface WindowTold { active: boolean; maximized: boolean; hovered: string; pressed: string; behind?: "opaque" | "sharp" | "blurred"; blurs?: boolean }
 /** DesktopSidePanels.Shown: `pages` is what the pages need beside it. */
 export interface SidePanelState { key: string; name: string; icon?: string; width: number; pages: number }
@@ -423,11 +448,12 @@ export interface HomeState {
 export interface Place { x: number; y: number; width: number; height: number }
 export interface BarItem { kind: "back" | "forward" | "reload" | "extension" | "toggleSidebar" | "sites" | "translate" | "reader" | "addSplit" | "options" | "close" | "none" | "copyURL" | "divider" | "capturePortrait" | "capturePage" | "jsConsole" | "networkPanel" | "inspectElement" | "extensions"; enabled: boolean; id?: string; onHover: boolean; /** Reader is open; the page is translated. */ on?: boolean }
 export interface PaneBarState { left: BarItem[]; right: BarItem[]; lead: string; host: string; path: string; loading: boolean; fill?: string; ink?: string; dim?: string; hover?: string; /** Under the address. */ addressHover?: string; rule?: string; /** Arc's, over a Developer Mode site; `typed`: what it reads was typed there and left. */ developer?: { address: string; typed?: boolean; glyph: "lock" | "info" | "insecure"; divider: string; selection: string } }
-export interface PaneMenuRow { action: string; title: string; keys?: string; on?: boolean; under?: PaneMenuRow[] }
-export interface PaneState { id: string; title: string; /** Its whole address, for its tip. */ url?: string; frame: Place; focused: boolean; empty: boolean; easel?: boolean; /** Its whole address, when a click edits it in place. */ edit?: string; /** Its address's own menu. */ addressMenu?: PaneMenuRow[][]; bar?: PaneBarState; /** Its bar hides until it is needed (`floatBar`), and the page has its room. */ floats?: boolean; options: PaneMenuRow[][] }
+export interface PaneMenuRow { action: string; title: string; /** Its picture. */ layout?: SplitPicture; keys?: string; on?: boolean; under?: PaneMenuRow[] }
+export interface PaneState { id: string; title: string; /** Its whole address, for its tip. */ url?: string; frame: Place; focused: boolean; empty: boolean; easel?: boolean; /** Its whole address, when a click edits it in place. */ edit?: string; /** Its address's own menu. */ addressMenu?: PaneMenuRow[][]; bar?: PaneBarState; /** Its bar hides until it is needed (`floatBar`), and the page has its room. */ floats?: boolean; /** Dragged by its bar: its place is the room. */ lifted?: boolean; options: PaneMenuRow[][] }
 export interface PanesState {
   panes: PaneState[]; pins: Tile[]; dividers: { frame: Place; sideways: boolean }[]; /** How far past its gap a divider is grabbed. */ grab?: number; pill: number; pillHover: number; ring?: string; ringed?: string; glow: boolean;
-  region?: { frame: Place; label?: string }; replaces?: string;
+  /** `sideways`: it opens along the width. */
+  region?: { frame: Place; label?: string; sideways?: boolean }; replaces?: string;
 }
 /** The Peek over the page (Shell+Peek.swift); `origin` and `target` (x, y, width, height) are where it grows from and goes to, the whole area when there is none. */
 /** A Little Window (Shell+Little.swift): `card` is only its command bar. */
@@ -464,6 +490,8 @@ export interface CaptureState { page: string; n: number; shot: number; size: [nu
 export interface PortraitState { page: string; n: number; shot: number; size: [number, number]; look: { website: boolean; position: number; mark: boolean; leading: string; trailing: string; site: string; light: boolean } }
 /** Thrown from (`x`, `y`) at the Library button. */
 export interface DownloadFlight { n: number; x: number; y: number }
+/** On the Library button: the file, or the badge in its place while it runs; `row`: its own in the open list. */
+export interface DownloadStanding { n: number; name: string; running: boolean; row?: string }
 export interface DownloadRenamed { n: number; old: string; new: string }
 /** `stamp`: its picture is its file's. */
 export interface Download { id: string; name: string; line: string; picture: "file" | "badge" | "none"; progress?: number; path?: string; cloud?: boolean; stamp?: number; menu: { action: string; title: string }[][] }
@@ -505,6 +533,7 @@ export type Command =
   | { do: "texts" }
   /** The pointer keeps a toast that does something. */
   | { do: "toastHeld"; on: boolean }
+  | { do: "toastSwiped"; title: "begin" | "move" | "end"; /** To the right, and up. */ x?: number; y?: number }
   /** A Peek's card is `at`, pulled `x` to the side and `y` times its size. */
   | { do: "peekTug"; x: number; y: number; at: number[][] }
   /** The interface draws see-through over a dark glass or a pale one; its parts that are glass over the page (glass.cc). */
@@ -519,7 +548,7 @@ export type Command =
   | { do: "update"; title: string }
   /** Settings ▸ Profiles: choose, rename, delete or page, of the profile `id` (none: Default). */
   | { do: "profile"; title: string; id?: string; url?: string }
-  | { do: "selectTab"; id: string; title?: "row" }
+  | { do: "selectTab"; id: string; title?: "row" | "press" }
   | { do: "selectTab" | "closeTab" | "pinTab" | "unpinTab" | "favoriteTab" | "focusSpace" | "toggleFolder"; id: string }
   | { do: "createSpace"; title: string; emoji: string }
   /** One of `emoji`, `title` (a symbol) and `path` (a picture, tinted when `on`), or none of them. */
@@ -582,6 +611,7 @@ export type Command =
   | { do: "barHover"; n: number; x: number; y: number }
   | { do: "barReturn"; on: boolean; title?: "split" }
   | { do: "newTabPaste"; on?: boolean }
+  | { do: "newSpace"; title: "name" | "profile" | "engine" | "theme" | "create" | "made"; text?: string; id?: string; keyword?: string }
   | { do: "barNotice"; title: "show" | "dismiss" | "settings" | "learnMore" }
   | { do: "barTab" | "barLeaveScope" | "barEscape" | "barClose" | "barScrolled" }
   | { do: "systemDark"; on: boolean }
@@ -608,7 +638,7 @@ export type Command =
   | { do: "portrait"; title: "website" | "color" | "watermark" | "close"; n: number; x?: number }
   /** The engine's: a picture drawn here, a PNG in base64, to copy, save, or copy as Portrait's. */
   | { do: "captureDrawn"; title: "copy" | "save" | "portrait"; n: number; text: string }
-  | { do: "share"; title: "copy" | "mail" | "close" }
+  | { do: "share"; title: "copy" | "mail" | "close" | "toast.copy" | "toast.mail" | "toast.panel" }
   /** To the engine: where the site controls button is, which an extension's popup hangs from; nothing while there is none. */
   | { do: "sites"; at: number[][] }
   /** To the engine: the pinned extension's own button that was just pressed, for the popup it opens. */
@@ -650,7 +680,8 @@ export type Command =
   | { do: "peekPlace"; id: string; at: number[][]; on: boolean }
   | { do: "pageScale"; x: number; y: number }
   /** The pane `id` let go at (`x`, `y`) by its bar. */
-  | { do: "paneMove"; id: string; x: number; y: number }
+  | { do: "paneMove"; id: string; title: "lift" | "drag"; x: number; y: number }
+  | { do: "paneMove"; id: string; title: "drop" | "cancel" }
   /** The tab `id` on the middle of the row `url`, on its left half when `on`. */
   | { do: "combine"; id: string; url: string; on: boolean }
   /** To the engine: a key pressed in the interface, or a modifier let go, as cra_shell_key takes it. */
@@ -664,7 +695,7 @@ export type Command =
   /** To the engine: where the window can be dragged, but for the controls there. */
   | { do: "drag"; at: number[][]; but: number[][]; /** Under what is over the page as well. */ over: boolean }
   /** To the engine: where minimise, maximise and close are; nothing without Windows' own. */
-  | { do: "windowButtons"; at: number[][] }
+  | { do: "windowButtons"; at: number[][]; /** Which each is. */ names?: string[] }
   | { do: "quit" }
   /** The "⋯" menu's own: About, and the Edit menu's. */
   | { do: "menuAct"; title: string }
@@ -692,6 +723,8 @@ export interface Host {
   listen(told: (state: ShellState) => void): void;
   /** Heard before `listen`. */
   window?(told: (state: WindowTold) => void): void;
+  /** The desktop's own window buttons, and again when its theme changes. */
+  captions?(told: (look: CaptionsTold) => void): void;
   /** A touch pad's fingers come down or leave it, or a mouse's wheel turns. */
   wheel?(told: (what: WheelTold) => void): void;
 }
@@ -699,7 +732,7 @@ export interface Host {
 declare global {
   interface Window {
     /** The engine (engine/chromium/cra_desktop), at chrome://yor; it calls onState. */
-    craEngine?: { send(json: string): void; onState?: (json: string) => void; onWindow?: (json: string) => void; onWheel?: (json: string) => void };
+    craEngine?: { send(json: string): void; onState?: (json: string) => void; onWindow?: (json: string) => void; onButtons?: (json: string) => void; onWheel?: (json: string) => void };
     chrome?: { send?: (message: string, args: string[]) => void };
   }
 }
@@ -715,6 +748,7 @@ export function engineHost(): Host | undefined {
     send: (command) => engine.send(JSON.stringify(command)),
     listen: (told) => { engine.onState = (json) => told(JSON.parse(json) as ShellState); engine.send('{"do":"ready"}'); },
     window: (told) => { engine.onWindow = (json) => told(JSON.parse(json) as WindowTold); },
+    captions: (told) => { engine.onButtons = (json) => told(JSON.parse(json) as CaptionsTold); },
     wheel: (told) => { engine.onWheel = (json) => told(JSON.parse(json) as WheelTold); },
   };
 }

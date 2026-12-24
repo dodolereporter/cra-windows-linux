@@ -145,8 +145,9 @@ extension Shell {
             if LittleWindowBack.step(pageCanGoBack: pageNavs[page.id]?.back == true, hasPage: true, peek: false, by: .command) == .history { order("goBack", id: page.id) }
         case "copyURL":
             guard let page = littlePage else { break }
-            order("copy", text: CleanURL.withoutTrackers(page.url))
-            toast(L10n.tr("Copied Current URL"))
+            let url = CleanURL.withoutTrackers(page.url)
+            order("copy", text: url)
+            toastCopied(url, title: littleTitle)
         case "copyURLMarkdown":
             guard let page = littlePage else { break }
             order("copy", text: CleanURL.markdown(title: littleTitle, url: page.url))

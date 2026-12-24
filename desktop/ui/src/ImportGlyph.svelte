@@ -17,6 +17,8 @@
     warning: "M8 1.500a1.300 1.300 0 0 1 1.100.7l5.700 10.100a1.300 1.300 0 0 1-1.100 1.900H2.300a1.300 1.300 0 0 1-1.100-1.900L6.900 2.200A1.300 1.300 0 0 1 8 1.500ZM7.300 5.500l.2 4.200h1l.2-4.200ZM8 10.500a.8.8 0 1 0 0 1.600.8.800 0 0 0 0-1.600Z",
   };
   const drawn = {
+    folderOpen: "M2.300 4.800a1.300 1.300 0 0 1 1.300-1.300h2.200l1.500 1.500h5.100a1.300 1.300 0 0 1 1.300 1.300v5a1.300 1.300 0 0 1-1.300 1.300H3.600a1.300 1.300 0 0 1-1.300-1.300ZM2.300 6.700h11.400",
+    split: "M3 3.200h10a1.200 1.200 0 0 1 1.200 1.200v7.200a1.200 1.200 0 0 1-1.200 1.200H3a1.200 1.200 0 0 1-1.200-1.200V4.400A1.200 1.200 0 0 1 3 3.200ZM8 3.200v9.600",
     check: "m3.200 8.400 3.200 3.200 6.400-7.400", return: "M12.500 4v3a2 2 0 0 1-2 2H3.200M6 6 3 9l3 3", back: "M10.200 2.800 5 8l5.200 5.200",
     globe: "M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0ZM2.200 8h11.600M8 2c3.400 3.600 3.400 8.400 0 12M8 2C4.600 5.600 4.600 10.400 8 14",
     document: "M9.500 1.800H4.600a1.200 1.200 0 0 0-1.200 1.200v10a1.200 1.200 0 0 0 1.200 1.200h6.800a1.200 1.200 0 0 0 1.200-1.200V4.900ZM9.500 1.800v3.100h3.100M8 7v4.600M6.100 9.800 8 11.700l1.900-1.900",
@@ -30,5 +32,5 @@
 
 <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
   {#if name in filled}<path fill="currentColor" fill-rule="evenodd" d={filled[name as keyof typeof filled]} />
-  {:else}<path fill="none" stroke="currentColor" stroke-width={name === "check" ? 2.4 : 1.6} stroke-linecap="round" stroke-linejoin="round" d={drawn[name as keyof typeof drawn]} />{/if}
+  {:else}<path fill="none" stroke="currentColor" stroke-width={name === "check" ? 2.4 : name === "folderOpen" || name === "split" ? 1.2 : 1.6} stroke-linecap="round" stroke-linejoin="round" d={drawn[name as keyof typeof drawn]} />{/if}
 </svg>

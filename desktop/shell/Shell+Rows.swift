@@ -203,7 +203,7 @@ extension Shell {
             store.setTabColor(GroupColor.clicked(colour, own: item.tabColor), for: item.id)
         } else {
             guard item.isFolder, store.settings.folderCards else { return false }
-            store.setGroupColor(GroupColor.clicked(colour, own: item.groupColor), for: item.id)
+            store.pickGroupColor(GroupColor.clicked(colour, own: item.groupColor), for: item.id)
         }
         return true
     }

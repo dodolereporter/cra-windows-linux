@@ -9,7 +9,9 @@
   import BarGlyph from "./BarGlyph.svelte";
   import Icon from "./Icon.svelte";
   import { addressMenu, type MenuItem } from "./menus";
+  import { moves } from "./motion";
   import Popups from "./Popups.svelte";
+  import SidePin from "./SidePin.svelte";
   let { shell, tab, send, open }: { shell: ShellState; tab?: Row; send: (c: Command) => void; open: (items: MenuItem[], x: number, y: number) => void } = $props();
   const perform = (title: string) => send({ do: "perform", title });
   /** The line under the address while the page can be translated, or is. */
@@ -18,6 +20,14 @@
   let edits = $state<string>(), copied = $state(0);
   const whose = $derived(tab?.id);
   $effect.pre(() => { void whose; copied = 0; });
+  /** [SidebarAddressField.slide] Its words and magnifier slide between their two places as the magnifier comes or goes. */
+  let words = $state<HTMLElement>(), glass: boolean | undefined;
+  $effect(() => {
+    const now = !tab?.url || !!shell.ring, was = glass;
+    glass = now;
+    if (was === undefined || was === now || !words || !moves() || !now && shell.page?.insecure) return;
+    for (const e of [words, words.previousElementSibling]) e?.animate?.([{ translate: `${now ? -21 : 21}px 0` }, { translate: "0 0" }], { duration: 110, easing: "ease-out" });
+  });
   const editing = $derived(shell.editAddress !== undefined && !!tab && edits === tab.id);
   function press() {
     if (shell.editAddress !== undefined && tab?.url) edits = tab.id;
@@ -29,12 +39,13 @@
 <button data-address class={["address", { empty: !tab?.url || shell.ring, translate, asking: shell.permission || shell.siteControls }]} onclick={press} oncontextmenu={(e) => { if (tab?.url && !shell.ring) { e.preventDefault(); open(addressMenu(tab, shell.tipKeys), e.clientX, e.clientY); } }}>
   {#if !tab?.url || shell.ring}<Icon name="search" size={14} line={1.4} />{:else if shell.page?.insecure}
     <!-- [SidebarAddressField.lockSymbol]: http, off this computer. -->
-    <svg class="lock" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" role="img" aria-label={t("Not Secure")}><path d="M3.700 5V3.500a2.300 2.300 0 0 1 4.400-.9" fill="none" stroke="currentColor" stroke-width="1.400" /><path d="M2.900 5h5L2 11.200a1 1 0 0 1-.1-.4V6a1 1 0 0 1 1-1ZM9.700 5.700 4.200 11.500h4.900a1 1 0 0 0 1-1V6.400a1 1 0 0 0-.4-.7Z" /><path d="M10.800 1.300 1.200 11.300" fill="none" stroke="currentColor" stroke-width="1.200" stroke-linecap="round" /></svg>{/if}<span>{#if translate}<i>{shownAddress(tab!.url!)}</i>
+    <svg class="lock" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" role="img" aria-label={t("Not Secure")}><path d="M3.700 5V3.500a2.300 2.300 0 0 1 4.400-.9" fill="none" stroke="currentColor" stroke-width="1.400" /><path d="M2.900 5h5L2 11.200a1 1 0 0 1-.1-.4V6a1 1 0 0 1 1-1ZM9.700 5.700 4.200 11.500h4.900a1 1 0 0 0 1-1V6.400a1 1 0 0 0-.4-.7Z" /><path d="M10.800 1.300 1.200 11.300" fill="none" stroke="currentColor" stroke-width="1.200" stroke-linecap="round" /></svg>{/if}<span bind:this={words}>{#if translate}<i>{shownAddress(tab!.url!)}</i>
     <!-- [TranslateURLLine] -->
     <span class="line" role="button" tabindex="-1" onkeydown={() => {}} onclick={(e) => { e.stopPropagation(); send({ do: "translate", title: "open", id: tab!.id, on: true }); }}>{shell.sidebarWidth < 212 ? translate.narrow : translate.line}</span>
   {:else}{tab?.url && !shell.ring ? shownAddress(tab.url) : t("Search...")}{/if}</span>
   {#if tab?.url && !shell.ring}
     <Popups id={shell.peek?.id ?? tab.id} {open} />
+    {#if shell.sidePins && !shell.sidePins.grid}{#each shell.sidePins.tiles as pin (pin.id)}<span class="sites"><SidePin {pin} {send} {open} /></span>{/each}{/if}
     <span class="link" role="button" tabindex="-1" aria-label={t("Copy Link")} title={t("Copy Link")} onkeydown={() => {}}
       onclick={(e) => { e.stopPropagation(); copied++; perform("copyURL"); }}><CopyLink n={copied} drawn={16.3} /></span>
     <span class="sites" data-sites role="button" tabindex="-1" aria-label={t("Site Control Center")} title={t("Site Control Center")} onkeydown={() => {}}
@@ -59,7 +70,8 @@
   .translate i { margin-top: 1.5px; color: var(--secondary); }
   .line { width: fit-content; max-width: 100%; font-size: 12px; color: color-mix(in srgb, var(--ink, currentColor) 80%, transparent); }
   .line:hover { text-decoration: underline; text-underline-offset: 1px; }
-  .link, .sites { display: none; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--secondary); }
-  :global(aside:hover) .link, :global(aside:hover) .sites, .address:hover .link, .asking .link, .asking .sites { display: grid; }
+  /* They fade both ways, the address under them until they have gone. */
+  .link, .sites { display: none; opacity: 0; transition: opacity 0.15s, display 0.15s allow-discrete; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--secondary); }
+  :global(aside:hover) .link, :global(aside:hover) .sites, .address:hover .link, .asking .link, .asking .sites { display: grid; opacity: 1; @starting-style { opacity: 0; } }
   .link:hover, .sites:hover { background: var(--hover); }
 </style>

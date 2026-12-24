@@ -1,3 +1,4 @@
+import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 import type { ReaderLook, ShellState } from "../src/host";
 import { theWindow } from "./window";
@@ -82,13 +83,18 @@ describe("Notify Me", () => {
     expect(w.last("overlay")).toEqual({ do: "overlay", on: true });
     const input = document.querySelector("form input")!;
     expect(document.activeElement).toBe(input);
-    expect([...document.querySelectorAll("form option")].map((o) => o.textContent)).toEqual(["Check Every Hour", "Check Every Day"]);
+    const how = document.querySelector<HTMLElement>("form [aria-haspopup=menu]")!;
+    expect(how.textContent).toBe("Check Every Day");
+    how.click(); flushSync();
+    expect(w.items(document.querySelector(".menu")!)).toEqual(["Every Hour", "Every Day✓"]);
+    w.choose("Every Hour");
+    expect(how.textContent).toBe("Check Every Hour");
     type(input, "price below $300");
     w.fire(document.querySelector("form")!, "submit");
-    expect(w.last("notifyMe")).toEqual({ do: "notifyMe", title: "confirm", text: "price below $300", url: "daily" });
+    expect(w.last("notifyMe")).toEqual({ do: "notifyMe", title: "confirm", text: "price below $300", url: "hourly" });
     tell({ ...w.now, notifyMe: { ...ask, watched: true, problem: "No room" } });
     expect(document.querySelector("[role=alert]")!.textContent).toBe("No room");
-    expect([...document.querySelectorAll("form button")].map((b) => b.textContent)).toEqual(["Stop Watching", "Done"]);
+    expect([...document.querySelectorAll("form button")].map((b) => b.textContent)).toEqual(["Check Every Hour", "Stop Watching", "Done"]);
     w.key("Escape", 27);
     expect(w.last("notifyMe")).toEqual({ do: "notifyMe", title: "close" });
   });

@@ -82,7 +82,6 @@
 "Cra could not save the imported passwords and cookies." = "Cra n’a pas pu enregistrer les mots de passe et les cookies importés.";
 "%@ in your current space" = "%@ dans votre espace actuel";
 "Archived Tabs" = "Onglets archivés";
-"%@ to add from the Chrome Web Store" = "%@ à ajouter depuis le Chrome Web Store";
 "Auto-archive, sidebar width and toolbar" = "Archivage automatique, largeur de la barre latérale et barre d’outils";
 "Auto-archive, toolbar and Air Traffic Control" = "Archivage automatique, barre d’outils et Air Traffic Control";
 
@@ -401,8 +400,11 @@
 "The margin around pages, down to edge to edge." = "La marge autour des pages, jusqu’à aucune.";
 "Rounded corners" = "Coins arrondis";
 "Edge-to-edge pages keep their rounded corners." = "Les pages sans marge gardent leurs coins arrondis.";
-"Hide the title bar until you need it" = "Masquer la barre de titre tant que vous n’en avez pas besoin";
-"The window’s buttons slide in when the pointer rests at the top. A toolbar that is shown keeps them." = "Les boutons de la fenêtre apparaissent quand le pointeur reste en haut. Une barre d’outils affichée les garde.";
+"Window buttons" = "Boutons de la fenêtre";
+"Where close, minimize and maximize are. Hidden ones slide in when the pointer rests at the top. A toolbar that is shown keeps them." = "L’emplacement de fermer, réduire et agrandir. Cachés, ils apparaissent quand le pointeur reste en haut. Une barre d’outils affichée les garde.";
+"At the top right" = "En haut à droite";
+"Hidden until you need them" = "Cachés tant que vous n’en avez pas besoin";
+"In the sidebar" = "Dans la barre latérale";
 "Hide the toolbar until you need it" = "Masquer la barre d’outils jusqu’à ce qu’elle serve";
 "The toolbar slides in when the pointer reaches the top." = "La barre d’outils apparaît quand le pointeur atteint le haut.";
 "Show the toolbar without waiting" = "Afficher la barre d’outils sans attendre";
@@ -886,6 +888,21 @@
 /* DesktopPageAsk.swift */
 "Off" = "Désactivé";
 
+/* Settings' introductions and bands (DesktopSettings.swift, SettingsBand.svelte) */
+"Save a click! Hover your mouse over a Folder, Pinned, or Favorited tab to quickly preview what you need from that site!" = "Un clic de moins ! Survolez un dossier, un onglet épinglé ou un favori pour voir d’un coup d’œil ce qu’il vous faut de ce site.";
+"Little Window is a smaller, simpler window. It’s perfect for quick lookups and reading funny tweets your friends send you." = "La petite fenêtre est plus réduite et plus simple. Parfaite pour une recherche rapide ou pour lire les tweets amusants que vos amis vous envoient.";
+"Peek is a way to preview a link without opening a new tab. It’s perfect for quickly looking at a link from an email, news article, or tweet." = "Un Peek montre un lien sans ouvrir de nouvel onglet. Parfait pour jeter un œil à un lien d’un e-mail, d’un article ou d’un tweet.";
+"Player" = "Lecteur";
+"Open in Work ⌘O" = "Ouvrir dans Travail ⌘O";
+
+/* BoostEditor.svelte, CodePicker.svelte, Import.svelte */
+"When you share a Boost, its JavaScript is left out." = "Quand vous partagez un Boost, son JavaScript n’est pas joint.";
+"Saturation and brightness" = "Saturation et luminosité";
+"Opacity" = "Opacité";
+"Hue" = "Teinte";
+"Import your extensions" = "Importez vos extensions";
+"Pick your essentials. Their pages in the Chrome Web Store come in a folder, for you to add each to Cra." = "Choisissez les indispensables. Leurs pages du Chrome Web Store arrivent dans un dossier, pour ajouter chacune à Cra.";
+
 /* Settings.svelte */
 "Clear" = "Purger";
 
@@ -966,6 +983,7 @@
 "Page overlays and other distractions" = "Fenêtres superposées et autres distractions";
 "Embedded chat and support widgets" = "Widgets de chat et d’assistance intégrés";
 "AI assistant widgets on websites" = "Widgets d’assistants IA sur les sites web";
+"News" = "Actualités";
 "Newsletter signup prompts" = "Invitations à s’abonner à une newsletter";
 "Prompts to enable browser notifications" = "Demandes d’activation des notifications du navigateur";
 "Additional rules for overlays and intrusive widgets" = "Règles supplémentaires pour les superpositions et les widgets intrusifs";
@@ -1304,6 +1322,7 @@
 "Add Split Here" = "Ajouter un volet ici";
 
 /* SplitLayoutPreset.swift */
+"Layout" = "Disposition";
 "Side by Side" = "Côte à côte";
 "One Left, %@ Stacked" = "Un à gauche, %@ empilés";
 "%@ Stacked, One Right" = "%@ empilés, un à droite";
@@ -1435,8 +1454,6 @@
 
 /* Elsewhere.svelte */
 "Open in another window" = "Ouvert dans une autre fenêtre";
-"A page shows in one window at a time. Click here to see it in this window." = "Une page ne s’affiche que dans une fenêtre à la fois. Cliquez ici pour la voir dans celle-ci.";
-"Show Here" = "Afficher ici";
 
 /* Home.svelte */
 "Hide" = "Masquer";
@@ -1576,6 +1593,15 @@
 "Next" = "Suivant";
 "Open" = "Ouvrir";
 
+/* ColorPicker.svelte */
+"Hex value" = "Valeur hexadécimale";
+"Hex value, Display P3" = "Valeur hexadécimale, Display P3";
+"More Colors…" = "Plus de couleurs…";
+"Recent" = "Récentes";
+
+/* MoreMenu.svelte */
+"More options" = "Plus d’options";
+
 /* Menu.svelte */
 "Custom color %@" = "Couleur personnalisée %@";
 "Custom Color" = "Couleur personnalisée";
@@ -1585,6 +1611,16 @@
 "Name of the space" = "Nom de l’espace";
 "Space Name…" = "Nom de l’espace…";
 "Create Space" = "Créer l’espace";
+
+/* NewSpacePage.svelte */
+"Space name..." = "Nom de l’espace…";
+"Choose Icon" = "Choisir une icône";
+"Profile" = "Profil";
+"Choose a Theme" = "Choisir un thème";
+"About Profiles" = "À propos des profils";
+"About the search engine" = "À propos du moteur de recherche";
+"Profiles make your Spaces truly separate with their own logins, cookies and site data. Spaces with the same Profile share them." = "Les profils séparent vraiment vos espaces : chacun a ses connexions, ses cookies et ses données de site. Les espaces d’un même profil les partagent.";
+"Searches from the command bar in this space go here. Default follows Settings." = "Les recherches de la barre de commande vont ici dans cet espace. « Par défaut » suit les Réglages.";
 
 /* PageOver.svelte */
 "Find in page" = "Rechercher dans la page";
@@ -3213,6 +3249,19 @@
 "Set (%@)" = "Défini (%@)";
 "That isn't a Kagi session link" = "Ce n’est pas un lien de session Kagi";
 "Copy the private session link from kagi.com ▸ Settings ▸ Account and paste it whole." = "Copiez le lien de session privée depuis kagi.com ▸ Settings ▸ Account et collez-le en entier.";
+"Mail & Calendar" = "Mail et agenda";
+"Development" = "Développement";
+"Travel" = "Voyages";
+"Social" = "Réseaux sociaux";
+"Reference" = "Référence";
+"Searches" = "Recherches";
+"AI Assistants" = "Assistants IA";
+"Money" = "Argent";
+"Games" = "Jeux";
+"With six or more Today tabs, Tidy beside Clear sorts them into groups, by subject and by site. It works on this computer, without AI." = "À partir de six onglets du jour, Ranger, à côté de Purger, les trie en groupes, par sujet et par site. Tout se fait sur cet ordinateur, sans IA.";
+"Tidy" = "Ranger";
+"Tidy Tabs" = "Ranger les onglets";
+"Organize Today Tabs" = "Ranger les onglets du jour";
 
 // Sources/Cra/App/AppDelegate.swift
 "Open a Page First" = "Ouvrez d’abord une page";
@@ -3265,3 +3314,6 @@
 "Reset to default" = "Rétablir l’adresse par défaut";
 "Reset %@ to default" = "Rétablir l’adresse par défaut de %@";
 "Change the address" = "Modifier l’adresse";
+"%@ and %@ more" = "%@ et %@ de plus";
+"Drop to Pin" = "Déposer pour épingler";
+"Add to Split" = "Ajouter à la vue partagée";

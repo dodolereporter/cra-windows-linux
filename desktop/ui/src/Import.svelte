@@ -19,7 +19,7 @@
   let cover = $state.raw({ mark: 0, title: 0, body: 0, button: 0 });
   $effect(() => { if (first?.intro && !moves()) act("introOver"); });
   const reveal = (v: number) => (intro ? `opacity: ${v}; transform: translateY(${8 * (1 - v)}px)` : "");
-  const order = ["cover", "defaultBrowser", "privacy", "source", "unlock", "file", "spaces", "progress", "result", "pins", "personalize", "outro"];
+  const order = ["cover", "defaultBrowser", "privacy", "source", "unlock", "file", "spaces", "extensions", "progress", "result", "pins", "personalize", "outro"];
   let wide = $state(1240), high = $state(800);
   const fit = $derived(windowed ? Math.min(wide / 928, high / 544) : Math.min(1, (wide - 16) / 928, (high - 16) / 544));
   /** Where the steps slide: on to the left, back to the right. */
@@ -38,7 +38,7 @@
   // Windows opens what is the person's without asking; a keyring asks.
   const windows = navigator.userAgent.includes("Windows");
   const title = $derived(s.step === "source" ? t("Import now to get connected") : s.step === "unlock" ? t("Unlock your data for import")
-    : s.step === "file" ? (s.takes === "html" ? t("Import a bookmarks file") : t("Import %@ passwords", s.name)) : s.step === "spaces" ? t("Select spaces to import") : s.step === "pins" ? t("Keep your favorites handy") : s.step === "personalize" ? t("Make it yours")
+    : s.step === "file" ? (s.takes === "html" ? t("Import a bookmarks file") : t("Import %@ passwords", s.name)) : s.step === "spaces" ? t("Select spaces to import") : s.step === "extensions" ? t("Import your extensions") : s.step === "pins" ? t("Keep your favorites handy") : s.step === "personalize" ? t("Make it yours")
     : s.finished ? t("Imported from %@", s.name) : t("Importing from %@", s.name));
   const subtitle = $derived(s.step === "source" ? t("Import once and stay in your flow. Your spaces, tabs, folders and passwords come with you.")
     : s.step === "unlock" ? (windows ? t("Some data is encrypted. Windows opens it for you, and it goes straight into Cra.") : s.profiles.length > 1 ? t("Some data is encrypted, so your keyring may ask for your password to open the selected profiles.")
@@ -46,6 +46,7 @@
     : s.step === "file" ? (s.takes === "html" ? t("Export your bookmarks as an HTML file from any browser, then drop the file here. Only bookmarks come over.")
       : s.kept ? t("%@ To bring its passwords, in %@, open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here.", s.kept, s.name)
       : t("In %@, open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here.", s.name))
+    : s.step === "extensions" ? t("Pick your essentials. Their pages in the Chrome Web Store come in a folder, for you to add each to Cra.")
     : s.step === "pins" ? t("Pin the apps you use most so they're always a click away in Cra.") : s.step === "personalize" ? t("Pick the theme color and layout that feel right for you.")
     : s.takes === "html" ? t("Your bookmarks come over as one space, with their folders.") : t("We'll import your %@ spaces, tabs, and folders to Cra.", s.name));
 </script>
@@ -69,10 +70,10 @@
 
 <div class={["veil", { first, windowed }]} role="presentation" style:background={windowed ? undefined : first?.palette.ground}>
   <div class="window" role="dialog" aria-label={t("Import")} tabindex="-1" style:zoom={fit} {@attach focus}>
-    {#if s.step !== "outro"}<ImportArt state={s} />{/if}
+    {#if s.step !== "outro"}<ImportArt state={s} {send} />{/if}
     {#key s.step}
       <section class={{ outro: s.step === "outro" }} in:fly={{ x: 16 * way, duration: moves() ? 280 : 0 }} out:fly={{ x: -16 * way, duration: moves() ? 280 : 0 }}>
-        {#if ["unlock", "file", "spaces"].includes(s.step)}<button class="back" onclick={() => act("back")}><Glyph name="back" size={11} />{t("Back")}</button>{/if}
+        {#if ["unlock", "file", "spaces", "extensions"].includes(s.step)}<button class="back" onclick={() => act("back")}><Glyph name="back" size={11} />{t("Back")}</button>{/if}
         {#if !["result", "cover", "defaultBrowser", "privacy", "outro"].includes(s.step)}<h1>{title}</h1>{/if}
         {#if !["progress", "result", "cover", "defaultBrowser", "privacy", "outro"].includes(s.step)}<p class="subtitle">{subtitle}</p>{/if}
 
@@ -166,9 +167,19 @@
           <div class="list">
             {#each s.spaces as x (x.id)}{@render row(x.on, () => act("space", { n: x.id, on: !x.on }), x.title, plural("%lld tabs", "%lld tab", x.tabs), undefined, x.emoji, () => act("preview", { n: x.id }))}{/each}
             {#if s.extras.length}<h2>{t("Also bring over")}</h2>{/if}
-            {#each s.extras as x (x.id)}{@render row(x.on, () => act(x.id, { on: !x.on }), x.title, x.detail, x.id === "favorites" ? "star" : x.id === "archive" ? "archive" : x.id === "extensions" ? "puzzle" : "gear")}{/each}
+            {#each s.extras as x (x.id)}{@render row(x.on, () => act(x.id, { on: !x.on }), x.title, x.detail, x.id === "favorites" ? "star" : x.id === "archive" ? "archive" : "gear")}{/each}
           </div>
           {@render next(t("Continue"))}
+        {:else if s.step === "extensions"}
+          {const picked = $derived((s.extensions ?? []).filter((x) => x.on).length)}
+          <div class="list">
+            {#each s.extensions ?? [] as x (x.id)}
+              <button class="row" role="checkbox" aria-checked={x.on} onclick={() => act("extension", { url: x.id, on: !x.on })}>
+                <span class="mark">{#if x.icon}<img src={x.icon} alt="" width="24" height="24" />{:else}<Glyph name="puzzle" size={16} />{/if}</span><span class="fill"><b>{x.name}</b><small>{x.version}</small></span>{@render box(x.on)}
+              </button>
+            {/each}
+          </div>
+          {@render pair(picked ? plural("Import %lld Extensions", "Import %lld Extension", picked) : t("Continue"))}
         {:else if s.step === "progress"}
           <p class={["subtitle", "state", { dim: !s.finished }]}>{#if !s.finished}<i class="spinner"></i>{t("Hold on while we fetch your data")}{:else}{t("Everything is in place.")}{/if}</p>
           <div class={["tiles", { compact }]}>

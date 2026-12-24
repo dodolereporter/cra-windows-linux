@@ -72,6 +72,14 @@ int main() {
   Expect(at(700, 10, true) == FramePart::kNone && at(1160, 10, true) == FramePart::kClose, "under a menu nothing drags, but the window still closes");
   Expect(at(1160, 10, false, true) == FramePart::kNone && at(700, 10, false, true) == FramePart::kNone, "in full screen the page has it all");
   Expect(FrameAt(At{1160, 10}, title, controls, Frames{}, false, false) == FramePart::kTitle, "with the Mac's circles there are none");
+  const Frames left = ButtonsByName(Frames{{0, 0, 34, 32}, {34, 0, 30, 32}}, {"close", "minimize"});
+  Expect(left.size() == 3 && FrameAt(At{10, 5}, title, controls, left, false, false) == FramePart::kClose && FrameAt(At{40, 5}, title, controls, left, false, false) == FramePart::kMinimize &&
+             FrameAt(At{70, 5}, title, controls, left, false, false) == FramePart::kTitle, "a desktop's own order, without the one it hasn't");
+  Expect(ButtonsByName(Frames{}, {}).empty() && ButtonsByName(Frames{{0, 0, 46, 32}}, {}).empty(), "none, or none named");
+  Expect(HasOwnButtons("GNOME") && HasOwnButtons("ubuntu:GNOME") && HasOwnButtons("KDE") && HasOwnButtons("X-Cinnamon") && HasOwnButtons("MATE"), "desktops with title bars");
+  Expect(!HasOwnButtons("") && !HasOwnButtons("sway") && !HasOwnButtons("Hyprland") && !HasOwnButtons("i3:wlroots"), "and those that have none");
+  Expect(InkOf({0xFF2E3436, 0x0A000000, 0xFF2E3436}) == "dark" && InkOf({0xFFFFFFFF, 0x20FFFFFF}) == "light", "a theme's glyphs");
+  Expect(InkOf({0xFFED6A5E, 0xFFED6A5E, 0xFF460804}).empty() && InkOf({0x10000000}).empty() && InkOf({}).empty(), "painted buttons are left as they are");
   Expect(TopEdge(false) == 4 && TopEdge(true) == 1, "the top moves the window but for its outermost pixels");
 
   Expect(ShellModifiers({.code = 'T', .ctrl = true}) == 1 && ShellModifiers({.code = 'T', .ctrl = true, .shift = true}) == 5, "Ctrl, Shift");
@@ -185,5 +193,12 @@ int main() {
   InterfaceReturns returns;
   Expect(returns.Again(0) && returns.Again(1) && returns.Again(2) && !returns.Again(3), "three times in a minute");
   Expect(returns.Again(100), "and again later");
+  // Chrome's rows of the page's menu beside Cra's.
+  for (const auto& [chrome, mac] : std::map<std::string, std::string>{
+           {"Open link in new &tab", "Open Link in New &Tab"}, {"Save lin&k as\u2026", "Save Lin&k As\u2026"}, {"Copy link addr&ess", "Copy Link Addr&ess"},
+           {"Open link in Split View", "Open Link in Split View"}, {"&back", "&Back"}, {"Copy link to highlight", "Copy Link to Highlight"}, {"View page source", "View Page Source"},
+           {"&Search Google for \u201Cthe open sea\u201D", "&Search Google for \u201Cthe open sea\u201D"}, {"&Search ecosia.org for \"a b\"", "&Search ecosia.org for \"a b\""}, {"", ""}, {"Log in", "Log In"}}) {
+    Expect(MenuTitle(chrome) == mac, ("written the Mac's way: " + chrome).c_str());
+  }
   std::printf("bridge_test: ok\n");
 }

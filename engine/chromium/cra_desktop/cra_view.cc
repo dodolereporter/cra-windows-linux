@@ -113,6 +113,7 @@
 #include "ui/aura/window_targeter.h"
 #include "ui/aura/window_tree_host_platform.h"
 #include "ui/compositor/layer.h"
+#include "ui/compositor/compositor.h"
 #include "ui/display/display.h"
 #include "ui/display/screen.h"
 #include "ui/base/clipboard/clipboard.h"
@@ -141,6 +142,7 @@
 
 #if BUILDFLAG(IS_LINUX)
 #include "chrome/browser/shell_integration_linux.h"
+#include "cra_desktop/system_buttons.h"
 #include "ui/ozone/public/ozone_platform.h"
 #include "ui/platform_window/platform_window.h"
 #endif
@@ -1407,6 +1409,13 @@ void CraView::SetInterface(Interface interface) {
     }
     interface_.Run("onState", ShellLibrary::Get().state(window_));
     told_window_.clear();
+#if BUILDFLAG(IS_LINUX)
+    system_buttons_ = SystemButtons::Get().Follow(base::BindRepeating([](CraView* self, const std::string& json) {
+      if (self->interface_ && !self->closing_) {
+        self->interface_.Run("onButtons", json);
+      }
+    }, base::Unretained(this)));
+#endif
     TellWindow();
     if (growth_) {
       growth_->Start();
@@ -1419,6 +1428,11 @@ void CraView::TellWindow() {
   if (!interface_ || !buttons_ || !GetWidget() || closing_) {
     return;
   }
+#if BUILDFLAG(IS_LINUX)
+  if (const ui::Compositor* compositor = GetWidget()->GetCompositor()) {
+    SystemButtons::Get().Draw(compositor->device_scale_factor());
+  }
+#endif
   std::string json = Json(base::DictValue()
                               .Set("active", active_)
                               .Set("maximized", GetWidget()->IsMaximized())
@@ -1492,7 +1506,13 @@ void CraView::OnInterfaceMessage(const std::string& json) {
     Stack();
     Relayout();
   } else if (*verb == "windowButtons") {
-    buttons_->Place(ReadRects(*command, "at"));
+    std::vector<std::string> names;
+    if (const base::ListValue* list = command->FindList("names")) {
+      for (const base::Value& name : *list) {
+        names.push_back(name.is_string() ? name.GetString() : "");
+      }
+    }
+    buttons_->Place(ReadRects(*command, "at"), names);
   } else if (*verb == "dropFiles") {
     // Files let go on the sidebar: the shell makes a tab of the first it can show, as the Mac's.
     const std::string* id = command->FindString("id");

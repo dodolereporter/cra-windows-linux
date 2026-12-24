@@ -47,6 +47,11 @@ describe("under the pointer, as the Mac measured Arc", () => {
 
 describe("the sidebar's buttons and names", () => {
   const app = readFileSync("src/app.css", "utf8"), of = (selector: string) => app.split("\n").find((l) => l.startsWith(`${selector} {`)) ?? "";
+  it("the foot's too, the glyph nearly opaque over their own colour", () => {
+    const w = readFileSync("src/Sidebar.svelte", "utf8"), foot = w.slice(w.indexOf("<footer>"), w.indexOf("</footer>"));
+    expect([...foot.matchAll(/<button class=(?:"|\{\[")side ?([\w ]*)/g)].map((m) => m[1]!.split(" ")[0])).toEqual(["presses", "presses", "presses"]);
+    expect(css("Sidebar.svelte", ".side.presses:active")).toContain(`rgb(0 0 0 / ${number(core("SidebarButtonPress"), "heldGlyphOpacity")})`);
+  });
   it("give while they are held, Back and Forward the way they point [SidebarButtonPress]", () => {
     const press = core("SidebarButtonPress");
     expect(of(".presses:active::before")).toContain(`scale: ${number(press, "fillScale")};`);
@@ -58,5 +63,19 @@ describe("the sidebar's buttons and names", () => {
   it("a name being changed is selected in the row's own ink", () => {
     expect(mac("Sidebar/List/SidebarRowViews")).toContain("[.backgroundColor: ink.withAlphaComponent(0.2), .foregroundColor: ink]");
     expect(css("Rename.svelte", "input::selection")).toBe("color: inherit; background: color-mix(in srgb, currentColor 20%, transparent);");
+  });
+});
+
+describe("a space's tooltip", () => {
+  it("has the profile's face: a disc, two tall eyes and a wide smile [ArcTooltip.drawFace]", () => {
+    const face = mac("ArcTooltip"), ours = readFileSync("src/Tips.svelte", "utf8");
+    expect(face).toContain("for x in [4.5, 8.0]");
+    expect(face).toContain("NSSize(width: 1.5 * k, height: 4 * k)");
+    expect(ours).toContain('{#each [4.5, 8] as x (x)}<rect {x} y="3" width="1.5" height="4" rx="0.75" />');
+    // Its quadratic, by its control point.
+    expect(face).toContain("at(4.1, 9.6)");
+    expect(face).toContain("control point (7, 11.2)");
+    expect(ours).toContain('d="M4.100 9.600Q7 11.200 9.900 9.600"');
+    expect(ours).toContain('stroke-width="1.350"');
   });
 });

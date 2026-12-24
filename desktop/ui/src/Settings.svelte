@@ -21,6 +21,9 @@
   import Smiley from "./Smiley.svelte";
   import { caps } from "./hangs";
   import SettingsArt from "./SettingsArt.svelte";
+  import SettingsBand from "./SettingsBand.svelte";
+  import SettingsTile from "./SettingsTile.svelte";
+  import { pictured } from "./settingsArt";
   import mark from "../../brand/yor-mark.svg?url";
 
   let { settings, spaces = [], windowed = false, send }: { /** It has a window of its own, which it fills. */ windowed?: boolean; settings: SettingsState; spaces?: { id: string; title: string }[]; send: (c: Command) => void } = $props();
@@ -101,6 +104,9 @@
     send({ do: "setSetting", title: r.id, url: r.options!.map((o) => o.value).filter((v) => next.includes(v)).join(",") || first });
   }
   const focus = (node: HTMLElement): void => { node.focus(); };
+  /** What a row's picture follows: the sizes, the favorites in a row, the page's edges. */
+  const values = $derived(new Map(settings.sections.flatMap((s) => s.rows).flatMap((r) => r.lines ?? [r]).map((r) => [r.id, r.value === "on" ? 1 : r.value === "off" ? 0 : Number(r.value)])));
+  const value = (id: string, none: number) => { const v = values.get(id); return v === undefined || Number.isNaN(v) ? none : v; };
 
   // The search [SettingsSearchField]: its field takes the tabs' place, and what it finds the page's.
   let searching = $state(false);
@@ -139,20 +145,22 @@
 {/snippet}
 {#snippet cards()}
     {#if settings.appIcon}<AppIcons icons={settings.appIcon} {send} />{/if}
-    {#each settings.sections as section}
-      {#if section.title}<h3 class="over">{section.title}</h3>{/if}
-      <div class="card">
+    {#each settings.sections as section, i}
+      {#if section.intro}{#if i}<hr class="rule" />{/if}<p class="intro">{section.intro}</p>
+      {:else if section.title}<h3 class="over">{section.title}</h3>{/if}
+      <div class={["card", { checks: section.checks }]}>
         {#each section.rows as r (r.id)}
           {#if r.pictures}
             <div class={["pictures", { lit: lit === r.id }]} data-row={r.id} role="radiogroup" aria-label={r.title}>{#each r.options ?? [] as o (o.value)}
-              <button role="radio" aria-checked={o.value === r.value} aria-label={o.label} onclick={() => send({ do: "setSetting", title: r.id, url: o.value })}><i><SettingsArt name={o.value} /></i><b>{o.title}</b><small>{o.detail}</small></button>
+              <button role="radio" aria-checked={o.value === r.value} aria-label={o.label} onclick={() => send({ do: "setSetting", title: r.id, url: o.value })}><span class="choice"><SettingsArt name={o.value} /></span><b>{o.title}</b><small>{o.detail}</small></button>
             {/each}</div>
           {:else if r.id === "about"}
             <!-- SystemAboutPage's card: a click copies the version with its engine, for a report. -->
             <div class={["about", { lit: lit === r.id }]} data-row={r.id}><img src={mark} alt="" width="48" height="48" />
               <span><button title={r.button} aria-label="{r.title}: {r.button}" onclick={() => send({ do: "setSetting", title: r.id, url: "" })}>{r.title}</button><span>{r.detail}</span><small>{r.note}</small></span></div>
           {:else}
-          <svelte:element this={r.button || r.buttons || r.key || r.lines || r.ticks || r.note !== undefined ? "div" : "label"} class={["setting", { lit: lit === r.id }]} data-row={r.id}>
+          <svelte:element this={r.button || r.buttons || r.key || r.lines || r.ticks || r.note !== undefined ? "div" : "label"} class={["setting", { lit: lit === r.id, pictured: pictured(r.id) }]} data-row={r.id}>
+            {#if pictured(r.id)}<SettingsArt name={r.id} framed {value} />{:else if r.tile}<SettingsTile {...r.tile} />{/if}
             <span><b class={{ dim: r.note !== undefined, failed: r.failed }}>{r.title}</b>{#if r.detail}<small>{r.detail}</small>{/if}</span>
             {#if r.key}<button class="plain key" aria-label={r.key.title} title={r.key.title} aria-pressed={r.key.on} onclick={() => send({ do: "setSetting", title: r.key!.value, url: "" })}><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width={r.key.on ? 2.2 : 1.3} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.800" cy="8" r="2.900" /><path d="M7.700 8h6.600v2.700M11.400 8v2.200" /></svg></button>{/if}
             {#if r.button}<button class="plain" aria-label="{r.title}: {r.button}" disabled={r.busy} onclick={() => send({ do: "setSetting", title: r.id, url: "" })}>{r.button}</button>
@@ -173,7 +181,7 @@
               </details>
             {:else if r.options}
               <select value={r.value} aria-label={r.title} disabled={r.busy} onchange={(e) => choose(e.currentTarget, r)}>{#each r.options as o (o.value)}{#if o.rule}<hr />{/if}<option value={o.value}>{o.title}</option>{/each}</select>
-            {:else}<input type="checkbox" role="switch" checked={r.value === "on"} disabled={r.busy} onchange={(e) => send({ do: "setSetting", title: r.id, url: e.currentTarget.checked ? "on" : "off" })} />{/if}
+            {:else}<input type="checkbox" role={section.checks ? undefined : "switch"} checked={r.value === "on"} disabled={r.busy} onchange={(e) => send({ do: "setSetting", title: r.id, url: e.currentTarget.checked ? "on" : "off" })} />{/if}
           </svelte:element>
           {/if}
           {#if r.id === "searchEngine" && settings.engines}<SearchEngines engines={settings.engines} {send} />{/if}
@@ -298,6 +306,7 @@
       <Profiles profiles={settings.profiles} {send} {cards} />
     {:else}
       <div class={["body", { member: settings.card }]}>
+        {#if settings.page === "views"}<SettingsBand name="little" />{/if}
         {#if settings.card}
           {#if settings.asksDefault}<div class="default">{t("Cra isn’t your default browser.")}<button onclick={() => send({ do: "memberCard", title: "default" })}><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 14C3.500 10.600 1.500 8.300 1.500 5.700A3.300 3.300 0 0 1 8 4.300a3.300 3.300 0 0 1 6.500 1.400C14.500 8.300 12.500 10.600 8 14Z" /></svg>{t("Make Cra your default")}</button></div>{/if}
           <MemberCard card={settings.card} {send} />
@@ -390,6 +399,19 @@
   .setting { display: flex; align-items: center; gap: 14px; margin: 0 10px; padding: 9px 0; }
   .setting:not(:first-child) { border-top: 1px solid var(--line); }
   .setting > span { flex: 1; min-width: 0; }
+  /* [SettingsFeatureRow] */
+  .setting.pictured { padding: 10px 0; }
+  .pictured > span > small { margin-top: 4px; }
+  /* [SettingsBlurb, SettingsRule] */
+  .intro { margin: 0 10px 20px; font-size: 13px; color: inherit; }
+  .rule { width: auto; margin: 4px 0 24px; }
+  /* [PreviewsPage] */
+  .checks { padding: 14px; }
+  .checks .setting { flex-direction: row-reverse; justify-content: flex-end; gap: 6px; margin: 0; padding: 0; border: 0; }
+  .checks .setting + .setting { margin-top: 12px; }
+  .checks .setting::before { inset: -3px -6px; }
+  .checks .setting > span { flex: none; }
+  .checks small { display: none; }
   .setting .segments { display: flex; flex: none; padding: 1px; border-radius: 6px; background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08)); }
   .segments button { height: 22px; padding: 0 10px; border-radius: 5px; }
   .segments [aria-checked=true] { background: light-dark(#fff, rgb(255 255 255 / 0.25)); box-shadow: 0 0 0 0.5px var(--line), 0 1px 1px rgb(0 0 0 / 0.1); }
@@ -460,11 +482,12 @@
   /* PictureChoiceTile: the ring is 2.5 wide, 3 out from the picture. */
   .pictures { display: flex; justify-content: center; gap: 12px; padding: 12px 0 8px; }
   .pictures button { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .pictures i { padding: 5.5px; border-radius: 13.5px; }
-  .pictures i :global(svg) { border-radius: 8px; outline: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1)); outline-offset: -1px; }
+  .pictures .choice { position: relative; padding: 5.5px; border-radius: 13.5px; }
+  .pictures .choice::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2.5px var(--accent); opacity: 0; transition: opacity 0.15s ease-out; pointer-events: none; }
+  .pictures .choice :global(svg) { border-radius: 8px; outline: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1)); outline-offset: -1px; }
   .pictures b { font-weight: 400; }
   .pictures small { margin: 0; }
-  .pictures [aria-checked=true] i { box-shadow: inset 0 0 0 2.5px var(--accent); }
+  .pictures [aria-checked=true] .choice::after { opacity: 1; }
   .pictures [aria-checked=true] b { font-weight: 600; }
   .setting .field { box-sizing: border-box; width: 200px; height: 24px; padding: 0 7px; border: 0; border-radius: 5.5px; outline: 0; font: 13px var(--font); color: inherit; background: light-dark(#fff, rgb(255 255 255 / 0.08)); box-shadow: inset 0 0 0 1px var(--line); user-select: text; }
   .setting .field:focus { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
