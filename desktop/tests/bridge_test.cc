@@ -183,5 +183,12 @@ int main() {
   InterfaceReturns returns;
   Expect(returns.Again(0) && returns.Again(1) && returns.Again(2) && !returns.Again(3), "three times in a minute");
   Expect(returns.Again(100), "and again later");
+  // Chrome's rows of the page's menu beside Cra's.
+  for (const auto& [chrome, mac] : std::map<std::string, std::string>{
+           {"Open link in new &tab", "Open Link in New &Tab"}, {"Save lin&k as\u2026", "Save Lin&k As\u2026"}, {"Copy link addr&ess", "Copy Link Addr&ess"},
+           {"Open link in Split View", "Open Link in Split View"}, {"&back", "&Back"}, {"Copy link to highlight", "Copy Link to Highlight"}, {"View page source", "View Page Source"},
+           {"&Search Google for \u201Cthe open sea\u201D", "&Search Google for \u201Cthe open sea\u201D"}, {"&Search ecosia.org for \"a b\"", "&Search ecosia.org for \"a b\""}, {"", ""}, {"Log in", "Log In"}}) {
+    Expect(MenuTitle(chrome) == mac, ("written the Mac's way: " + chrome).c_str());
+  }
   std::printf("bridge_test: ok\n");
 }

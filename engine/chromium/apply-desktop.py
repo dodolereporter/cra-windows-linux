@@ -286,9 +286,17 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
     # The engine's own menus (a page's right click, an extension's) look like the interface's (desktop/ui/src/Menu.svelte).
     ("ui/views/controls/menu/menu_config.cc", "  InitPlatform();\n}\n",
      "  InitPlatform();\n"
-     "  font_list = context_menu_font_list = font_list.DeriveWithSizeDelta(13 - font_list.GetFontSize());\n"
+     # The interface's fonts (desktop/ui/src/app.css), or else the desktop's.
+     "  font_list = context_menu_font_list = gfx::FontList(\n"
+     "      {gfx::FontList::FirstAvailableOrFirst(\"SF Pro Text,Inter,Inter Variable,Segoe UI Variable Text,Segoe UI,\" +\n"
+     "                                            font_list.GetPrimaryFont().GetFontName())},\n"
+     "      gfx::Font::NORMAL, 13, gfx::Font::Weight::NORMAL);\n"
      "  corner_radius = auxiliary_corner_radius = 10;\n"
-     "  rounded_menu_vertical_border_size = 5;\n"
+     # A line around it, on a desktop that composes nothing as well, where it has no shadow; then 5 px to the rows.
+     "  use_outer_border = true;\n"
+     "  menu_horizontal_border_size = 1;\n"
+     "  nonrounded_menu_vertical_border_size = 6;\n"
+     "  rounded_menu_vertical_border_size = 6;\n"
      "  minimum_text_item_height = 24;\n"
      "  item_vertical_margin = 3;\n"
      "  item_corner_radius = 5;\n"
@@ -305,7 +313,8 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
      "    mixer[kColorMenuItemBackgroundSelected] = {dark_mode ? SkColorSetRGB(0x2F, 0x6F, 0xE0) : SkColorSetRGB(0x2F, 0x7C, 0xF6)};\n"
      "    mixer[kColorMenuItemForeground] = {words};\n"
      "    mixer[kColorMenuItemForegroundSelected] = {SK_ColorWHITE};\n"
-     "    mixer[kColorMenuItemForegroundSecondary] = {SkColorSetA(words, 0x8C)};\n"
+     "    mixer[kColorMenuItemForegroundSecondary] = {SkColorSetA(words, 0xA8)};\n"
+     "    mixer[kColorMenuBorder] = {dark_mode ? SkColorSetRGB(0x53, 0x53, 0x55) : SkColorSetRGB(0xC5, 0xC5, 0xC5)};\n"
      "    mixer[kColorMenuItemForegroundDisabled] = {SkColorSetA(words, 0x66)};\n"
      "    mixer[kColorMenuSeparator] = {dark_mode ? SkColorSetA(SK_ColorWHITE, 0x21) : SkColorSetA(SK_ColorBLACK, 0x1A)};\n"
      "  }\n"

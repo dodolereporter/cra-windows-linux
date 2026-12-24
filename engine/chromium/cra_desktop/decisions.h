@@ -3,6 +3,7 @@
 #ifndef CRA_DESKTOP_DECISIONS_H_
 #define CRA_DESKTOP_DECISIONS_H_
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -31,6 +32,37 @@ struct Plan {
   std::vector<std::string> close;  // pages whose tab is gone
   std::vector<std::string> load;   // on screen with no page yet
 };
+
+// A row of Chrome's in a page's menu, written as Cra's rows and the Mac's Chrome's are: "Open link in new tab" is "Open Link in
+// New Tab". Small words stay small but at either end, `&` stands before a row's letter, and from a quote on it is the page's text.
+inline std::string MenuTitle(std::string_view label) {
+  std::string said(label);
+  const auto small = [](std::string word) {
+    std::erase(word, '&');
+    for (const char* one : {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}) {
+      if (word == one) {
+        return true;
+      }
+    }
+    return false;
+  };
+  for (size_t at = 0; at < said.size();) {
+    const size_t end = std::min(said.find(' ', at), said.size());
+    const std::string word = said.substr(at, end - at);
+    if (word.find('"') != std::string::npos || word.find("\u201C") != std::string::npos) {
+      break;
+    }
+    const size_t first = word.starts_with("&") ? at + 1 : at;
+    // An address, as an engine's name can be, stays as it is.
+    const size_t dot = word.find('.');
+    const bool address = dot != std::string::npos && dot + 1 < word.size() && word[dot + 1] != '.';
+    if (first < end && said[first] >= 'a' && said[first] <= 'z' && !address && (at == 0 || end == said.size() || !small(word))) {
+      said[first] = static_cast<char>(said[first] - 'a' + 'A');
+    }
+    at = end + 1;
+  }
+  return said;
+}
 
 // One wheel event over the interface, and what the interface is told of it (Wheels); "" for nothing new. `down`: two fingers
 // are on the pad. The system goes on scrolling by itself once they have left it (`glides`).
