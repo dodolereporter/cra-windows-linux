@@ -211,6 +211,7 @@ void Groups() {
   const std::string made = IdOf("Group 1");
   Do("renameItem", made, Quoted("title", "Pond"));
   Expect(Act(owl, "moveToFolder", Quoted("url", made)) && Act(made, "colour:#102030") && Has("\"id\":\"#102030\",\"own\":true"), "takes another tab, and a colour of one's own");
+  Expect(state.find("\"id\":\"#102030\"}", state.find("\"recents\":[")) != std::string::npos, "which is first under Recent");
   Expect(Has("\"logo\":{\"id\":\"" + newt + "\"") && Has("\"picks\":\"logo\"") && Do("setIcon", made, Quoted("title", "folder")) && Has("\"picks\":\"folder\"") && Has("\"look\":{\"picks\":\"folder\"}"), "it shows its first tab's icon, or Arc's folder");
   Expect(Do("setIcon", made, Quoted("path", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==") + Quoted("title", "emoji")) && Has("\"logo\":{\"icon\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\"") && Has("\"picks\":\"picked\""), "or the one picked");
   Expect(set("siteIconsOnFolders", "off") && Has("\"picks\":\"picked\"") && Do("setIcon", made, "") && !Has("\"picks\":") && set("siteIconsOnFolders", "on") && Has("\"logo\":{\"id\":\"" + newt + "\""), "or none of its own");
@@ -304,7 +305,7 @@ void TornOff() {
 
 void Hung() {
   Expect(!Has("\"tabCards\":") && Send("{\"do\":\"setSetting\",\"title\":\"tabHoverCard\",\"url\":\"on\"}") && Has("\"tabCards\":true"), "a tab's card, with the setting");
-  Expect(Has("\"tipKeys\":{") && Has("\"closeTab\":\"Ctrl+W\"") && Has("\"newTab\":\"Ctrl+T\"") && Has("\"openLibrary\":\"Ctrl+Shift+L\"") && Has("\"space1\":") && Has("\"clearToday\":\""), "the keys help shows");
+  Expect(Has("\"hardReload\":\"Ctrl+Shift+R\"") && Has("\"tipKeys\":{") && Has("\"closeTab\":\"Ctrl+W\"") && Has("\"newTab\":\"Ctrl+T\"") && Has("\"openLibrary\":\"Ctrl+Shift+L\"") && Has("\"space1\":") && Has("\"clearToday\":\""), "the keys help shows");
   Expect(!Has("\"swipeOff\":") && Send("{\"do\":\"setSetting\",\"title\":\"swipeBetweenSpaces\",\"url\":\"off\"}") && Has("\"swipeOff\":true"), "no swipe between spaces");
 }
 

@@ -281,6 +281,7 @@ void Menus() {
   Expect(Send("{\"do\":\"openTab\",\"url\":\"https://example.com/menu?utm_source=x\",\"title\":\"Menu\"}"), "a tab to act on");
   const std::string tab = IdOf("Menu");
   orders.clear();
+  Expect(Act(tab, "mailLink") && orders.find("mailto:?subject=") != std::string::npos && orders.find("example.com%2Fmenu\"") != std::string::npos, "or starts a message with it");
   Expect(Act(tab, "copyLink") && orders.find("example.com/menu\"") != std::string::npos, "copies the link without its trackers");
   Expect(Act(tab, "mute") && Has("\"muted\":true") && orders.find("\"mutePage\"") != std::string::npos, "mutes the tab and its page");
   Expect(Act(tab, "mute") && !Has("\"muted\":true") && orders.find("\"unmutePage\"") != std::string::npos, "and unmutes them");
@@ -1221,6 +1222,7 @@ void Split() {
   Expect(Send(R"({"do":"perform","title":"nextSplitPane"})") && Selected() == two, "the next one");
   Expect(Send(R"({"do":"perform","title":"splitPane1"})") && Selected() == page, "the first");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"focus"})") && Selected() == two, "the one clicked");
+  Expect(Send(R"({"do":"setSetting","title":"splitStacks","url":"on"})") && Has("\"title\":\"Layout\"") && Has("\"layout\":{\"across\":true,\"lines\":[1,1]}") && Has("\"layout\":{\"across\":false,\"lines\":[1,1]}"), "Split View Options has a picture of each layout");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"layout:rows"})") && Has("\"height\":300,\"width\":1010") && Has("\"vertical\":true"), "stacked");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"flip"})") && Has("\"vertical\":false"), "and back");
   Expect(Send(R"({"do":"paneMove","id":")" + two + R"(","x":20,"y":300})") && state.find("\"id\":\"" + two) < state.find("\"id\":\"" + page), "dragged onto the other they swap");

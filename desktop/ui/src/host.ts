@@ -1,5 +1,6 @@
 // The shell behind the interface: desktop/shell/Shell.swift through the engine. `ShellState` and `Command` are its
 // ShellState and ShellCommand.
+import type { SplitPicture } from "./splitPicture";
 /** A tab container, its colour "#RRGGBB"; and those a space lists, `usual` its default one, `off` while Settings has them off. */
 export interface Container { id: string; name: string; color: string }
 export interface Containers { list: Container[]; usual?: string; off?: boolean }
@@ -303,7 +304,7 @@ export interface ShellState {
   sidePanel?: SidePanelState;
   extensionLook?: { popover?: boolean; headerAbove?: boolean; x?: number; y?: number };
   home?: HomeState;
-  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
+  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean; /** A button shares the address: with our menu, or Windows' panel. */ share?: "menu" | "panel" }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
   /** SVG, by live folder plugin. */
   pluginIcons?: Record<string, string>;
   profiles?: Profile[]; profileDialog?: ProfileDialogState;
@@ -314,6 +315,8 @@ export interface ShellState {
   translate?: TranslateState;
   /** The tabs' menus offer to watch a page. */
   watches?: boolean;
+  /** The system has a panel of its own to share a page. */
+  sharePanel?: boolean;
   /** The panes on screen, in the panes' area; none for a page alone with no bar. */
   panes?: PanesState;
   /** The panes just told go to their places over 0.2 s: `n` is new each time. */
@@ -434,7 +437,7 @@ export interface HomeState {
 export interface Place { x: number; y: number; width: number; height: number }
 export interface BarItem { kind: "back" | "forward" | "reload" | "extension" | "toggleSidebar" | "sites" | "translate" | "reader" | "addSplit" | "options" | "close" | "none" | "copyURL" | "divider" | "capturePortrait" | "capturePage" | "jsConsole" | "networkPanel" | "inspectElement" | "extensions"; enabled: boolean; id?: string; onHover: boolean; /** Reader is open; the page is translated. */ on?: boolean }
 export interface PaneBarState { left: BarItem[]; right: BarItem[]; lead: string; host: string; path: string; loading: boolean; fill?: string; ink?: string; dim?: string; hover?: string; /** Under the address. */ addressHover?: string; rule?: string; /** Arc's, over a Developer Mode site; `typed`: what it reads was typed there and left. */ developer?: { address: string; typed?: boolean; glyph: "lock" | "info" | "insecure"; divider: string; selection: string } }
-export interface PaneMenuRow { action: string; title: string; keys?: string; on?: boolean; under?: PaneMenuRow[] }
+export interface PaneMenuRow { action: string; title: string; /** Its picture. */ layout?: SplitPicture; keys?: string; on?: boolean; under?: PaneMenuRow[] }
 export interface PaneState { id: string; title: string; /** Its whole address, for its tip. */ url?: string; frame: Place; focused: boolean; empty: boolean; easel?: boolean; /** Its whole address, when a click edits it in place. */ edit?: string; /** Its address's own menu. */ addressMenu?: PaneMenuRow[][]; bar?: PaneBarState; /** Its bar hides until it is needed (`floatBar`), and the page has its room. */ floats?: boolean; options: PaneMenuRow[][] }
 export interface PanesState {
   panes: PaneState[]; pins: Tile[]; dividers: { frame: Place; sideways: boolean }[]; /** How far past its gap a divider is grabbed. */ grab?: number; pill: number; pillHover: number; ring?: string; ringed?: string; glow: boolean;
@@ -516,6 +519,7 @@ export type Command =
   | { do: "texts" }
   /** The pointer keeps a toast that does something. */
   | { do: "toastHeld"; on: boolean }
+  | { do: "toastSwiped"; title: "begin" | "move" | "end"; /** To the right, and up. */ x?: number; y?: number }
   /** A Peek's card is `at`, pulled `x` to the side and `y` times its size. */
   | { do: "peekTug"; x: number; y: number; at: number[][] }
   /** The interface draws see-through over a dark glass or a pale one; its parts that are glass over the page (glass.cc). */
@@ -619,7 +623,7 @@ export type Command =
   | { do: "portrait"; title: "website" | "color" | "watermark" | "close"; n: number; x?: number }
   /** The engine's: a picture drawn here, a PNG in base64, to copy, save, or copy as Portrait's. */
   | { do: "captureDrawn"; title: "copy" | "save" | "portrait"; n: number; text: string }
-  | { do: "share"; title: "copy" | "mail" | "close" }
+  | { do: "share"; title: "copy" | "mail" | "close" | "toast.copy" | "toast.mail" | "toast.panel" }
   /** To the engine: where the site controls button is, which an extension's popup hangs from; nothing while there is none. */
   | { do: "sites"; at: number[][] }
   /** To the engine: the pinned extension's own button that was just pressed, for the popup it opens. */

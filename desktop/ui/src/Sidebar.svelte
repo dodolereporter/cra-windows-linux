@@ -47,9 +47,9 @@
   import Tidy from "./Tidy.svelte";
   import TabRow, { arrives, departs, drag, endDrag, land, overEnd } from "./TabRow.svelte";
 
-  let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, settled, gone, glassy = false, told, captions, lowers }: {
+  let { shell, menuOpen = false, making = false, create, more, moreOpen = false, appMenuHere, space, tab, width, pager, still, send, open, settled, gone, glassy = false, told, captions, lowers }: {
     told: WindowTold; /** The window's buttons are at its top. */ captions: boolean; /** Its own row is under them. */ lowers: boolean;
-    shell: ShellState; /** A menu is open: what it came from stays lit. */ menuOpen?: boolean; /** The + menu is. */ making?: boolean; create?: (middle: number, top: number) => void; /** Not at the end of a page's bar. */ appMenuHere: boolean; space: Space; tab?: Row; width: number; pager: Pager; /** The Library uncovers it: it is there at once. */ still: boolean; send: (c: Command) => void;
+    shell: ShellState; /** A menu is open: what it came from stays lit. */ menuOpen?: boolean; /** The + menu is. */ making?: boolean; create?: (middle: number, top: number) => void; /** Opens what a narrow header has no room for, under its •••. */ more?: (middle: number, bottom: number) => void; moreOpen?: boolean; /** Not at the end of a page's bar. */ appMenuHere: boolean; space: Space; tab?: Row; width: number; pager: Pager; /** The Library uncovers it: it is there at once. */ still: boolean; send: (c: Command) => void;
     open: (items: MenuItem[], x: number, y: number, up?: boolean) => void;
     /** It stopped moving; `docked` when it came from over the page. */
     settled: (docked: boolean) => void;
@@ -63,7 +63,7 @@
   $effect.pre(() => { hand.picks = shell.picks?.ids ?? []; hand.canSplit = !!tab; hand.cards = !!shell.cards; hand.closeKeys = shell.tipKeys?.closeTab; });
   const blank = () => { if (shell.picks) send({ do: "picks", title: "clear" }); };
   const perform = (title: string) => send({ do: "perform", title });
-  // SidebarTopBar: under 212 pt there is no room for the toggle beside the circles.
+  // SidebarHeaderLayout: under 212 pt, beside the circles, ••• has the toggle and Reload; without Back and Forward there the toggle stays, smaller.
   const narrow = $derived(!shell.caption && width < 212);
 
   let menuOf = $state<string>();
@@ -218,10 +218,10 @@
   <header data-drag class={{ caption: shell.caption, headless, topped, led, lowered: lowers }}>
     {#if captions}<WindowButtons dark={space.palette.dark} side={right ? "right" : "left"} round={floats} {told} {send} />{/if}
     {#if !shell.caption}<Lights {send} />{/if}
-    {#if !narrow && !headless}<button class="toggle presses" data-control aria-label={t("Hide Sidebar")} title={t("Hide Sidebar") + (shell.tipKeys?.toggleSidebar ? ` (${shell.tipKeys.toggleSidebar})` : "")} onclick={() => perform("toggleSidebar")}><BarGlyph name="sidebar" /></button>{/if}
+    {#if !(narrow && !shell.navigationInBar) && !headless}<button class={["toggle presses", { small: narrow }]} data-control aria-label={t("Hide Sidebar")} title={t("Hide Sidebar") + (shell.tipKeys?.toggleSidebar ? ` (${shell.tipKeys.toggleSidebar})` : "")} onclick={() => perform("toggleSidebar")}><BarGlyph name="sidebar" /></button>{/if}
     <span class="fill"></span>
-    {#if !shell.navigationInBar}<Navigation keys={shell.tipKeys} back={shell.back} forward={shell.forward} {send} />
-      {#if shell.refreshMenu}<button class="refreshes" data-control aria-label={t("Refresh Options")} title={t("Refresh Options")} onclick={(e) => { const at = e.currentTarget.getBoundingClientRect(); open(refreshMenu(shell), e.detail ? e.clientX : at.x, e.detail ? e.clientY : at.bottom + 4); }}><Icon name="chevron" size={9} line={2.2} /></button>{/if}{/if}
+    {#if !shell.navigationInBar}<Navigation keys={shell.tipKeys} back={shell.back} forward={shell.forward} more={narrow ? more : undefined} opened={moreOpen} {send} />
+      {#if shell.refreshMenu && !narrow}<button class="refreshes" data-control aria-label={t("Refresh Options")} title={t("Refresh Options")} onclick={(e) => { const at = e.currentTarget.getBoundingClientRect(); open(refreshMenu(shell), e.detail ? e.clientX : at.x, e.detail ? e.clientY : at.bottom + 4); }}><Icon name="chevron" size={9} line={2.2} /></button>{/if}{/if}
   </header>
   {#if !shell.addressInBar}<Address {shell} {tab} {send} {open} />{/if}
 
@@ -282,9 +282,9 @@
   <footer>
     <LibraryButton keys={shell.tipKeys?.openLibrary} bind:node={library} dark={space.palette.dark} press={() => shell.downloads.progress === undefined ? send({ do: "library", title: "open" }) : send({ do: "library", title: "show", url: "downloads" })}>{#if shell.downloads.progress !== undefined}<span class="bin" transition:fade={{ duration: 200 }}><DownloadBadge progress={shell.downloads.progress} /></span>{/if}</LibraryButton>
     <Dock spaces={shell.standalone || shell.hidesDock ? [] : shell.spaces} {space} narrow={shell.look?.narrow} find={findRow} keys={shell.tipKeys} profile={(s) => (shell.profiles?.length ? shell.profiles.find((p) => p.id === s.profile)?.name : undefined)} menu={(s, x, y) => open(spaceMenu(s, shell, "dock"), x, y, true)} {send} />
-    {#if footed}<button class="side" aria-label={t("Show Sidebar")} title={t("Show Sidebar")} onclick={() => perform("toggleSidebar")}><Icon name="sidebar" /></button>{/if}
-    {#if appMenuHere}<button class="side" aria-label={t("Cra menu")} title={t("Cra menu")} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); open(appMenu(shell), b.x, b.y - 6, true); }}><Icon name="more" /></button>{/if}
-    {#if shell.incognito}<span class="side"></span>{:else}<button class={["side add", { making }]} aria-label={t("Create")} aria-expanded={making} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); create?.(b.x + b.width / 2, b.y); }}><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 7h12M7 1v12" /></svg></button>{/if}
+    {#if footed}<button class="side presses" aria-label={t("Show Sidebar")} title={t("Show Sidebar")} onclick={() => perform("toggleSidebar")}><Icon name="sidebar" /></button>{/if}
+    {#if appMenuHere}<button class="side presses" aria-label={t("Cra menu")} title={t("Cra menu")} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); open(appMenu(shell), b.x, b.y - 6, true); }}><Icon name="more" /></button>{/if}
+    {#if shell.incognito}<span class="side"></span>{:else}<button class={["side presses add", { making }]} aria-label={t("Create")} aria-expanded={making} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); create?.(b.x + b.width / 2, b.y); }}><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 7h12M7 1v12" /></svg></button>{/if}
   </footer>
 </aside>
 
@@ -316,13 +316,14 @@
   .right .toggle :global(svg) { scale: -1 1; }
   header .toggle, .refreshes { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; transition: background 0.15s; }
   header .toggle:not(:active), .refreshes { color: var(--secondary); }
+  header .toggle.small { width: 28px; height: 28px; }
   header .refreshes { width: 14px; margin-left: -4px; border-radius: 5px; }
   .toggle { position: absolute; left: 77px; }
   /* Without the circles the row starts where they did. */
   .caption { padding: 4px 0 0 6px; }
   .caption .toggle { position: relative; left: 0; margin-right: 2px; }
   .caption .fill { order: 1; }
-  .refreshes:hover, .side:hover { background: var(--hover); }
+  .refreshes:hover { background: var(--hover); }
   .column { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .spaces { display: grid; flex: 1; min-height: 0; overflow: hidden; }
   /* The tabs go from 3 px above the first download, and come back over the 170 px above that. */
@@ -412,6 +413,7 @@
   /* [SpaceDockView] 36 pt, 6 pt from the bottom. */
   footer { display: flex; align-items: center; flex: none; height: 36px; margin: 8px 8px 6px; }
   .side { position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; color: var(--secondary); transition: background 0.25s; }
+  .side.presses:active { color: light-dark(rgb(0 0 0 / 0.92), rgb(255 255 255 / 0.92)); }
   /* [SidebarPlusMark] an × while its menu is open: spring(response 0.2, damping 0.5). */
   .add svg { transition: rotate 0.35s linear(0, 0.205, 0.593, 0.927, 1.115, 1.163, 1.127, 1.063, 1.01, 0.98, 0.973, 0.98, 0.99, 1, 1.003, 1); }
   .add.making { background: var(--hover); }

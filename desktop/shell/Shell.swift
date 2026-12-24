@@ -174,6 +174,8 @@ struct ShellCommand: Decodable {
         case memory, keepsActive
         /// The pointer is `on` the toast, or left it.
         case toastHeld
+        /// Two fingers on the toast, or the pointer with its button down: they "begin", "move" by `x` to the right and `y` up, and "end".
+        case toastSwiped
         /// Shell+Agents.swift: `title` pressed on an agent's pill, card or banner, or in its settings. From the engine: what a page an
         /// agent drives says.
         case agents, agentPage
@@ -349,6 +351,8 @@ struct ShellState: Encodable {
         var keys: String?
         /// A Show button goes to `tab`, instead of a click anywhere.
         var show: Bool?
+        /// A button shares the address it is about: "menu", or Windows' own "panel".
+        var share: String?
     }
     struct SpaceRow: Encodable {
         var id: UUID
@@ -434,6 +438,8 @@ struct ShellState: Encodable {
     var translate: TranslateState?
     /// The tabs' menus have Notify Me When This Page Changes….
     var watches: Bool?
+    /// The system has a panel to share with: Share is a row, not a submenu.
+    var sharePanel: Bool?
     var panes: PanesState?
     /// With no tab there is no page's bar: the pinned extensions, for the window's top.
     var loosePins: [DesktopExtensions.Tile]?
@@ -741,6 +747,9 @@ final class Shell {
     var toastText: ShellState.Toast?
     @ObservationIgnored var toastHide: Task<Void, Never>?
     @ObservationIgnored var toastStays = Shell.toastTime
+    /// The page its button shares.
+    @ObservationIgnored var toastShares: Sharing?
+    @ObservationIgnored private var toastSwipe = ToastSwipe()
     @ObservationIgnored private var toasts = 0
     /// This window shows what another has open.
     var panel: PanelWindow?
@@ -826,11 +835,23 @@ final class Shell {
         return NewWindowPlacement.of(source: frame.map(up), sourceFullScreen: false, screen: screen.map(up), defaultSize: .zero).frame.map(up)
     }
 
-    func toast(_ text: String, shows tab: UUID? = nil, updates: Bool = false, saves: Int? = nil, keys: String? = nil, button: Bool = false, stays: TimeInterval = Shell.toastTime) {
+    func toast(_ text: String, shows tab: UUID? = nil, updates: Bool = false, saves: Int? = nil, keys: String? = nil, button: Bool = false, shares: Sharing? = nil, stays: TimeInterval = Shell.toastTime) {
         toasts += 1
         toastStays = stays
-        toastText = .init(n: toasts, text: text, tab: tab, updates: updates ? true : nil, saves: saves, keys: keys, show: button && tab != nil ? true : nil)
+        toastShares = shares
+        toastText = .init(n: toasts, text: text, tab: tab, updates: updates ? true : nil, saves: saves, keys: keys, show: button && tab != nil ? true : nil, share: shares == nil ? nil : Self.sharing)
         hideToast()
+    }
+
+    /// Sent away, as Arc's (ToastSwipe).
+    private func swipe(toast command: ShellCommand) -> Bool {
+        switch command.title {
+        case "begin": toastSwipe.begin()
+        case "move": if toastSwipe.move(right: command.x ?? 0, up: command.y ?? 0) { toastHide?.cancel(); toastText = nil }
+        case "end": toastSwipe.end()
+        default: return false
+        }
+        return true
     }
 
     /// Its time starts, again when the pointer leaves it; `held`: the pointer is on it (ShinyToast.hovered).
@@ -867,7 +888,7 @@ final class Shell {
         }, pluginIcons: pluginIcons, sidebar: sidebarVisible || library.page != nil, sidebarWidth: sidebarWidth, floating: floatingState, tracks: floating.tracks || floatBar != nil, floatBar: floatBar, hidesTitle: hidesTitle ? true : nil, sideButtons: buttonsInSidebar ? true : nil, ring: ringState, folderPreview: folderPreviewState, folderPreviews: store.settings.folderPreviews ? true : nil, sitePreview: sitePreviewState, meeting: meetingState, switcherRing: switcherRing, reveals: reveals,
            bar: barState, toast: elsewhere ? nil : toastText,
            renaming: renaming.flatMap { store.item($0) == nil && store.space($0) == nil ? nil : $0 }, makingSpace: makingSpace, switcher: switcherState, settings: showsSheets ? settingsState : nil,
-           theme: themeEditor.map { DesktopThemeEditorLook($0.editor, systemDark: shownDark) }, forcedDark: forcedDark, permission: permissionState, downloads: downloadsState, siteControls: siteControlsState, developerExtensions: developerExtensionsState, notifyMe: notifyMeState, translate: translateState, watches: store.settings.notifyMe && !incognito ? true : nil,
+           theme: themeEditor.map { DesktopThemeEditorLook($0.editor, systemDark: shownDark) }, forcedDark: forcedDark, permission: permissionState, downloads: downloadsState, siteControls: siteControlsState, developerExtensions: developerExtensionsState, notifyMe: notifyMeState, translate: translateState, watches: store.settings.notifyMe && !incognito ? true : nil, sharePanel: Self.sharing == "panel" ? true : nil,
            panes: panesState, loosePins: loosePins, extensionIcons: extensionIcons, library: libraryState, peek: peekState, peeks: peeks.all.map { .init(id: $0.id, url: $0.url, profile: profileFolder(of: $0.source)) } + littleLeaving, importing: showsSheets ? importFlow?.state(systemDark: systemDark) : nil, dialog: elsewhere ? nil : asking.map { $0.dialog.look(held: $0.held) }, profiles: profileRows, profileDialog: elsewhere ? nil : profileDialogState, pops: pops, home: homeState, easels: easelStates, easelShrink: store.activeWindowID == window ? shared.easelShrink : nil, slide: slide, boost: boostState, boosted: isBoosted ? true : nil, page: pageExtras, back: goesBack(shownPage, nav), forward: nav.forward, loading: nav.loading,
            hidesDock: store.hidesSpaceIcons(store.focusedSpaceID) ? true : nil, cards: store.settings.folderCards ? true : nil, splitFull: store.selectedTabID.map { store.paneTabIDs(for: $0).count >= store.splitPaneLimit } == true ? true : nil, moveTo: moveTargets,
            newTabBelow: store.settings.newTabButtonAtTop ? nil : true, newTabPaste: newTabPaste, look: appearance, favoritesPerRow: store.settings.favoritesPerRow > FavoritesLayout.arcPerRow ? store.settings.favoritesPerRow : nil,
@@ -1155,6 +1176,7 @@ final class Shell {
         case .player: return run(player: command)
         case .keepActive: return run(keepActive: command)
         case .toastHeld: hideToast(held: command.on == true)
+        case .toastSwiped: return swipe(toast: command)
         case .pageMedia, .pageControls, .pictureMinimized, .memory, .keepsActive, .system, .launcher, .pageIcon, .iconsTaken, .iconPage, .iconFetched, .iconWanted: return false
         case .capture, .portrait, .captured, .captureDrawn, .captureKept, .captureImage: return run(capture: command)
         case .share: return run(share: command)
