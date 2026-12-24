@@ -48,7 +48,7 @@
 {/each}{/snippet}
 
 <svelte:window onkeydowncapture={key} />
-<div class={["veil", { within: at }]} role="presentation" style={vars} style:left={at && `${at.x}px`} style:top={at && `${at.y}px`} style:width={at && `${at.w}px`} style:height={at && `${at.h}px`} {@attach cover} out:sheetAway|global onoutrostart={() => (gone = true)}
+<div class={["veil", { within: at }]} role="presentation" style={vars} style:left={at && `${at.x}px`} style:top={at && `${at.y}px`} style:width={at && `${at.w}px`} style:height={at && `${at.h}px`} {@attach cover} out:sheetAway|global={() => (gone = true)}
   onpointerdown={(e) => { if (at && e.target === e.currentTarget) { e.preventDefault(); (card?.querySelector<HTMLElement>("input") ?? card)?.focus(); } }}>
   <div class="card" bind:this={card} out:sheetAway|global={true} role="alertdialog" aria-modal={!at} aria-label={dialog.title} tabindex="-1" style:width="{dialog.width}px" style:padding="{top}px {dialog.inset ?? 38.5}px 28px" {@attach named ? () => {} : focus}>
     <div class="details">

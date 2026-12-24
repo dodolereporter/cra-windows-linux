@@ -24,7 +24,7 @@
 <svelte:window bind:innerWidth={wide} onkeydown={(e) => { if (e.key === "Escape" && !gone && !menu && !e.defaultPrevented) { e.preventDefault(); say("close"); } }} />
 
 <div class="veil" role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) say("close"); }}>
-  <form class={["popover", { sidebar }]} aria-label={t("Notify Me")} style:left="{left}px" style:top={at && `${at[1]! + at[3]! + 9}px`} style:transform-origin="{middle - left}px -13px" in:unfold|global out:fold|global onoutrostart={() => (gone = true)} onsubmit={(e) => { e.preventDefault(); confirm(); }}>
+  <form class={["popover", { sidebar }]} aria-label={t("Notify Me")} style:left="{left}px" style:top={at && `${at[1]! + at[3]! + 9}px`} style:transform-origin="{middle - left}px -13px" in:unfold|global out:fold|global={() => (gone = true)} onsubmit={(e) => { e.preventDefault(); confirm(); }}>
     {#if at || sidebar}<Arrow at={middle - left} />{/if}
     <b>{t("Notify Me")}</b>
     <span class="page">{ask.page}</span>
