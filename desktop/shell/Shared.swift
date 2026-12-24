@@ -70,6 +70,9 @@ final class Shared {
     @ObservationIgnored var easelClip: EaselClip?
     /// The captures shown live, by item, with their easel.
     @ObservationIgnored var easelLives: [UUID: UUID] = [:]
+    /// The live cards out of view on each page, and those the engine was told to pause for it.
+    @ObservationIgnored var easelUnseen: [UUID: Set<UUID>] = [:]
+    @ObservationIgnored var easelsPaused: Set<UUID> = []
     var easelSharing: EaselSharing?
     @ObservationIgnored var easelShares = 0
     var permissions = DesktopPermissions()

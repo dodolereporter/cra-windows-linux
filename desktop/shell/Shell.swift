@@ -378,6 +378,12 @@ struct ShellState: Encodable {
         var pinnedList: UUID
         var todayList: UUID
         var favorites: [Row]
+        /// They are those of the space a dragged-out tab came from (#2589).
+        var lent: Lent?
+        struct Lent: Encodable {
+            /// The one the open tab came from.
+            var lit: UUID?
+        }
         /// "Drag to add Favorites" stands where they go, until it is closed (FavoritesEmptyCardDrop).
         var favoritesCard: Bool?
         var pinned: [Row]
@@ -486,6 +492,8 @@ struct ShellState: Encodable {
     var hidesDock: Bool?
     /// Folders are cards, and called groups.
     var cards: Bool?
+    /// A Today tab's "New Header with 1 Item", where headers are made by hand (#2526).
+    var newHeader: String?
     /// Panes a split holds, where that isn't Arc's four.
     var splitMost: Int?
     /// The open tab's split takes no more pages.
@@ -906,14 +914,14 @@ final class Shell {
                                 selectedTab: space.id == creation?.origin ? nil : store.selectedTabID(in: space.id),
                                 favoritesList: space.favoritesContainerID, pinnedList: space.pinnedContainerID,
                                 todayList: space.todayContainerID,
-                                favorites: rows(space.favoritesContainerID), favoritesCard: favoritesCard(space), pinned: rows(space.pinnedContainerID),
+                                favorites: rows(store.shownFavoritesID(of: space)), lent: lent(space), favoritesCard: favoritesCard(space), pinned: rows(space.pinnedContainerID),
                                 today: rows(space.todayContainerID), tidy: tidyState(of: space.id), liveFolders: liveFolderKinds(in: space.id), menu: menu(of: space), containers: containerMenu(of: space), headerHidden: store.hidesSpaceHeader(space.id) ? true : nil, folded: store.isPinnedCollapsed(space.id) && !store.children(of: space.pinnedContainerID).isEmpty ? true : nil, places: places(in: space))
         }, pluginIcons: pluginIcons, sidebar: sidebarVisible || library.page != nil, sidebarWidth: sidebarWidth, floating: floatingState, tracks: floating.tracks || floatBar != nil, floatBar: floatBar, hidesTitle: hidesTitle ? true : nil, sideButtons: buttonsInSidebar ? true : nil, ring: ringState, folderPreview: folderPreviewState, folderPreviews: store.settings.folderPreviews ? true : nil, sitePreview: sitePreviewState, meeting: meetingState, switcherRing: switcherRing, reveals: reveals,
            bar: barState, toast: elsewhere ? nil : toastText,
            renaming: renaming.flatMap { store.item($0) == nil && store.space($0) == nil ? nil : $0 }, makingSpace: makingSpace, newSpace: newSpaceState, switcher: switcherState, settings: showsSheets ? settingsState : nil,
            theme: themeEditor.map { DesktopThemeEditorLook($0.editor, systemDark: shownDark) }, forcedDark: forcedDark, permission: permissionState, downloads: downloadsState, bin: downloadBinState, siteControls: siteControlsState, developerExtensions: developerExtensionsState, notifyMe: notifyMeState, translate: translateState, watches: store.settings.notifyMe && !incognito ? true : nil, sharePanel: Self.sharing == "panel" ? true : nil,
            panes: panesState, loosePins: loosePins, sidePins: sidePins, extensionIcons: extensionIcons, library: libraryState, peek: peekState, peeks: peeks.all.map { .init(id: $0.id, url: $0.url, profile: profileFolder(of: $0.source)) } + littleLeaving, importing: showsSheets ? importFlow?.state(systemDark: systemDark) : nil, dialog: elsewhere ? nil : asking.map { $0.dialog.look(held: $0.held) }, profiles: profileRows, profileDialog: elsewhere ? nil : profileDialogState, pops: pops, home: homeState, easels: easelStates, easelShrink: store.activeWindowID == window ? shared.easelShrink : nil, slide: slide, boost: boostState, boosted: isBoosted ? true : nil, page: pageExtras, back: goesBack(shownPage, nav), forward: nav.forward, loading: nav.loading,
-           hidesDock: store.hidesSpaceIcons(store.focusedSpaceID) ? true : nil, cards: store.settings.folderCards ? true : nil, splitMost: store.splitPaneLimit == SplitPaneLimit.arc ? nil : store.splitPaneLimit, splitFull: store.selectedTabID.map { store.paneTabIDs(for: $0).count >= store.splitPaneLimit } == true ? true : nil, moveTo: moveTargets,
+           hidesDock: store.hidesSpaceIcons(store.focusedSpaceID) ? true : nil, cards: store.settings.folderCards ? true : nil, newHeader: store.settings.manualTabHeaders && !store.settings.folderCards ? L10n.plural("New Header with %lld Items", one: "New Header with %lld Item", 1) : nil, splitMost: store.splitPaneLimit == SplitPaneLimit.arc ? nil : store.splitPaneLimit, splitFull: store.selectedTabID.map { store.paneTabIDs(for: $0).count >= store.splitPaneLimit } == true ? true : nil, moveTo: moveTargets,
            newTabBelow: store.settings.newTabButtonAtTop ? nil : true, newTabPaste: newTabPaste, look: appearance, favoritesPerRow: store.settings.favoritesPerRow > FavoritesLayout.arcPerRow ? store.settings.favoritesPerRow : nil,
             stretchesFavorites: store.settings.stretchLastFavoritesRow ? true : nil, swipeOff: store.settings.swipeBetweenSpaces ? nil : true, tabCards: store.settings.tabHoverCard ? true : nil, tipKeys: tipKeys, tip: tip, picks: picksState, extensionLook: DesktopExtensionLook(store.settings, offset: shared.extensionLook.offset ?? .init()), sidePanel: sidePanel, sidePanels: sidePanelPages, groups: groupsState, player: playerState, fullScreen: store.window(window).fullScreen ? true : nil, addressInBar: top.address ? nil : true, navigationInBar: top.navigation ? nil : true, refreshMenu: top.refreshMenu ? true : nil,
            appMenu: appMenu, reloadMenu: reloadMenu, editAddress: editAddress, update: updateWindow, updateCard: incognito ? nil : shared.updates.banner, essentials: essentials, capture: captureState, shutter: shutters == 0 ? nil : shutters, portrait: portraitState, shares: sharesState, shareCra: elsewhere ? nil : shareCraState, launches: launches ? true : nil, loadingSince: store.selectedTabID.flatMap { pageNavs[$0]?.since }, loadingStill: LoadingIndicator.animates(isKey: false, isMain: inFront, powerSaving: shared.savesPower) ? nil : true, agents: agents.pills.state, headers: headerBanners, icons: shared.icons.turns)
@@ -928,6 +936,12 @@ final class Shell {
                   favorites: [], pinned: [], today: []),
         ], sidebar: false, sidebarWidth: 0, tracks: floatBar != nil, floatBar: floatBar, reveals: 0, bar: barState, toast: toastText, makingSpace: false, forcedDark: forcedDark, permission: permissionState,
            downloads: .init(), translate: translateState, peeks: littlePages, little: little, dialog: asking.map { $0.dialog.look(held: $0.held) }, pops: 0, easels: easelStates, page: pageExtras, back: nav.back, forward: nav.forward, loading: nav.loading, capture: captureState, shutter: shutters == 0 ? nil : shutters, portrait: portraitState, shares: sharesState, headers: headerBanners, handoff: littlePage.flatMap { shared.handoffs[$0.id]?.banner }, icons: shared.icons.turns)
+    }
+
+    private func lent(_ space: Space) -> ShellState.SpaceRow.Lent? {
+        let list = store.shownFavoritesID(of: space)
+        guard list != space.favoritesContainerID else { return nil }
+        return .init(lit: store.tabs(under: list).first { store.showsDraggedOutFavorite($0.id, window: window) }?.id)
     }
 
     private func favoritesCard(_ space: Space) -> Bool? {
@@ -1278,6 +1292,7 @@ final class Shell {
     private func run(_ command: ShellCommand, tab id: UUID) -> Bool {
         switch command.do {
         // `on`: Chromium went there itself, as "back to tab" does. `title`: "row", a plain click on its row (SpaceListView.clickTab); "press", one that may become a drag.
+        case .selectTab where command.on != true && store.openDraggedOutFavorite(id, window: window): clearPicks()
         case .selectTab where command.title == "row" && store.openPinnedTabInToday(id, window: window): clearPicks()
         case .selectTab:
             if command.on != true { clearPicks(anchor: id) }

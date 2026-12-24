@@ -171,7 +171,7 @@
             <span><b class={{ dim: r.note !== undefined && r.id !== "defaultBrowser", failed: r.failed }}>{r.title}</b>{#if r.detail}<small>{r.detail}</small>{/if}</span>
             {#if r.key}<button class="plain key" aria-label={r.key.title} title={r.key.title} aria-pressed={r.key.on} onclick={() => send({ do: "setSetting", title: r.key!.value, url: "" })}><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width={r.key.on ? 2.2 : 1.3} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.800" cy="8" r="2.900" /><path d="M7.700 8h6.600v2.700M11.400 8v2.200" /></svg></button>{/if}
             {#if r.button}<button class="plain" aria-label="{r.title}: {r.button}" disabled={r.busy} onclick={() => send({ do: "setSetting", title: r.id, url: "" })}>{r.button}</button>
-            {:else if r.buttons}{#each r.buttons as b (b.value)}<button class="plain" aria-label="{r.title}: {b.title}" disabled={r.busy} onclick={() => send({ do: "setSetting", title: b.value, url: "" })}>{b.title}</button>{/each}
+            {:else if r.buttons && !r.options}{#each r.buttons as b (b.value)}<button class="plain" aria-label="{r.title}: {b.title}" disabled={r.busy} onclick={() => send({ do: "setSetting", title: b.value, url: "" })}>{b.title}</button>{/each}
             {:else if r.note !== undefined}<em>{#if r.id === "defaultBrowser"}<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M8 .8a7.200 7.200 0 1 1 0 14.400A7.200 7.200 0 0 1 8 .8Zm3.200 4.600-4 4.500-2-2-1 1 3.100 3 5-5.500Z" /></svg>{/if}{r.note}</em>
             {:else if r.id === "adBlockingLevel"}
               <!-- A segmented picker, as on the Mac. -->
@@ -187,6 +187,7 @@
                 <div role="menu">{#each r.options ?? [] as o, i (o.value)}{#if o.rule}<hr />{/if}<button role="menuitemcheckbox" aria-checked={r.value.split(",").includes(o.value)} onclick={() => tick(r, o.value, !i)}>{o.title}</button>{/each}</div>
               </details>
             {:else if r.options}
+              {#each r.buttons ?? [] as b (b.value)}<button class="plain" onclick={() => send({ do: "setSetting", title: b.value, url: "" })}>{b.title}</button>{/each}
               <select value={r.value} aria-label={r.title} disabled={r.busy} onchange={(e) => choose(e.currentTarget, r)}>{#each r.options as o (o.value)}{#if o.rule}<hr />{/if}<option value={o.value}>{o.title}</option>{/each}</select>
             {:else}<input type="checkbox" role={section.checks ? undefined : "switch"} checked={r.value === "on"} disabled={r.busy} onchange={(e) => send({ do: "setSetting", title: r.id, url: e.currentTarget.checked ? "on" : "off" })} />{/if}
           </svelte:element>

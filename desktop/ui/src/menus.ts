@@ -171,7 +171,8 @@ export function tabMenu(row: Row, pinned: boolean, space: Space, shell: Shown): 
     { title: t("Duplicate"), run: act(row.id, "duplicate") },
     // The Mac has it in its menu bar.
     ...(favorite ? [] : [{ title: t("Add to Favorites"), run: { do: "favoriteTab", id: row.id } as Command }, ...(shell.cards ? places(row, space, shell) : []),
-      ...moves(row.id, shell.spaces, space.id, shell.standalone), ...containers(row, space), ...(shell.cards ? [] : places(row, space, shell))]), "line",
+      ...moves(row.id, shell.spaces, space.id, shell.standalone), ...containers(row, space), ...(shell.cards ? [] : places(row, space, shell)),
+      ...(shell.newHeader && space.today.some((r) => r.id === row.id) ? [{ title: shell.newHeader, run: act(row.id, "newHeader") }] : [])]), "line",
     { title: t("Unload Tab"), off: !row.awake, run: act(row.id, "unload") },
     ...(favorite ? [...(open || row.awake ? [{ title: t("Close Tab"), run: act(row.id, "close") }] : []), { title: t("Remove Favorite"), run: act(row.id, "removeFavorite") }]
       : pinned ? [{ title: t("Remove Pin"), run: act(row.id, "archive") }] : archives({ title: t("Archive Tab"), run: act(row.id, "archive") }, row.id, around(row, space))),

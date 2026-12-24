@@ -355,6 +355,7 @@ final class ImportFlow {
             bringing.spaces[0].pinned.append(ImportedItem(customTitle: L10n.tr("Extensions to Add"), pageTitle: L10n.tr("Extensions to Add"), url: nil, isFolder: true, children: pages))
         }
         var result = shared.store.apply(bringing, includeArchive: archive, includeSettings: settings)
+        BoostStore.shared.adopt(selection.boosts)
         // The tabs' tile counts the browser's own.
         result.report = expected
         firstSpace = result.spaceIDs.first

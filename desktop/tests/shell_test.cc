@@ -2005,6 +2005,9 @@ void Places(const std::vector<std::string>& ids, const std::string& home) {
     Expect(!Has("\"importing\":{"), "shut");
     if (id == "arc") {
       Expect(In("favorites", "Mail") && In("pinned", "Reading") && In("today", "Today 1"), "favorites, a folder and tabs");
+      // Its Boosts too, read from a copy of what Arc keeps of its account (#1858).
+      Expect(Send("{\"do\":\"library\",\"title\":\"show\",\"url\":\"boosts\"}") && Has("\"name\":\"Matte Example\""), "and its Boosts");
+      Expect(Send("{\"do\":\"library\",\"title\":\"leave\"}") && !Has("\"name\":\"Matte Example\""), "in the Library");
     } else if (id == "zen") {
       Expect(In("favorites", "Mail") && In("pinned", "Notes") && In("today", "News"), "Essentials, pinned tabs and tabs");
     } else if (id == "firefox") {
@@ -2367,13 +2370,25 @@ void Sync(const std::string& step, const std::string& folder) {
 }
 
 // The computer's language: French, which Cra has, or one it doesn't, which leaves it in English.
-void Texts(bool french) {
+void Texts(bool french, bool chosen) {
   Expect(Has("\"language\":\"fr\"") == french, "the interface is told the language, and none for English");
   Expect(Has("\"Nouvel onglet\"") == french && Has("\"New Tab\"") != french, "the menus are in it");
   Expect(!Has("\"texts\":"), "the translations aren't sent unasked");
   Expect(cra_shell_text("Open Link in Split View") == std::string(french ? "Ouvrir le lien en écran partagé" : "Open Link in Split View") &&
              cra_shell_text("nobody's") == std::string("nobody's"), "and what the engine draws itself is in it too");
-  if (!french) return;
+  if (!french) {
+    // Settings ▸ General ▸ Language (#2539): picked now, spoken from the next start.
+    Expect(Send("{\"do\":\"openSettings\",\"title\":\"general\"}") && Has("\"title\":\"Same as computer\"") && Has("\"title\":\"Français\"") && !Has("\"restartCra\""), "the languages Cra has");
+    const auto pick = [](const std::string& code) { return Send("{\"do\":\"setSetting\",\"title\":\"language\",\"url\":\"" + code + "\"}"); };
+    Expect(!pick("nl") && pick("en") && !Has("\"restartCra\""), "one it speaks already needs nothing");
+    Expect(pick("fr") && Has("\"restartCra\"") && pick("") && !Has("\"restartCra\"") && pick("fr") && Has("\"New Tab\""), "another waits for a restart");
+    Expect(Send("{\"do\":\"setSetting\",\"title\":\"restartCra\"}") && Ordered("\"do\":\"quit\""), "which quits");
+    return;
+  }
+  if (chosen) {
+    Expect(Send("{\"do\":\"openSettings\",\"title\":\"general\"}") && Has("\"id\":\"language\"") && Has("Comme sur l’ordinateur") && !Has("\"restartCra\""), "the setting is as it was left");
+    return;
+  }
   Settle();
   Expect(Send("{\"do\":\"texts\"}") && Has("\"texts\":{"), "the interface asks for them, and has them though nothing else changed");
   Expect(Has("\"Show Sidebar\":\"Afficher la barre latérale\"") && Has("\"%lld tabs|one\":\"%lld onglet\""), "its own and the counted ones");
@@ -2492,14 +2507,14 @@ int main(int argc, char** argv) {
   }
 #endif
   const bool syncs = mode.starts_with("sync-") && argc > 2;
-  Expect(syncs || mode == "update" || (mode == "plugins" && argc > 2) || mode == "sidebar" || mode == "library" || mode == "easels" || mode.starts_with("translate") || mode == "reading" || mode == "extensions" || mode == "developer" || mode == "containers" || (mode == "agents" && argc > 2) || mode == "system" || mode == "make" || mode == "check" || mode == "live" || mode == "live-again" || mode == "archive" || mode == "import" || mode == "kept" || mode == "sleep" || (mode == "places" && argc > 2) || mode == "onboarding" || mode == "panels" || mode == "french" || mode == "other",
-         "usage: shell_test make|check|live|live-again|archive|import|kept|sleep|sidebar|library|easels|translate|translate-again|reading|places <ids>|onboarding|french|other");
+  Expect(syncs || mode == "update" || (mode == "plugins" && argc > 2) || mode == "sidebar" || mode == "library" || mode == "easels" || mode.starts_with("translate") || mode == "reading" || mode == "extensions" || mode == "developer" || mode == "containers" || (mode == "agents" && argc > 2) || mode == "system" || mode == "make" || mode == "check" || mode == "live" || mode == "live-again" || mode == "archive" || mode == "import" || mode == "kept" || mode == "sleep" || (mode == "places" && argc > 2) || mode == "onboarding" || mode == "panels" || mode == "french" || mode == "other" || mode == "chosen",
+         "usage: shell_test make|check|live|live-again|archive|import|kept|sleep|sidebar|library|easels|translate|translate-again|reading|places <ids>|onboarding|french|other|chosen");
   if (mode == "sidebar") std::ofstream(std::string(getenv("CRA_DATA_DIR")) + "/quick-action-scripts.json") << R"({"hop": "return 'https://example.org/hop/' + args[0];"})";
   Expect(!Send("{\"do\":\"reopenTab\"}"), "no command before the start");
-  if (mode == "french" || mode == "other") {
+  if (mode == "french" || mode == "other" || mode == "chosen") {
     // Before the start, as the engine asks. The locales are beside the shell's folder, as in a package.
     char locale[32] = "", tight[2] = "";
-    Expect(cra_shell_locale(locale, sizeof(locale)) == 1 && locale == std::string(mode == "french" ? "fr" : "nl"), "Chromium speaks Cra's language, or the computer's");
+    Expect(cra_shell_locale(locale, sizeof(locale)) == 1 && locale == std::string(mode == "french" ? "fr" : "nl"), "Chromium speaks the computer's language, whichever was chosen for Cra");
     Expect(cra_shell_locale(tight, sizeof(tight)) == 0 && !tight[0], "which has to fit");
   }
   Expect(cra_shell_start(&Listen, nullptr) == 1 && calls == 0, "starts, with no window yet");
@@ -2615,8 +2630,8 @@ int main(int argc, char** argv) {
     std::printf("shell_test %s: ok\n", mode.c_str());
     return 0;
   }
-  if (mode == "french" || mode == "other") {
-    Texts(mode == "french");
+  if (mode == "french" || mode == "other" || mode == "chosen") {
+    Texts(mode != "other", mode == "chosen");
     cra_shell_stop();
     std::printf("shell_test %s: ok\n", mode.c_str());
     return 0;

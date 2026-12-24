@@ -92,9 +92,13 @@
 
   const peeked = (f: Row) => f.peek ?? f.children.find((p) => f.split && p.peek)?.peek;
   /** The open favorite, or the one with the open pane. */
-  const chosen = (f: Row, space: Space) => f.id === space.selectedTab || !!f.split && f.children.some((p) => p.id === space.selectedTab);
+  // A dragged-out window lights the favorite its open tab came from (#2589).
+  const lit = (space: Space) => (space.lent ? space.lent.lit : space.selectedTab);
+  const chosen = (f: Row, space: Space) => f.id === lit(space) || !!f.split && f.children.some((p) => p.id === lit(space));
   function menu(event: MouseEvent, row: Row, pinned: boolean) {
     event.preventDefault();
+    // One that lives in another window is changed there.
+    if (space.lent && space.favorites.some((f) => f.id === row.id)) return open([{ title: t("Copy Link"), run: { do: "act", id: row.id, title: "copyLink" } }], event.clientX, event.clientY);
     const picked = (shell.picks?.ids.length ?? 0) > 1 && shell.picks!.ids.includes(row.id);
     open(picked ? pickedMenu(row, pinned, space, shell) : row.folder ? folderMenu(row, pinned, space, shell) : row.split ? splitMenu(row, pinned, space, shell) : tabMenu(row, pinned, space, shell), event.clientX, event.clientY);
   }
@@ -217,12 +221,12 @@
   const spans = (s: Space, i: number) => { const g = gridOf(s); return g.span > 1 || g.wide > 1 ? `span ${i < g.short ? g.span : g.wide}` : undefined; };
   /** The open favorite in its site's colours, or one in a colour of its own. */
   function tile(f: Row, s: Space): string | undefined {
-    const own = f.tile, dark = own ? isDark(own) : s.palette.dark, open = chosen(f, s), of = (f.split && f.children.find((p) => p.id === s.selectedTab)) || f;
+    const own = f.tile, dark = own ? isDark(own) : s.palette.dark, open = chosen(f, s), of = (f.split && f.children.find((p) => p.id === lit(s))) || f;
     return [own ? `--tile: ${own}; --shade: ${dark ? "rgb(255 255 255 / 0.12)" : "rgb(0 0 0 / 0.07)"}` : "",
       open ? tileStyle(tintOf(of.icon ? `data:image/png;base64,${of.icon}` : iconSource(of.url, of)), dark, shell.look?.logoOutline) : ""].filter(Boolean).join("; ") || undefined;
   }
   /** The favorites take a tab, and a split as one tile; one dragged over the space's name brings their closed card back [FavoritesEmptyCardDrop]. */
-  const canFavorite = $derived.by(() => { const row = drag.id ? drag.tab ?? findRow(drag.id) : undefined; return !!row && !row.folder; });
+  const canFavorite = $derived.by(() => { const row = drag.id ? drag.tab ?? findRow(drag.id) : undefined; return !!row && !row.folder && !space.lent; });
   let overName = $state(false);
   /** [PinPlaceholderRowView] Nothing is pinned: a drag over the lists has a place of its own for it. */
   const pinHere = (s: Space) => (!!drag.listed || !!drag.settles) && !pins(s) && !shell.moveTo;
@@ -297,10 +301,10 @@
             ondragleave={(e) => { if (!(e.currentTarget as Element).contains(e.relatedTarget as Node | null) && !space.favorites.some((f) => f.id === drag.id)) { slot = undefined; nowhere(); } }}
             style={tiles(space)}>
             {#each space.favorites as f, i (f.id)}
-              <button style={tile(f, space)} class={{ selected: chosen(f, space), painted: f.tile, faded: f.faded, waits: slot?.of === space.id && f.id === drag.id, ringed: (shell.ring ?? shell.switcherRing) === f.id }} {@attach tip(() => (f.previews && !chosen(f, space) ? { text: "", site: f.id } : { text: f.title, at: "pointer" }))} data-tile={f.id} aria-label={f.title} draggable="true" style:order={slot ? placed(space, f, i) : undefined} style:grid-column={spans(space, placed(space, f, i))}
+              <button style={tile(f, space)} class={{ selected: chosen(f, space), painted: f.tile, faded: f.faded, waits: slot?.of === space.id && f.id === drag.id, ringed: (shell.ring ?? shell.switcherRing) === f.id }} {@attach tip(() => (f.previews && !chosen(f, space) ? { text: "", site: f.id } : { text: f.title, at: "pointer" }))} data-tile={f.id} aria-label={f.title} draggable={!space.lent} style:order={slot ? placed(space, f, i) : undefined} style:grid-column={spans(space, placed(space, f, i))}
                 ondragstart={(e) => begin(e, f, space.favoritesList, i, findRow)} ondragend={(e) => ends(e, f, send)}
-                oncontextmenu={(e) => menu(e, f, true)} onclick={(e) => clickFavorite(e, f, send)}
-                onauxclick={(e) => { if (e.button === 1) send({ do: "act", id: f.id, title: "middleClick" }); }}>{#if f.split && f.children.length > 1}<SplitTile row={f} />{:else}<Favicon url={f.url} row={f} />{/if}{#if peeked(f)}<PeekBadge url={peeked(f)!} dark={space.palette.dark} />{/if}{#if f.badge}<i class="dot" transition:fade={{ duration: moves() ? 300 : 0, easing: quadOut }} style:--day={f.badge[0]} style:--night={f.badge[1]}></i>{/if}{#if f.countdown}<small>{f.countdown}</small>{:else if f.unread && !chosen(f, space)}<i class="unread"></i>{/if}{#if atWork.faces.has(f.id) || f.split && f.children.some((p) => atWork.faces.has(p.id))}<i class={["agent", atWork.mark]} role="img" aria-label={t("Agent working")}><AgentFace side={11} eyes={space.palette.dark ? "#000" : "#fff"} /></i>{/if}</button>
+                oncontextmenu={(e) => menu(e, f, true)} onclick={(e) => clickFavorite(e, f, send, !!space.lent)}
+                onauxclick={(e) => { if (e.button === 1 && !space.lent) send({ do: "act", id: f.id, title: "middleClick" }); }}>{#if f.split && f.children.length > 1}<SplitTile row={f} />{:else}<Favicon url={f.url} row={f} />{/if}{#if peeked(f)}<PeekBadge url={peeked(f)!} dark={space.palette.dark} />{/if}{#if f.badge}<i class="dot" transition:fade={{ duration: moves() ? 300 : 0, easing: quadOut }} style:--day={f.badge[0]} style:--night={f.badge[1]}></i>{/if}{#if f.countdown}<small>{f.countdown}</small>{:else if f.unread && !chosen(f, space)}<i class="unread"></i>{/if}{#if atWork.faces.has(f.id) || f.split && f.children.some((p) => atWork.faces.has(p.id))}<i class={["agent", atWork.mark]} role="img" aria-label={t("Agent working")}><AgentFace side={11} eyes={space.palette.dark ? "#000" : "#fff"} /></i>{/if}</button>
             {/each}
             {#if slot?.of === space.id && !space.favorites.some((f) => f.id === drag.id)}<span class="slot" style:order={slot.at} style:grid-column={spans(space, slot.at)}></span>{/if}
           </div>

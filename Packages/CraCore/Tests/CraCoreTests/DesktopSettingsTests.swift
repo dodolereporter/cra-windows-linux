@@ -114,10 +114,24 @@ import Testing
         func rows(_ isDefault: Bool, profile: String? = nil) -> [DesktopSettings.Row] {
             DesktopSettings.sections(.general, AppSettings(), system: .init(isDefaultBrowser: isDefault, opensAtLogin: true, engine: ([.init(value: "g", title: "Google")], "g"), defaultProfile: profile)).flatMap(\.rows)
         }
-        #expect(rows(true).map(\.id) == ["addressBarPlacement", "newTabOpens", "defaultBrowser", "searchEngine", "openAtLogin", "restoreWindows", "startOnNewTab"])
+        #expect(rows(true).map(\.id) == ["addressBarPlacement", "newTabOpens", "defaultBrowser", "searchEngine", "language", "openAtLogin", "restoreWindows", "startOnNewTab"])
         #expect(rows(true)[2].note == "Default" && rows(true)[2].button == nil && rows(false)[2].button == "Make Default")
         #expect(rows(true)[3].detail == "What the command bar searches with." && rows(true, profile: "Home")[3].detail == "What Home searches with. Profiles sets the rest.")
-        #expect(rows(true)[4].value == "on")
+        #expect(rows(true)[5].value == "on")
+    }
+
+    /// LanguageMenu.swift (#2539).
+    @Test(.bug("https://github.com/crabrowser/cra/issues/2539")) func generalHasCrasLanguage() throws {
+        func row(_ chosen: String?, restarts: Bool = false) throws -> DesktopSettings.Row {
+            var settings = AppSettings()
+            settings.language = chosen
+            let system = DesktopSettings.System(isDefaultBrowser: true, opensAtLogin: false, engine: ([], ""), defaultProfile: nil, languages: L10nLanguage.choices(shipped: ["fr"]), restarts: restarts)
+            return try #require(DesktopSettings.sections(.general, settings, system: system).flatMap(\.rows).first { $0.id == "language" })
+        }
+        #expect(try row(nil).value == "" && row("fr").value == "fr" && row("en").value == "en")
+        #expect(try row("tr").value == "", "one it doesn't have: the computer's")
+        #expect(try row(nil).options?.map(\.title) == ["Same as computer", "English", "Français"])
+        #expect(try row("fr").buttons == nil && row("fr", restarts: true).buttons?.map(\.value) == ["restartCra"])
     }
 
     /// GeneralPage.swift's two rows of pictures, and Web Page's address under its own (#2008).

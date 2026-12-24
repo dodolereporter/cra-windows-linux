@@ -85,6 +85,8 @@ def chromium(user_data, browser):
 def arc(folder):
     shutil.copytree(f"{FIXTURES}/Arc", folder)
     os.remove(f"{folder}/company.thebrowser.Browser.plist")  # the Mac's
+    # Its Boosts are beside its folder, not in it.
+    shutil.move(f"{folder}/firestore", f"{os.path.dirname(folder)}/firestore")
     # Windows keeps its synced copy here (phibrowser-win, docs/browser-import-port.md, against Arc 1.132).
     edit(f"{folder}/StorableSidebar.json", lambda sidebar: sidebar.update(firebaseSyncState={"syncData": {"items": [], "spaceModels": []}}))
     secrets(f"{folder}/User Data", "arc")

@@ -232,7 +232,7 @@ enum ArcImporter {
     /// is the fixture's own.
     static var accountCache: URL {
         let root = ProcessInfo.processInfo.environment["CRA_ARC_DIR"] != nil ? supportDir : supportDir.deletingLastPathComponent()
-        return root.appendingPathComponent("firestore/Arc/bcny-arc-server/main", isDirectory: true)
+        return ArcBoostsImport.cache(in: root)
     }
 
     /// Arc's Chromium profiles: Default and "Profile <n>", one per profile a space can be on.

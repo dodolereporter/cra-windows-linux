@@ -136,6 +136,7 @@ extension Shell {
             }
         case "newFolderWith" where item.isTab:
             store.withPinningWindow(window) { renaming = store.createFolder(with: [store.splitContaining(id)?.id ?? id]).id }
+        case "newHeader": return newHeader(with: [id])
         case "newGroupWith":
             guard item.isTab, let group = store.newGroup(with: id) else { return false }
             renaming = group

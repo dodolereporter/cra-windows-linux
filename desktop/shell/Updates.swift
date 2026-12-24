@@ -312,6 +312,22 @@ final class Updates {
         return shell.ask(dialog) { n, _ in if n == 0 { go() } }
     }
 
+    /// Quits and opens again, for a setting Cra reads as it starts. An update that is ready goes in on the way.
+    func reopen(_ shared: Shared) {
+        restarts = true
+        #if os(Windows)
+        // Chrome's own way; the installer opens Cra itself.
+        shared.tellEngine(staged == nil ? "restart" : "quit")
+        #else
+        shared.tellEngine("quit")
+        #endif
+        Task { [weak self] in
+            // A page kept Cra open.
+            try? await Task.sleep(for: .seconds(30))
+            if let self, case .installing = self.phase {} else { self?.restarts = false }
+        }
+    }
+
     private func leave(_ shared: Shared, away: Bool) {
         guard let release = phase.release else { return }
         (restarts, self.away, phase) = (true, away, .installing(release))
@@ -371,7 +387,14 @@ final class Updates {
     /// Cra ends, everything saved but this. What is ready goes in once the process has: a program of its own waits for it.
     func leaves() -> (() -> Void)? {
         defer { file.flush() }
-        guard let staged, let release = phase.release, !install.isPackage || isIn else { return nil }
+        guard let staged, let release = phase.release, !install.isPackage || isIn else {
+            #if os(Windows)
+            return nil
+            #else
+            // Nothing new to put in its place: it only opens again.
+            return restarts ? { [target] in UpdateFiles.replace(target, with: "", install: .folder, opens: true) } : nil
+            #endif
+        }
         keep { ($0.installing, $0.restarts, $0.away) = (release.version, restarts, away) }
         return { [target, install, restarts] in UpdateFiles.replace(target, with: staged, install: install, opens: restarts) }
     }

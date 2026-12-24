@@ -96,10 +96,15 @@ podman run --rm --init "${NET[@]}" -e NETWORK="${NETWORK:-}" --userns=keep-id -e
    "$test_dir/shell_test" agents "$test_dir/control"; wait $client)
   # The computer in a language Cra has, and in one it does not.
   mkdir -p "$test_dir/package/yor" "$test_dir/package/locales"; ln -s /src/resources/* "$test_dir/package/yor"; touch "$test_dir/package/locales"/{en-US,fr,fr_FEMININE,nl}.pak
+  cp desktop/linux/update.sh "$test_dir/package/yor/"; mkdir "$test_dir/reopened"; printf "#!/bin/sh\ntouch \"\${0%%/*}/open\"\n" > "$test_dir/reopened/yor-browser"; chmod 755 "$test_dir/reopened/yor-browser"
   for each in "french fr_FR.UTF-8" "other nl_NL.UTF-8"; do
     set -- $each; mkdir "$test_dir/$1"; echo "{\"hasSeenImportPrompt\": true}" > "$test_dir/$1/settings.json"
-    LC_ALL="$2" LANGUAGE= CRA_RESOURCES="$test_dir/package/yor" CRA_DATA_DIR="$test_dir/$1" "$test_dir/shell_test" "$1"
+    CRA_UPDATE_TEST="{\"feed\":\"https://localhost:1/none\",\"key\":\"\",\"version\":\"1.0.0\",\"install\":\"folder\",\"target\":\"$test_dir/reopened\"}" LC_ALL="$2" LANGUAGE= CRA_RESOURCES="$test_dir/package/yor" CRA_DATA_DIR="$test_dir/$1" "$test_dir/shell_test" "$1"
   done
+  # French chosen in the second one, in Settings: it quits, opens again, and speaks it.
+  for _ in $(seq 50); do [ ! -e "$test_dir/reopened/open" ] || break; sleep 0.1; done
+  [ -e "$test_dir/reopened/open" ] || { echo "Restart Cra did not open it again" >&2; exit 1; }
+  LC_ALL=nl_NL.UTF-8 LANGUAGE= CRA_RESOURCES="$test_dir/package/yor" CRA_DATA_DIR="$test_dir/other" "$test_dir/shell_test" chosen
   # Tabs put to sleep, ten minutes going by in a second.
   CRA_DATA_DIR="$test_dir/sleep" CRA_SLEEP_SPEED=600 "$test_dir/shell_test" sleep
   # Live folders, on feeds of that server.

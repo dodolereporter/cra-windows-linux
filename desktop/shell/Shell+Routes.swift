@@ -45,7 +45,7 @@ extension Shell {
 
     private func space(_ value: String) -> UUID? { UUID(uuidString: value).flatMap { id in store.orderedSpaces.contains { $0.id == id } ? id : nil } }
 
-    /// `title`: close, add, or for the route `id` (none: Default) remove, match, text, opens or little, to `url`.
+    /// `title`: close, add, or for the route `id` (none: Default) remove, match, text, opens or little, to `url`, or move to the place `n`.
     func run(routes command: ShellCommand) -> Bool {
         let value = command.url ?? "", at = command.id.flatMap { id in store.settings.linkRoutes.firstIndex { $0.id == id } }
         guard command.id == nil || at != nil else { return false }
@@ -56,6 +56,9 @@ extension Shell {
         case "remove":
             guard let at else { return false }
             store.settings.linkRoutes.remove(at: at)
+        case "move":
+            guard let id = command.id, at != nil, let n = command.n else { return false }
+            store.settings.linkRoutes = LinkRouteList.moved(store.settings.linkRoutes, id: id, to: n)
         case "match":
             guard let at, let match = LinkMatchStyle(rawValue: value) else { return false }
             store.settings.linkRoutes[at].match = match

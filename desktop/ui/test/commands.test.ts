@@ -1,6 +1,6 @@
 import { flushSync, mount, unmount } from "svelte";
 import { inkOf } from "../src/extensionIcons.svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Address from "../src/Address.svelte";
 import CommandBar from "../src/CommandBar.svelte";
 import Essentials from "../src/Essentials.svelte";
@@ -95,6 +95,40 @@ describe("Air Traffic Control", () => {
     type(by("Little Window space"), "s2");
     expect(sent.at(-1)).toEqual({ do: "routes", title: "little", url: "s2" });
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(sent.at(-1)).toEqual({ do: "routes", title: "close" });
+  });
+  HTMLElement.prototype.setPointerCapture = () => {};
+  const three = (order = "abc"): RoutesState => state({ routes: [...order].map((id) => ({ id, match: "contains" as const, text: `${id}.test`, to: { opens: "s1" } })) });
+  const handle = (n: number): HTMLElement => document.querySelectorAll<HTMLElement>(".handle")[n]!;
+  const pointer = (at: Element, type: string, clientY: number): void => { at.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientY })); flushSync(); };
+  const offsets = (): string[] => [...document.querySelectorAll<HTMLElement>(".route")].map((r) => r.style.translate);
+  it("a route is dragged by its handle, and the others make room", async () => {
+    // promise: #2529
+    show(Routes, { routes: state(), spaces });
+    expect(document.querySelector(".handle")).toBeNull();   // one alone has no order
+    void unmount(shown!);
+    show(Routes, { routes: three(), spaces });
+    // Without a layout each row is the 24 pixels under it.
+    pointer(handle(0), "pointerdown", 100); pointer(handle(0), "pointermove", 101);
+    expect(document.querySelector(".held")).toBeNull();   // a press isn't a drag
+    pointer(handle(0), "pointermove", 113);
+    expect(offsets()).toEqual(["0px 13px", "", ""]);
+    pointer(handle(0), "pointermove", 130);
+    expect(offsets()).toEqual(["0px 30px", "0px -24px", ""]);
+    pointer(handle(0), "pointerup", 130);
+    expect(offsets()).toEqual(["0px 24px", "0px -24px", ""]);   // the last bit into its place
+    await vi.waitFor(() => expect(sent.at(-1)).toEqual({ do: "routes", title: "move", id: "a", n: 1 }));
+  });
+  it("Escape puts it back, and a second one closes the sheet", async () => {
+    show(Routes, { routes: three(), spaces });
+    pointer(handle(2), "pointerdown", 100); pointer(handle(2), "pointermove", 40);
+    expect(offsets()).toEqual(["0px 24px", "0px 24px", "0px -56px"]);   // over the first, and no farther than the list
+    const escape = (): void => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); flushSync(); };
+    escape();
+    expect(offsets()).toEqual(["", "", ""]);
+    await vi.waitFor(() => expect(document.querySelector(".held")).toBeNull());
+    expect(sent).toEqual([]);
+    escape();
     expect(sent.at(-1)).toEqual({ do: "routes", title: "close" });
   });
   it("without a route it says what one is for", () => {

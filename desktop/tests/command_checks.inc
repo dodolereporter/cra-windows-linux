@@ -168,6 +168,11 @@ void Routes() {
   Expect(!Do("routes", id, Quoted("title", "opens") + Quoted("url", first)) && !Do("routes", first, Quoted("title", "remove")) && !Do("routes", id, Quoted("title", "match") + Quoted("url", "near")), "not to one there isn't");
   Expect(Do("routes", id, Quoted("title", "match") + Quoted("url", "equals")) && Has("\"match\":\"equals\""), "Is equal to");
   Expect(Do("routes", id, Quoted("title", "match") + Quoted("url", "host")) && Has("\"match\":\"host\""), "Host equals");
+  // Dragged by its handle: the first that matches wins (#2529).
+  Expect(Send(R"({"do":"routes","title":"add"})") && route() == id && Do("routes", id, R"(,"title":"move","n":1)") && route() != id, "a route moves under the next");
+  const std::string other = route();
+  Expect(Do("routes", id, R"(,"title":"move","n":0)") && route() == id && !Do("routes", id, Quoted("title", "move")) && !Do("routes", first, R"(,"title":"move","n":0)"), "and back over it");
+  Expect(Do("routes", other, Quoted("title", "remove")) && route() == id, "which goes");
   Expect(Send(R"({"do":"routes","title":"opens","url":"little"})") && Has(R"("usual":{"little":"recent","opens":"little"})"), "the rest to a Little Window");
   Expect(Send("{\"do\":\"routes\",\"title\":\"little\",\"url\":\"" + space + "\"}") && Has("\"usual\":{\"little\":\"" + space + "\""), "in that space");
   Expect(Send(R"({"do":"routes","title":"opens","url":"recent"})") && Send(R"({"do":"routes","title":"close"})") && !Has("\"routes\":{"), "closed");

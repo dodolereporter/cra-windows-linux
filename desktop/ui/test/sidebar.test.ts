@@ -178,6 +178,13 @@ describe("the rows' menus", () => {
     expect(w.menu(w.row("Beta"))).toEqual(["Copy Link", "Share ▸", "—", "Change Icon…", "Rename…", "(Mute)", "Cast…", "—", "Open in Split View", "Duplicate", "Add to Favorites", "Move to ▸", "Move to Folder ▸", "—", "(Unload Tab)", "Archive Tab", "Archive Tabs Below"]);
     w.choose("Move to Folder", "Inner");
     expect(w.last("act")).toEqual({ do: "act", id: "b", title: "moveToFolder", url: "g" });
+    // With headers made by hand, one of its own; not one under a header already.
+    tell({ newHeader: "New Header with 1 Item" });
+    expect(w.menu(w.row("Beta"))).toContain("New Header with 1 Item");
+    w.choose("New Header with 1 Item");
+    expect(w.last("act")).toEqual({ do: "act", id: "b", title: "newHeader" });
+    expect([w.menu(w.row("Under")), w.menu(w.row("Docs"))].flat()).not.toContain("New Header with 1 Item");
+    tell();
     const open = w.menu(w.row("Alpha"));
     expect(open).toContain("Mute"); expect(open).toContain("Add Split View"); expect(open).toContain("Customize Page…"); expect(open).toContain("Unload Tab");
     w.choose("Cast…");

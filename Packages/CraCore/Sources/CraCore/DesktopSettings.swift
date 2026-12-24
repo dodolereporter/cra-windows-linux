@@ -61,8 +61,12 @@ public enum DesktopSettings {
         public var engine: (choices: [Option], value: String)
         /// Default's name, when there are other profiles.
         public var defaultProfile: String?
-        public init(isDefaultBrowser: Bool, opensAtLogin: Bool, engine: (choices: [Option], value: String), defaultProfile: String?) {
+        /// The languages Cra has (L10nLanguage.choices), and whether the one picked waits for a restart.
+        public var languages: [(code: String, name: String)]
+        public var restarts: Bool
+        public init(isDefaultBrowser: Bool, opensAtLogin: Bool, engine: (choices: [Option], value: String), defaultProfile: String?, languages: [(code: String, name: String)] = [], restarts: Bool = false) {
             (self.isDefaultBrowser, self.opensAtLogin, self.engine, self.defaultProfile) = (isDefaultBrowser, opensAtLogin, engine, defaultProfile)
+            (self.languages, self.restarts) = (languages, restarts)
         }
     }
 
@@ -111,7 +115,7 @@ public enum DesktopSettings {
         public var button: String?
         /// A key before its control (SearchEnginePicker's, for Kagi).
         public var key: Key?
-        /// Several, each with what it sends.
+        /// Several, each with what it sends; before its menu when it has one.
         public var buttons: [Option]?
         /// It takes no change or press for now.
         public var busy: Bool?
@@ -196,6 +200,13 @@ public enum DesktopSettings {
                 case "searchEngine":
                     return system.map { Row(id: id, title: L10n.tr("Search engine"), detail: $0.defaultProfile.map { L10n.tr("What \($0) searches with. Profiles sets the rest.") } ?? L10n.tr("What the command bar searches with."),
                                             value: $0.engine.value, options: $0.engine.choices) }
+                // LanguageMenu.swift. One that no longer ships starts Cra as the computer's would, and the menu says so.
+                case "language":
+                    return system.map { system in
+                        Row(id: id, title: L10n.tr("Language"), detail: L10n.tr("Websites keep their own language."), value: system.languages.first { $0.code == settings.language }?.code ?? "",
+                            options: [.init(value: "", title: L10n.tr("Same as computer"))] + system.languages.enumerated().map { .init(value: $1.code, title: $1.name, rule: $0 == 0 ? true : nil) },
+                            buttons: system.restarts ? [.init(value: "restartCra", title: L10n.tr("Restart Cra"))] : nil)
+                    }
                 case "openAtLogin":
                     return system.map { Row(id: id, title: L10n.tr("Open Cra at login"), detail: L10n.tr("Cra opens by itself when you log in to your computer."), value: $0.opensAtLogin ? "on" : "off") }
                 case "about":
@@ -313,7 +324,7 @@ public enum DesktopSettings {
         switch page {
         case .sync: [(L10n.tr("Sync"), ["sync"]), (L10n.tr("Your data"), ["importData", "exportSpaces", "exportData"])]
         case .general: [(L10n.tr("Address bar"), ["addressBarPlacement"]), (L10n.tr("New tab opens"), ["newTabOpens"]), (nil, ["newTabPageAddress"]),
-                         (L10n.tr("Browsing"), ["defaultBrowser", "searchEngine"]), (L10n.tr("When Cra opens"), ["openAtLogin", "restoreWindows", "startOnNewTab"])]
+                         (L10n.tr("Browsing"), ["defaultBrowser", "searchEngine", "language"]), (L10n.tr("When Cra opens"), ["openAtLogin", "restoreWindows", "startOnNewTab"])]
         case .about: [(nil, ["about"]), (nil, ["support"]), (nil, ["credits"]), (L10n.tr("Updates"), ["updates", "checkForUpdates"]), (L10n.tr("Opening and quitting"), ["warnBeforeQuitting"])]
         // Without what has no effect here: the haptics' and the engine's.
         case .environment: [(nil, ["soundEffects", "showLaunchAnimation", "swipeBetweenSpaces"]), (L10n.tr("Memory"), ["tabSleepTimerEnabled", "tabSleepAfter", "tabSleepForMemory", "tabSleepMemoryLevel", "keepActiveSites"]), (L10n.tr("Power"), ["powerSavingMode"])]
@@ -325,7 +336,7 @@ public enum DesktopSettings {
                         (L10n.tr("Player"), ["sidebarPlayer", "nowPlayingTint", "nowPlayingStyle"])]
         case .commandBar: [(nil, ["commandBarSiteColor", "siteSearchHistory", "commandBarRecentRows", "commandBarRows", "commandBarCurrentSpaceOnly"]), (nil, ["quickActions"])]
         case .previews: [(nil, ["folderPreviews", "calendarHoverPreview", "favoritePreviews", "outlookCalendarPreviews", "outlookMailPreviews", "recentPagesPreviews", "notionCalendarPreviews", "pullRequestPreviews"])]
-        case .behavior: [(nil, ["reuseExistingTabs", "tidyTabs", "manualTabHeaders", "sharedFavorites", "openPinnedTabsInToday", "autoArchiveToast", "followSidebarOrderOnClose", "sidebarCloseDirection", "reopenClosedTabCurrentSpaceOnly", "reopenClosedTabKeepsSelection",
+        case .behavior: [(nil, ["reuseExistingTabs", "tidyTabs", "manualTabHeaders", "sharedFavorites", "favoritesInDraggedOutWindows", "openPinnedTabsInToday", "autoArchiveToast", "followSidebarOrderOnClose", "sidebarCloseDirection", "reopenClosedTabCurrentSpaceOnly", "reopenClosedTabKeepsSelection",
                                 "recentTabsInCurrentSpace", "tabSwitcherRingsAcrossSpaces", "fadeUnloadedTabs", "resetPinnedTabsOnLaunch", "loadPinnedTabsOnLaunch", "renamedPinnedTabsShowPage"]),
                          (L10n.tr("Links"), ["routes", "linkHandlers", "installedApps", "appLinks"]),
                          (L10n.tr("Videos"), ["autoPictureInPicture", "autoPictureInPictureOnSpaceSwitch"])]
@@ -505,6 +516,7 @@ public enum DesktopSettings {
         case "folderCards": .toggle(L10n.tr("Open folders on cards"), L10n.tr("An open folder sits on a colored card, as in Dia."), \.folderCards)
         case "showLoadedTabsInClosedFolders": .toggle(L10n.tr("Show loaded tabs in closed folders"), L10n.tr("A closed folder keeps its loaded tabs in sight."), \.showLoadedTabsInClosedFolders)
         // The shell moves the favorites as it turns (SidebarStore.setFavoritesShared).
+        case "favoritesInDraggedOutWindows": .toggle(L10n.tr("Show Favorites in dragged-out windows"), L10n.tr("Drag a tab out and its window has your Favorites too."), \.favoritesInDraggedOutWindows)
         case "sharedFavorites": .toggle(L10n.tr("Share Favorites across Spaces"), L10n.tr("Spaces on the same profile share their Favorites."), \.sharedFavorites)
         // No Apple Intelligence: TidyTabs+Rules.swift.
         case "tidyTabs": .toggle(L10n.tr("Tidy Tabs"), L10n.tr("With six or more Today tabs, Tidy beside Clear sorts them into groups, by subject and by site. It works on this computer, without AI."), \.tidyTabs)

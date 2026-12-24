@@ -26,9 +26,10 @@ export function clickTab(e: MouseEvent, row: Row, open: boolean, send: Send): vo
   send({ do: "selectTab", id: row.id });
 }
 
-export function clickFavorite(e: MouseEvent, row: Row, send: Send): void {
-  if (e.ctrlKey && !e.shiftKey && !e.altKey) return send({ do: "act", id: row.id, title: "separateFavorite" });
-  if (e.detail === 2 && row.away) return send({ do: "act", id: row.id, title: "backToPinned" });
+/** `lent`: it lives in another window, and opens as a tab of this one. */
+export function clickFavorite(e: MouseEvent, row: Row, send: Send, lent = false): void {
+  if (!lent && e.ctrlKey && !e.shiftKey && !e.altKey) return send({ do: "act", id: row.id, title: "separateFavorite" });
+  if (!lent && e.detail === 2 && row.away) return send({ do: "act", id: row.id, title: "backToPinned" });
   // The pane whose cell it is [FavoriteTileView.cell(at:)].
   const pane = row.split && (e.target as Element | null)?.closest<HTMLElement>("[data-pane]")?.dataset.pane;
   send({ do: "selectTab", id: pane || row.id });

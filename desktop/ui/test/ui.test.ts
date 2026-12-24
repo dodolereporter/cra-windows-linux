@@ -811,6 +811,20 @@ describe("the window", () => {
     slider.dispatchEvent(new Event("input", { bubbles: true }));
     expect(sent).toContainEqual({ do: "setSetting", title: "favoritesPerRow", url: "7" });
   });
+  it("lent to a dragged-out window open as its tabs, and are changed where they live", () => {
+    // promise: #2589
+    retell((s) => ({ ...s, spaces: s.spaces.map((x) => ({ ...x, lent: { lit: x.favorites.at(-1)?.id } })) }));
+    const tiles = () => [...document.querySelectorAll<HTMLElement>("section:not([inert]) [data-tile]")];
+    expect(tiles().map((e) => e.classList.contains("selected"))).toEqual(tiles().map((_, i, all) => i === all.length - 1));
+    expect(tiles().length > 1 && tiles().every((e) => e.getAttribute("draggable") === "false")).toBe(true);
+    const id = tiles()[0]!.dataset.tile!;
+    tiles()[0]!.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true })); flushSync();
+    expect(sent.at(-1)).toEqual({ do: "selectTab", id });
+    tiles()[0]!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync();
+    expect([...document.querySelectorAll("[role=menuitem]")].map((e) => e.textContent!.trim())).toEqual(["Copy Link"]);
+    choose("Copy Link");
+    expect(sent).toContainEqual({ do: "act", id, title: "copyLink" });
+  });
   it("the New Tab row goes under the tabs, and favorites fill their row", () => {
     const rows = () => [...document.querySelectorAll("nav .new, nav .row")].map((e) => e.textContent!.trim());
     expect(rows().at(-1)).not.toBe("New Tab");
@@ -1793,8 +1807,8 @@ describe("the window", () => {
     expect(boostMenuOn(rows()[2]!)).toEqual(["Turn Off"]);
     choose("Turn Off");
     expect(sent).toContainEqual({ do: "boost", title: "toggle", id: "b-own" });
-    expect(boostMenuOn(rows()[1]!)).toEqual(["Rename", "Share Boost…", "Delete"]);
-    expect([...document.querySelectorAll<HTMLButtonElement>("[role=menuitem]")].map((b) => b.disabled)).toEqual([false, true, false]);
+    expect(boostMenuOn(rows()[1]!)).toEqual(["Edit Boost…", "Rename", "Share Boost…", "Delete"]);
+    expect([...document.querySelectorAll<HTMLButtonElement>("[role=menuitem]")].map((b) => b.disabled)).toEqual([false, false, true, false]);
     choose("Rename");
     const field = () => rows()[1]!.querySelector<HTMLInputElement>("input")!;
     expect(field().value).toBe("Calm");

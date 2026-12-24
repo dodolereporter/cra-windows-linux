@@ -81,6 +81,20 @@ describe("an easel", () => {
     expect(w.row("Trip").querySelector("svg[aria-label=Easel]")).toBeTruthy();
   });
 
+  it("tells which live cards are out of view", () => {
+    const sizes = { clientWidth: 800, clientHeight: 600 }, was = Object.keys(sizes).map((k) => [k, Object.getOwnPropertyDescriptor(Element.prototype, k)!] as const);
+    for (const [k, v] of Object.entries(sizes)) Object.defineProperty(Element.prototype, k, { configurable: true, get: () => v });
+    try {
+      const card = (id: string, y: number, live: boolean) => ({ ...thing(id, "capture", { url: "https://b.example", title: id, file: "c.png", live }), frame: { x: 100, y, width: 200, height: 100 } });
+      on({ items: [card("near", 100, true), card("far", 3000, true), card("still", 3000, false)] });
+      const told = () => acts().filter((a) => a.act === "unseen").map((a) => a.text);
+      const to = (y: number) => { canvas().scrollTop = y; canvas().dispatchEvent(new Event("scroll")); flushSync(); };
+      to(10); expect(told()).toEqual([]);   // said when it was drawn
+      to(2500); to(2600); expect(told()).toEqual(["near"]);
+      to(1000); expect(told()).toEqual(["near", "near far"]);
+    } finally { for (const [k, d] of was) Object.defineProperty(Element.prototype, k, d); }
+  });
+
   it("tells what the hand does", () => {
     on();
     press("pointerdown", 40, 50);

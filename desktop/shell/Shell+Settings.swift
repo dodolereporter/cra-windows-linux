@@ -105,7 +105,8 @@ extension Shell {
     }
 
     private var system: DesktopSettings.System {
-        .init(isDefaultBrowser: shared.isDefaultBrowser, opensAtLogin: shared.loginTurns >= 0 && LoginItem.isOn, engine: engineChoice, defaultProfile: store.profiles.isEmpty ? nil : store.profileName(nil))
+        .init(isDefaultBrowser: shared.isDefaultBrowser, opensAtLogin: shared.loginTurns >= 0 && LoginItem.isOn, engine: engineChoice, defaultProfile: store.profiles.isEmpty ? nil : store.profileName(nil),
+              languages: DesktopTexts.choices, restarts: DesktopTexts.needsRestart(chosen: store.settings.language))
     }
 
     private var pinShortcuts: SettingsState.PinShortcuts {
@@ -240,6 +241,11 @@ extension Shell {
             shared.reloadApps()
         case .setSetting where command.title == "searchEngine": return pickEngine(command.url ?? "")
         case .setSetting where command.title == "defaultBrowser": shared.tellEngine("defaultBrowser", n: 1)
+        case .setSetting where command.title == "language":
+            let code = command.url.flatMap { $0.isEmpty ? nil : $0 }
+            guard code == nil || DesktopTexts.choices.contains(where: { $0.code == code }) else { return false }
+            store.settings.language = code
+        case .setSetting where command.title == "restartCra": shared.updates.reopen(shared)
         case .setSetting where command.title == "openAtLogin":
             guard command.url == "on" || command.url == "off" else { return false }
             LoginItem.set(command.url == "on")

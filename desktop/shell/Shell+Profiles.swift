@@ -212,6 +212,10 @@ extension Shared {
             guard let self, let window = self.current?.window else { return }
             self.order("loadProfile", text: folder, in: window)
         }
+        SearchEngines.shared.seed = { [weak self] steps, folder in
+            guard let self, let window = self.current?.window else { return }
+            self.order("seedSiteSearches", text: steps, title: folder, in: window)
+        }
         store.onProfileNamesChanged = { [weak self] in
             guard let self else { return }
             for folder in self.kept.keys { self.settle(profile: folder) }

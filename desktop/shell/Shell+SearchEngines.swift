@@ -98,6 +98,7 @@ extension Shell {
                 known.controller = command.url.map { ($0, command.name ?? $0) }
                 (known.asked, known.loaded) = (true, true)
             }
+            searching.seedSiteSearches(profilePath: folder == "Default" ? nil : folder)
             // Cra's older setting goes to Chrome once, while nobody picked an engine there; a new profile takes Default's.
             let profile = store.profiles.first { $0.directoryName == folder }?.id
             if first, command.back == false, store.settings.searchEngine != .google, folder == "Default" || profile != nil {

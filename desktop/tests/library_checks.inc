@@ -191,6 +191,21 @@ void SpaceSearches() {
   Expect(Send(R"({"do":"spaceEngine","title":"duckduckgo.com")" + Of(Space()) + "}") && Has("searches with DuckDuckGo"), "one on its own");
   Expect(Send(Setting("spaceEngine:" + Space(), "")) && !Has("searches with"), "Reset gives it the profile's");
   Expect(!Send(Setting("spaceEngine:nowhere", "")) && Send(R"({"do":"closeSettings"})"), "no other");
+
+  // Arc's sites go into the profile's list once, and that list decides from then on (SiteSearchSeed, #2563).
+  const auto told = [&](const std::string& sites) { return Send(R"({"do":"searchEngines","profile":"Profile Seeded","on":false,"back":true,"title":"google.com","engines":[)" + engine("Google", "google.com", 1) + sites + "]}"); };
+  orders.clear();
+  Expect(told("") && Ordered("seedSiteSearches") && Ordered("Profile Seeded") && Ordered("youtube.com") && Ordered("github.com"), "the engine is given Arc's sites");
+  orders.clear();
+  Expect(told("," + engine("Wiki", "w", 0)) && !Ordered("seedSiteSearches"), "once");
+  const auto scoped = [](const std::string& typed) {
+    const bool takes = Perform("newTab") && Send("{\"do\":\"barQuery\",\"title\":\"" + typed + "\",\"on\":true}") && Send(R"({"do":"barTab"})") && Has("\"scope\":\"");
+    Send(R"({"do":"barClose"})");
+    return takes;
+  };
+  Expect(scoped("gith") && scoped("yout"), "Arc's list stands in until they are there");
+  Expect(Send(R"({"do":"searchEngines","on":false,"back":true,"title":"google.com","engines":[)" + engine("Google", "google.com", 1) + "," + engine("YouTube", "youtube.com", 0) + "]}"), "one is, the others were removed");
+  Expect(scoped("yout") && !scoped("gith"), "and only it takes Tab");
 }
 
 // A pinned tab's own keys show it from any space, and are nobody else's.

@@ -110,6 +110,18 @@ describe("the rest of the audit", () => {
     expect(row("syncStatus").querySelector("em svg")).toBeNull();
     w.retell((s) => ({ ...s, settings: undefined }));
   });
+  it("a language picked has Restart before its menu", () => {
+    const language = { id: "language", title: "Language", detail: "Websites keep their own language.", value: "fr", options: [{ value: "", title: "Same as computer" }, { value: "fr", title: "Français" }], buttons: [{ value: "restartCra", title: "Restart Cra" }] };
+    w.retell((s) => ({ ...s, settings: { page: "general", tab: "general", tabs: [{ id: "general", title: "General", first: "general", pages: [] }], sections: [{ rows: [language] }] } }));
+    const row = document.querySelector("[data-row=language]")!, button = row.querySelector<HTMLButtonElement>("button.plain")!, menu = row.querySelector("select")!;
+    expect([button.textContent, menu.value]).toEqual(["Restart Cra", "fr"]);
+    expect(button.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    button.click();
+    expect(w.sent.at(-1)).toEqual({ do: "setSetting", title: "restartCra", url: "" });
+    menu.value = ""; menu.dispatchEvent(new Event("change", { bubbles: true })); flushSync();
+    expect(w.sent.at(-1)).toEqual({ do: "setSetting", title: "language", url: "" });
+    w.retell((s) => ({ ...s, settings: undefined }));
+  });
   it("moves Essential Keyboard Shortcuts by its ground, not out of the window", () => {
     w.retell((s) => ({ ...s, essentials: [{ title: "New Tab", detail: "Opens", keys: ["Ctrl", "T"] }] }));
     const panel = document.querySelector<HTMLElement>("[role=dialog][aria-label='Essential Keyboard Shortcuts']")!;

@@ -31,7 +31,14 @@
     box!.scrollTop = (visible.y - ext.y) * m;
     seen();
   }
-  const seen = () => { const v = view(); [left, across] = [v.x, v.width]; };
+  const seen = () => { const v = view(); [left, across] = [v.x, v.width]; unseen(v); };
+  /** The live cards none of which is in the part shown take no pictures [EaselSheetView.isInView]. */
+  let away = "";
+  function unseen(v: Place) {
+    const meets = (f: Place) => f.x < v.x + v.width && v.x < f.x + f.width && f.y < v.y + v.height && v.y < f.y + f.height;
+    const now = board.items.filter((i) => i.kind === "capture" && i.live && !meets(i.frame)).map((i) => i.id).join(" ");
+    if (placed && now !== away) act("unseen", { text: (away = now) });
+  }
   function fit(shrink: boolean, visible = view(), always = false) {
     if (!box?.clientWidth || !box.clientHeight) return;
     wide = box.clientWidth;
@@ -54,7 +61,7 @@
     if (!document.activeElement || document.activeElement === document.body) box!.focus({ preventScroll: true });
     return () => { watch.disconnect(); clearTimeout(settling); cancelAnimationFrame(running); };
   });
-  $effect(() => { void board.items; untrack(() => { fit(false); later(); }); });
+  $effect(() => { void board.items; untrack(() => { fit(false); seen(); later(); }); });
 
   // View ▸ Zoom: half a level, round the middle of the view [zoomLevel]; a pinch or Ctrl and the wheel, round the pointer.
   function zoom(to: number, about: Point, at?: Point) {

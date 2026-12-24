@@ -274,8 +274,14 @@ void Groups() {
   // Create Today headers manually.
   Expect(Do("selectTab", newt) && Pick("Owl") && Has("New Folder with 2 Items") && !Has("New Header with"), "picked tabs make a folder");
   Expect(set("manualTabHeaders", "on") && Has("\"action\":\"newHeader\",\"title\":\"New Header with 2 Items\""), "or a header");
+  Expect(Has("\"newHeader\":\"New Header with 1 Item\""), "one tab too");
   Expect(Picks("newHeader", "Owl") && Has("New Tab Header") && !Send(R"({"do":"dialog","n":0,"title":" "})") && Send(R"({"do":"dialog","n":0,"title":"Birds"})"), "which needs a name");
-  Expect(In("today", "Birds") && Picked() == 0 && set("manualTabHeaders", "off"), "and stands over them");
+  Expect(In("today", "Birds") && Picked() == 0, "and stands over them");
+  // One tab alone starts one from its own menu (#2526), but for a tab under a header already.
+  const std::string loner = Tab("Loner");
+  Expect(Act(loner, "newHeader") && Has("New Tab Header") && Send(R"({"do":"dialog","n":0,"title":"Alone"})") && In("today", "Alone"), "one tab has a header of its own");
+  Expect(!Act(loner, "newHeader") && set("manualTabHeaders", "off") && !Has("\"newHeader\":"), "once, and none with the setting off");
+  Expect(Act(loner, "archive") && Do("selectTab", newt), "gone again");
 
   // A closed folder's tabs beside it.
   Expect(Act(newt, "newFolderWith"), "a folder");
@@ -332,6 +338,31 @@ void ClearedToday() {
   Expect(Key('Z', kCtrl, kInterface) == 1 && In("today", "Pig") && In("today", "Quail"), "and Ctrl+Z has them all back");
 }
 
+// Settings ▸ Show Favorites in dragged-out windows (#2589): its window opens them as tabs of its own.
+void LentFavorites() {
+  const std::string home = window;
+  Expect(NewWindow(false) == 1 && In("today", "Swan"), "Swan's window opens");
+  cra_shell_window_closed(window.c_str());
+  Turn(home);
+  const std::string dove = Tab("Dove"), finch = Tab("Finch");
+  const auto selected = [] { return state.substr(state.find("\"selectedTab\":\"") + 15, 36); };
+  Expect(Send("{\"do\":\"favoriteTab\",\"id\":\"" + dove + "\"}") && In("favorites", "Dove") && !Has("\"lent\":"), "Dove is a favorite");
+  orders.clear();
+  Expect(Send("{\"do\":\"tearOff\",\"id\":\"" + finch + "\",\"x\":1500,\"y\":700}") && NewWindow(false) == 1 && In("today", "Finch") && !In("favorites", "Dove"), "Finch's window has no favorites");
+  Expect(Send(R"({"do":"setSetting","title":"favoritesInDraggedOutWindows","url":"on"})") && In("favorites", "Dove") && Has(R"("lent":{})"), "but with the setting");
+  const auto click = [&](const std::string& id) { return Send("{\"do\":\"selectTab\",\"id\":\"" + id + "\"}"); };
+  Expect(click(dove) && In("today", "Dove") && selected() != dove && Has("\"lent\":{\"lit\":\"" + dove + "\"}"), "a click opens one as a tab here, and lights it");
+  const std::string made = selected();
+  Expect(click(finch) && Has(R"("lent":{})") && click(dove) && selected() == made, "and goes back to it");
+  Expect(click(finch) && Send(R"({"do":"perform","title":"revealTab"})") && Send(R"({"do":"ring","title":"ArrowUp"})") && Has("\"ring\":"), "the keys go over the rows");
+  for (int i = 0; i < 9 && !Has("\"ring\":\"" + dove + "\""); ++i) Send(R"({"do":"ring","title":"ArrowUp"})");
+  Expect(Send(R"({"do":"ring","title":"Enter"})") && selected() == made, "and to it");
+  cra_shell_window_closed(window.c_str());
+  Turn(home);
+  Expect(In("favorites", "Dove") && !In("today", "Dove") && !Has("\"lent\":"), "it stays where it lives");
+  Expect(Send(R"({"do":"setSetting","title":"favoritesInDraggedOutWindows","url":"off"})"), "off again");
+}
+
 // A tab let go outside the windows has one of its own: a Today tab goes, a pinned one leaves a copy.
 void TornOff() {
   Expect(Send("{\"do\":\"windowFrame\",\"x\":40,\"y\":50,\"width\":900,\"height\":600,\"screen\":[0,0,1920,1080]}"), "it knows its place");
@@ -340,6 +371,7 @@ void TornOff() {
   Expect(Send("{\"do\":\"tearOff\",\"id\":\"" + swan + "\",\"x\":300,\"y\":300}") && In("today", "Swan") && !Ordered("newWindow"), "not over a window of Cra");
   Expect(Send("{\"do\":\"tearOff\",\"id\":\"" + swan + "\",\"x\":1500,\"y\":700}") && !In("today", "Swan") && Ordered("newWindow"), "outside it goes to one of its own");
   Expect(!Send("{\"do\":\"tearOff\",\"id\":\"" + swan + "\"}"), "but from a place");
+  LentFavorites();
 }
 
 void Hung() {

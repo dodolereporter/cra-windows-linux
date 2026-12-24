@@ -48,6 +48,7 @@ export interface Space extends IconOf {
   id: string; title: string; palette: Palette; selectedTab?: string;
   /** Its profile's id; none: Default. */
   profile?: string;
+  /** The favorites are the space's a dragged-out tab came from; `lit`: the one the open tab came from. */ lent?: { lit?: string };
   favoritesList: string; pinnedList: string; todayList: string; favorites: Row[]; /** "Drag to add Favorites" stands where they go. */ favoritesCard?: boolean; pinned: Row[]; today: Row[];
   /** Tidy on the line above Today: it can sort the tabs, or is at it. */
   tidy?: "offered" | "running";
@@ -349,6 +350,7 @@ export interface ShellState {
   hidesDock?: boolean;
   /** Panes a split holds, when that isn't Arc's four. */
   splitMost?: number;
+  /** A Today tab's "New Header with 1 Item". */ newHeader?: string;
   /** Folders are cards, and called groups. */
   cards?: boolean;
   /** Where a Blank Window's tabs can move. */
@@ -560,7 +562,7 @@ export type Command =
   | { do: "cancelSpace" }
   /** `title`: open, close, update, turn, add, remove or personal; `url`: the list, the address or the filters. */
   /** `title`: close, add, or for the route `id` (none: Default) remove, match, text, opens or little, to `url`. */
-  | { do: "routes"; title: string; id?: string; url?: string }
+  | { do: "routes"; title: string; id?: string; url?: string; n?: number }
   /** `title`: close, remove the alias `name`, or save it, in place of `path`'s, for the address `url` or the script `text`. */
   /** `title`: the icon, `paths`: its PNGs in base64, at `sizes`; "remove": the person's own. */
   | { do: "appIcon"; title: string; paths?: string[] }

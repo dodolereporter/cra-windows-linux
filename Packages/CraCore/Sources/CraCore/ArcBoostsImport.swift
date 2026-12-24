@@ -4,6 +4,15 @@ import Foundation
 /// `~/Library/Application Support/firestore/Arc/bcny-arc-server/main`, one document per Boost in `boosts`. Its
 /// StorableBoostsData.json only has ids. Read from the files of an Arc 1.175 with 15 of them, 24 Dec 2026.
 public enum ArcBoostsImport {
+    /// Arc's account cache in the folder that has `firestore`: Firestore names a folder after the app, which on the Mac is
+    /// "Arc". Another name is looked for, as Arc on Windows is another program.
+    public static func cache(in folder: URL) -> URL {
+        let apps = folder.appendingPathComponent("firestore", isDirectory: true)
+        let others = ((try? FileManager.default.contentsOfDirectory(atPath: apps.path)) ?? []).sorted()
+        let caches = (["Arc"] + others).map { apps.appendingPathComponent("\($0)/bcny-arc-server/main", isDirectory: true) }
+        return caches.first { FileManager.default.fileExists(atPath: $0.path) } ?? caches[0]
+    }
+
     /// Every Boost in the cache that changes something, the last edited first. Empty when there is no cache.
     public static func boosts(in cache: URL) -> [Boost] {
         // Firestore's key for a document: "remote_document", then the path's parts.

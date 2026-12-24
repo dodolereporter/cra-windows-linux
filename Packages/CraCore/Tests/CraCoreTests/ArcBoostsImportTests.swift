@@ -43,6 +43,17 @@ struct ArcBoostsImportTests {
         #expect(ArcBoostsImport.adding(arc, to: [own]).filter(\.enabled) == [own], "the site's Boost in Cra stays the one on")
     }
 
+    @Test func theCacheIsFoundUnderAnotherAppsName() throws {
+        let files = FileManager.default, root = files.temporaryDirectory.appendingPathComponent("arc-cache-\(UUID().uuidString)", isDirectory: true)
+        defer { try? files.removeItem(at: root) }
+        #expect(ArcBoostsImport.cache(in: root).path.hasSuffix("firestore/Arc/bcny-arc-server/main"), "nothing there: the Mac's own place")
+        let windows = root.appendingPathComponent("firestore/__FIRAPP_DEFAULT/bcny-arc-server", isDirectory: true)
+        try files.createDirectory(at: windows, withIntermediateDirectories: true)
+        try files.createDirectory(at: root.appendingPathComponent("firestore/Another", isDirectory: true), withIntermediateDirectories: true)
+        try files.copyItem(at: Self.cache, to: windows.appendingPathComponent("main", isDirectory: true))
+        #expect(ArcBoostsImport.boosts(in: ArcBoostsImport.cache(in: root)).count == 4)
+    }
+
     @Test func aDamagedCacheNeverStopsAnImport() throws {
         let files = FileManager.default, copy = files.temporaryDirectory.appendingPathComponent("arc-boosts-\(UUID().uuidString)", isDirectory: true)
         try files.copyItem(at: Self.cache, to: copy)
