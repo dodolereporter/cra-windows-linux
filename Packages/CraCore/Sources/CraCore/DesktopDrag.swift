@@ -22,9 +22,11 @@ public enum DesktopDrag {
         public var tidy = false
         /// One of the dragged rows, or in one of them.
         public var own = false
+        /// A folder whose first row is the dragged one.
+        public var first = false
 
-        public init(_ kind: Kind, index: Int = 3, open: Bool = false, panes: Int = 1, live: Bool = false, tidy: Bool = false, own: Bool = false) {
-            (self.kind, self.index, self.open, self.panes, self.live, self.tidy, self.own) = (kind, index, open, panes, live, tidy, own)
+        public init(_ kind: Kind, index: Int = 3, open: Bool = false, panes: Int = 1, live: Bool = false, tidy: Bool = false, own: Bool = false, first: Bool = false) {
+            (self.kind, self.index, self.open, self.panes, self.live, self.tidy, self.own, self.first) = (kind, index, open, panes, live, tidy, own, first)
         }
     }
 
@@ -77,6 +79,7 @@ public enum DesktopDrag {
         }
         // Next to itself.
         if carried.count == 1, let at = carried.at, out.place == .before && (row.index == at || row.index == at + 1) || out.place == .after && (row.index + 1 == at || row.index == at) { out.place = nil }
+        if carried.count == 1, row.first, out.place == .top { out.place = nil }
         let goesIn = out.place == .into || out.place == .top
         if row.live, goesIn || row.kind != .folder && carried.at == nil { out.place = nil }
         if cards, goesIn, row.kind == .folder, carried.tidy || row.tidy && carried.folder { out.place = nil }
@@ -100,7 +103,7 @@ public enum DesktopDrag {
     /// where it lands (before, after, into, top, split; "-": nowhere), a capital where a rest makes a split.
     static var samples: [String: Any] {
         let rows = [Row(.tab), .init(.tab, live: true), .init(.tab, own: true), .init(.split, panes: 2), .init(.split, panes: 4), .init(.folder), .init(.folder, open: true),
-                    .init(.folder, open: true, live: true), .init(.folder, open: true, tidy: true), .init(.folder, own: true)]
+                    .init(.folder, open: true, live: true), .init(.folder, open: true, tidy: true), .init(.folder, open: true, first: true)]
         let carried = [Carried(.tabs), .init(.tabs, at: 2), .init(.tabs, at: 3), .init(.tabs, at: 4), .init(.tabs, count: 3), .init(.tabs, count: 5, at: 3), .init(.rows, folder: true),
                        .init(.rows, folder: true, tidy: true), .init(.rows, count: 2), .init(.link)]
         let shares = [0.1, 0.25, 0.4, 0.6, 0.75, 0.9]

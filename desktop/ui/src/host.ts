@@ -327,6 +327,8 @@ export interface ShellState {
   back: boolean; forward: boolean; loading: boolean;
   /** Hide Space Header, with one space: its icon goes too. */
   hidesDock?: boolean;
+  /** Panes a split holds, when that isn't Arc's four. */
+  splitMost?: number;
   /** Folders are cards, and called groups. */
   cards?: boolean;
   /** Where a Blank Window's tabs can move. */

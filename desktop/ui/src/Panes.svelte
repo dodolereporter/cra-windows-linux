@@ -7,7 +7,7 @@
   import Hang from "./Hang.svelte";
   import Easel from "./Easel.svelte";
   import PaneBar from "./PaneBar.svelte";
-  import { drag } from "./TabRow.svelte";
+  import { drag } from "./drag.svelte";
   import Elsewhere from "./Elsewhere.svelte";
   import { barHeight } from "./toolbar";
 

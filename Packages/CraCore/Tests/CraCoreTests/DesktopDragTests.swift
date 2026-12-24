@@ -36,6 +36,7 @@ import Testing
 
     @Test func nothingShowsWhereNothingWouldChange() {
         for (at, share) in [(2, 0.1), (3, 0.1), (3, 0.9), (4, 0.9)] { #expect(place(.init(.tabs, at: at), .init(.tab, index: 3), share) == nil, "\(at)") }
+        #expect(place(.init(.tabs), .init(.folder, open: true, first: true), 0.9) == nil && place(.init(.tabs, count: 2), .init(.folder, open: true, first: true), 0.9) == .top)
         #expect(place(.init(.tabs, at: 4), .init(.tab, index: 3), 0.1) == .before && place(.init(.tabs, count: 2, at: 2), .init(.tab, index: 3), 0.1) == .before)
         #expect(place(.init(.tabs), .init(.tab, own: true), 0.5, rested: true) == nil)
         #expect(place(.init(.link), .init(.tab), 0.5) == nil && place(.init(.link), .init(.tab), 0.1) == .before)

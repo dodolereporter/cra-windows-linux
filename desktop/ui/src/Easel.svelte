@@ -8,7 +8,7 @@
   import type { Command, EaselEvent, EaselItem as Item, EaselState, Place } from "./host";
   import { t } from "./l10n";
   import type { MenuItem } from "./menus";
-  import { drag, endDrag } from "./TabRow.svelte";
+  import { drag, endDrag } from "./drag.svelte";
 
   let { easel, over = false, flat = false, send, open }: { easel: EaselState; /** In a Peek or a Little Window, with no space behind it. */ over?: boolean; /** Over a capture [EaselSheetView.editsImage]: as large as it, with no title, and its texts on a band. */ flat?: boolean; send: (c: Command) => void; open: (items: MenuItem[], x: number, y: number) => void } = $props();
   const board = $derived(easel.board);

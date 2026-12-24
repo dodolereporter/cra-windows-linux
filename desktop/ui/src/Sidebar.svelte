@@ -1,6 +1,7 @@
 <script lang="ts">
   import { blursPage } from "./glass";
   import { t } from "./l10n";
+  import { untrack } from "svelte";
   import Dock from "./Dock.svelte";
   import { shownAddress } from "./address";
   import DownloadBadge from "./DownloadBadge.svelte";
@@ -8,7 +9,11 @@
   import DownloadRenameCard from "./DownloadRenameCard.svelte";
   import Downloads from "./Downloads.svelte";
   import Favicon from "./Favicon.svelte";
-  import { changes, markRow } from "./drop";
+  import dragNumbers from "./drag.json";
+  import { changes, edge } from "./drop";
+  import { arrives, begin, departs, drag, ends, land, nowhere, overLists, overPlace } from "./drag.svelte";
+  import DropLine from "./DropLine.svelte";
+  import Slides from "./Slides.svelte";
   import { favoriteGrid, slotAt } from "./favorites";
   import { iconSource } from "./icons.svelte";
   import { glow } from "./look";
@@ -43,7 +48,7 @@
   import PermissionGlyph from "./PermissionGlyph.svelte";
   import Rename from "./Rename.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
-  import TabRow, { arrives, departs, drag, endDrag, land, overEnd } from "./TabRow.svelte";
+  import TabRow from "./TabRow.svelte";
 
   let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, settled, gone, glassy = false }: {
     shell: ShellState; /** A menu is open: what it came from stays lit. */ menuOpen?: boolean; /** The + menu is. */ making?: boolean; create?: (middle: number, top: number) => void; /** Not at the end of a page's bar. */ appMenuHere: boolean; space: Space; tab?: Row; width: number; pager: Pager; /** The Library uncovers it: it is there at once. */ still: boolean; send: (c: Command) => void;
@@ -57,7 +62,7 @@
   } = $props();
   $effect.pre(() => { marks.all = shell.pluginIcons ?? {}; });
   // With tabs picked, the open one shows as the others do unless it is one of them.
-  $effect.pre(() => { hand.picks = shell.picks?.ids ?? []; hand.canSplit = !!tab; hand.cards = !!shell.cards; hand.closeKeys = shell.tipKeys?.closeTab; });
+  $effect.pre(() => { hand.picks = shell.picks?.ids ?? []; hand.canSplit = !!tab; hand.cards = !!shell.cards; hand.most = shell.splitMost ?? 4; hand.closeKeys = shell.tipKeys?.closeTab; });
   const blank = () => { if (shell.picks) send({ do: "picks", title: "clear" }); };
   const perform = (title: string) => send({ do: "perform", title });
   // SidebarTopBar: under 212 pt there is no room for the toggle beside the circles.
@@ -150,12 +155,9 @@
   const placed = (s: Space, f: Row, i: number) => { if (slot?.of !== s.id) return i; const at = others(s).indexOf(f); return at < 0 ? slot.at : at >= slot.at ? at + 1 : at; };
   function overTiles(e: DragEvent, s: Space) {
     if (!drag.id || !canFavorite) return;
-    e.preventDefault();
-    e.stopPropagation();
     const rest = others(s), box = (e.currentTarget as HTMLElement).getBoundingClientRect(), at = slotAt(e.clientX - box.x, e.clientY - box.y, box.width, rest.length + 1, gridFor(rest.length + 1), shell.look?.css?.tileHeight);
     if (slot?.of !== s.id || slot.at !== at) slot = { of: s.id, at };
-    drag.combine = undefined;
-    drag.over = { list: s.favoritesList, index: rest[at] ? s.favorites.indexOf(rest[at]!) : s.favorites.length, row: "favorites", after: true };
+    overPlace(e, s.favoritesList, rest[at] ? s.favorites.indexOf(rest[at]!) : s.favorites.length, "favorites");
   }
   $effect.pre(() => { if (!drag.id) slot = undefined; });
   const tilesIn = () => [...(node?.querySelectorAll("section:not([inert]) [data-tile]") ?? [])];
@@ -183,6 +185,24 @@
   /** The favorites take a tab, and a split as one tile; one dragged over the space's name brings their closed card back [FavoritesEmptyCardDrop]. */
   const canFavorite = $derived.by(() => { const row = drag.id ? drag.tab ?? findRow(drag.id) : undefined; return !!row && !row.folder; });
   let overName = $state(false);
+  /** [PinPlaceholderRowView] Nothing is pinned: a drag over the lists has a place of its own for it. */
+  const pinHere = (s: Space) => !!drag.listed && !pins(s) && !shell.moveTo;
+  /** [SidebarEdgePager] A row held at the sidebar's side brings the space next to it, and the next one after as long again. */
+  let paging: { by: 1 | -1; timer: ReturnType<typeof setTimeout> } | undefined;
+  function edges(e?: DragEvent) {
+    const box = e && drag.id && !shell.library ? list?.getBoundingClientRect() : undefined, by = box && edge(e!.clientX, e!.clientY, box);
+    if (by === paging?.by) return;
+    clearTimeout(paging?.timer);
+    paging = by && { by, timer: setTimeout(page, dragNumbers.edge.delay * 1000) };
+  }
+  function page() {
+    const next = paging && shell.spaces[here + paging.by];
+    if (!drag.id || !next) return;
+    send({ do: "focusSpace", id: next.id });
+    paging!.timer = setTimeout(page, dragNumbers.edge.delay * 1000);
+  }
+  $effect(() => { if (!drag.id) untrack(edges); });
+  $effect(() => () => clearTimeout(paging?.timer));
   $effect.pre(() => { if (!drag.id) overName = false; });
   /** [NewTabRowView] Ctrl alone over the New Tab row offers what is on the clipboard. The page may have the keys: the pointer says it too. */
   let overNewTab = false, offers = false;
@@ -201,7 +221,7 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => pastes(e)} onkeyup={(e) => pastes(e)} />
+<svelte:window ondragovercapture={edges} ondragleavecapture={(e) => { if (!e.relatedTarget) edges(); }} onkeydown={(e) => pastes(e)} onkeyup={(e) => pastes(e)} />
 
 {#snippet newTab()}<button class={["new", { active: shell.bar && !shell.bar.push.text && (!space.selectedTab || tab), ringed: shell.ring === "newTab" }]} onpointerenter={(e) => pastes(e, true)} onpointermove={(e) => pastes(e, true)} onpointerleave={(e) => pastes(e, false)}
   onclick={(e) => (shell.newTabPaste && e.ctrlKey ? send({ do: "newTabPaste" }) : perform("newTab"))}>{#if shell.newTabPaste}<PermissionGlyph name="doc.on.clipboard" /><span>{shell.newTabPaste.title}<small>{shell.newTabPaste.text}</small></span>{:else}<Icon name="plus" line={1.5} />{t("New Tab")}{/if}</button>{/snippet}
@@ -222,45 +242,49 @@
   {#if !shell.addressInBar}<Address {shell} {tab} {send} {open} />{/if}
 
   <div class={["column", { listing: listOpen }]} bind:this={list} bind:clientHeight={room}>
-  <div class={["spaces", { under: listOpen, moving: pager.moving }]} style:--list="{listed.length * 56 - 16}px" style:margin-bottom={shell.player || shell.agents?.cards.length ? `${under + (shell.agents?.cards.length ?? 0) * 38}px` : undefined} role="presentation" ondrop={(e) => land(e, send)} ondragovercapture={(e) => arrives(e, findRow)} ondragover={(e) => { if (drag.id) e.preventDefault(); }} ondragleave={departs}>
+  <div class={["spaces", { under: listOpen, moving: pager.moving }]} style:--list="{listed.length * 56 - 16}px" style:margin-bottom={shell.player || shell.agents?.cards.length ? `${under + (shell.agents?.cards.length ?? 0) * 38}px` : undefined} role="presentation" ondrop={(e) => land(e, send)} ondragovercapture={(e) => arrives(e, findRow)} ondragover={(e) => overLists(e, (id) => shell.spaces.find((s) => s.id === id), !!shell.moveTo)} ondragleave={departs}>
     {#each strip as { s: space, by } (space.id)}
       <section class={{ glows: shell.look?.glow }} style:color-scheme={space.palette.dark ? "dark" : "light"} style={[colours(space), glow(shell.look, space.palette.dark)].filter(Boolean).join("; ")} style:translate={by - pager.at ? `${(by - pager.at) * width}px` : undefined} inert={!!by}>
         {#if !space.favorites.length && (space.favoritesCard || !shell.standalone && (overName || space.headerHidden && canFavorite))}
-          <FavoritesCard dragging={canFavorite} dark={space.palette.dark} width={width - 16} over={drag.over?.row === "favorites"} close={() => send({ do: "act", id: space.id, title: "closeFavoritesCard" })} drag={(e) => { if (canFavorite) overEnd(e, space.favoritesList, "favorites", 0); }} />
+          <FavoritesCard dragging={canFavorite} dark={space.palette.dark} width={width - 16} over={drag.over?.row === "favorites"} close={() => send({ do: "act", id: space.id, title: "closeFavoritesCard" })} drag={(e) => { if (canFavorite) overPlace(e, space.favoritesList, 0, "favorites"); }} />
         {:else if space.favorites.length}
           <div class={["favorites", { gone: holds && by }]} style:translate={holds ? `${pager.at * width}px` : undefined} role="presentation" ondragover={(e) => overTiles(e, space)}
-            ondragleave={(e) => { if (!(e.currentTarget as Element).contains(e.relatedTarget as Node | null) && !space.favorites.some((f) => f.id === drag.id)) slot = drag.over = undefined; }}
+            ondragleave={(e) => { if (!(e.currentTarget as Element).contains(e.relatedTarget as Node | null) && !space.favorites.some((f) => f.id === drag.id)) { slot = undefined; nowhere(); } }}
             style={tiles(space)}>
             {#each space.favorites as f, i (f.id)}
               <button style={tile(f, space)} class={{ selected: f.id === space.selectedTab, painted: f.tile, faded: f.faded, waits: slot?.of === space.id && f.id === drag.id, ringed: (shell.ring ?? shell.switcherRing) === f.id }} {@attach tip(() => (f.previews && f.id !== space.selectedTab ? { text: "", site: f.id } : { text: f.title, at: "pointer" }))} data-tile={f.id} aria-label={f.title} draggable="true" style:order={slot ? placed(space, f, i) : undefined} style:grid-column={spans(space, placed(space, f, i))}
-                ondragstart={(e) => { if (e.dataTransfer) { markRow(e.dataTransfer, f.id); e.dataTransfer.effectAllowed = "copyMove"; } drag.id = f.id; drag.from = space.favoritesList; drag.tab = f; }} ondragend={endDrag}
+                ondragstart={(e) => begin(e, f, space.favoritesList, i, findRow)} ondragend={(e) => ends(e, f, send)}
                 oncontextmenu={(e) => menu(e, f, true)} onclick={(e) => clickFavorite(e, f, send)}
                 onauxclick={(e) => { if (e.button === 1) send({ do: "act", id: f.id, title: "middleClick" }); }}><Favicon url={f.url} row={f} />{#if f.badge}<i class="dot" transition:fade={{ duration: moves() ? 300 : 0, easing: quadOut }} style:--day={f.badge[0]} style:--night={f.badge[1]}></i>{/if}{#if f.countdown}<small>{f.countdown}</small>{/if}{#if atWork.faces.has(f.id) || f.split && f.children.some((p) => atWork.faces.has(p.id))}<i class={["agent", atWork.mark]} role="img" aria-label={t("Agent working")}><AgentFace side={11} eyes={space.palette.dark ? "#000" : "#fff"} /></i>{/if}</button>
             {/each}
             {#if slot?.of === space.id && !space.favorites.some((f) => f.id === drag.id)}<span class="slot" style:order={slot.at} style:grid-column={spans(space, slot.at)}></span>{/if}
           </div>
         {/if}
+        <!-- [FavoritesDropStrip] -->
+        {#if space.favorites.length}<div class={["toFavorites", { aimed: drag.over?.row === "strip" }]} role="presentation" ondragover={(e) => { if (canFavorite && !space.favorites.some((f) => f.id === drag.id)) overPlace(e, space.favoritesList, space.favorites.length, "strip"); }}>{#if drag.over?.row === "strip"}<svg aria-hidden="true"><rect x="0.5" y="0.5" rx="9.5" /></svg>{t("Add to Favorites")}{/if}</div>{/if}
         {#if shell.moveTo}<h1 class="blank" oncontextmenu={(e) => { e.preventDefault(); open(spaceMenu(space, shell), e.clientX, e.clientY); }}>
           <span class="name">{space.title}</span><button class="moveTo" onclick={(e) => open(spaceMenu(space, shell), e.clientX, e.clientY)}>{t("Move to…")}</button>
         </h1>{:else if !space.headerHidden}<h1 class={{ pins: pins(space), folded: space.folded, bareName: bareName(space), lit: shell.renaming === space.id || menuOpen && menuOf === space.id, band: drag.over?.row === "name" && takes(space) }}
-            ondragover={(e) => { if (canFavorite) overName = true; if (!takes(space)) return; e.preventDefault(); e.stopPropagation(); drag.combine = undefined; drag.over = { list: space.pinnedList, index: 9999, row: "name", after: true }; }} oncontextmenu={(e) => { e.preventDefault(); menuFor(space, e.clientX, e.clientY); }}>
+            ondragover={(e) => { if (canFavorite) overName = true; if (!takes(space)) return; overPlace(e, space.pinnedList, 9999, "name"); }} oncontextmenu={(e) => { e.preventDefault(); menuFor(space, e.clientX, e.clientY); }}>
           <span class="emoji" data-icon="sidebar {space.id}"><SpaceIcon icon={space} size={13} /></span>
           {#if pins(space)}<svg class="chevron" width="20" height="20" viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M-4.800-2.400 0 2.400 4.800-2.400" /></svg>{/if}
           {#if shell.renaming === space.id}<Rename id={space.id} title={space.title} {send} /><span class="done">{t("Done")}</span>{:else}
             <button class="name" onclick={() => clickHeader(space, send)}>{space.title}</button>
             <button class="more" aria-label={t("Space menu")} onclick={(e) => menuFor(space, e.clientX, e.clientY)}><Icon name="more" /></button>{/if}
         </h1>{/if}
-        <nav bind:this={lists[space.id]} class={{ bare: space.headerHidden && !space.favorites.length, headless: space.headerHidden && !!space.favorites.length, pins: space.pinned.length > 0, noToday: !space.today.length && !drag.id }} aria-label={space.title}>
+        <Slides list={lists[space.id]} pinned={space.pinned} today={space.today} more={pinHere(space) ? "pin" : ""} />
+        <nav bind:this={lists[space.id]} data-space={space.id} class={{ carrying: !!drag.id || !!drag.outside, bare: space.headerHidden && !space.favorites.length, headless: space.headerHidden && !!space.favorites.length, pins: space.pinned.length > 0, noToday: !space.today.length && !drag.id && !drag.outside }} aria-label={space.title}>
           {#each [band(space)] as b (b?.part)}{#if b}<i class="band" data-part={b.part} style:top="{b.top}px" style:bottom={b.bottom} transition:fade={{ duration: 200 }}></i>{/if}{/each}
-          {#each space.pinned as row, i (row.id)}<TabRow {row} selected={space.selectedTab} pinned list={space.pinnedList} index={i} renaming={shell.renaming} ring={shell.ring ?? shell.switcherRing} {send} {menu} />{/each}
-          <div class={["line", { target: drag.over?.row === "line" }]} role="presentation" ondragover={(e) => overEnd(e, space.pinnedList, "line", space.pinned.length)}>
+          <DropLine list={lists[space.id]} />
+          {#each space.pinned as row, i (row.id)}<TabRow {row} selected={space.selectedTab} pinned list={space.pinnedList} index={i} renaming={shell.renaming} ring={shell.ring ?? shell.switcherRing} {send} {menu} find={findRow} />{/each}
+          {#if pinHere(space)}<div class={["toPin", { aimed: drag.over?.list === space.pinnedList }]} role="presentation" ondragover={(e) => overPlace(e, space.pinnedList, 0, "pin")}><svg aria-hidden="true"><rect x="0.5" y="0.5" rx="9.5" /></svg><SpaceIcon icon={{ emoji: "", symbol: "pin" }} size={11} />{t("Drop to Pin")}</div>{/if}
+          <div class="line">
             <hr />{#if space.today.length}<button aria-label={t("Clear Today")} {@attach tip(() => ({ text: t("Clear Today tabs"), keys: shell.tipKeys?.clearToday }))} onclick={() => send({ do: "act", id: space.id, title: "clearToday" })}>{t("Clear")}</button>{/if}
           </div>
           {#if !shell.newTabBelow}{@render newTab()}{/if}
-          {#each space.today as row, i (row.id)}<TabRow {row} selected={space.selectedTab} pinned={false} list={space.todayList} index={i} renaming={shell.renaming} ring={shell.ring ?? shell.switcherRing} {send} {menu} />{/each}
+          {#each space.today as row, i (row.id)}<TabRow {row} selected={space.selectedTab} pinned={false} list={space.todayList} index={i} renaming={shell.renaming} ring={shell.ring ?? shell.switcherRing} {send} {menu} find={findRow} />{/each}
           {#if shell.newTabBelow}{@render newTab()}{/if}
-          <div class="rest" role="presentation" onpointerdown={blank} ondblclick={() => perform("newTab")} ondragover={(e) => overEnd(e, space.todayList, "rest", space.today.length)}
-            oncontextmenu={(e) => { e.preventDefault(); open(spaceMenu(space, shell, "list"), e.clientX, e.clientY); }}></div>
+          <div class="rest" role="presentation" onpointerdown={blank} ondblclick={() => perform("newTab")} oncontextmenu={(e) => { e.preventDefault(); open(spaceMenu(space, shell, "list"), e.clientX, e.clientY); }}></div>
         </nav>
         {#if !by}<JumpButton list={lists[space.id]} title={(space.selectedTab && findRow(space.selectedTab)?.title) || ""} told={shell} />{/if}
       </section>
@@ -326,7 +350,9 @@
   .bin { position: absolute; right: -4px; top: -4px; pointer-events: none; }
   /* Its own colours: the space left keeps them while it slides away. */
   section { --lift: 0 1px 1.6px light-dark(rgb(0 0 0 / 0.16), transparent); position: relative; grid-area: 1 / 1; color: var(--ink); display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0 var(--rowInset); }
-  .favorites { display: grid; gap: var(--tileGap); margin-bottom: 8px; }
+  .favorites { display: grid; gap: var(--tileGap); margin-bottom: 2px; }
+  .toFavorites { position: relative; display: grid; place-items: center; flex: none; height: 6px; border-radius: 10px; overflow: hidden; font-size: 11px; font-weight: 500; white-space: nowrap; color: var(--secondary); transition: height 0.15s ease-out; }
+  .toFavorites.aimed { height: 36px; background: var(--hover); }
   .agent { position: absolute; right: 4px; bottom: 4px; color: light-dark(#1c1c1f, #fff); }
   .favorites button:has(.agent.glow) { animation: agent 2.4s ease-in-out infinite alternate; }
   .favorites button:has(.agent.tint) { box-shadow: inset 0 0 0 1.5px #865fef; }
@@ -381,6 +407,8 @@
   /* [SpaceColumnView.place] with no header, and with no favorites either. */
   nav.headless { margin-top: -1px; }
   nav.bare { margin-top: -4px; }
+  /* It scrolls by [DragAutoscroller] then, not by Chromium's own as well. */
+  nav.carrying { overflow-y: hidden; }
   nav > :global(*) { flex-shrink: 0; }
   /* [DividerRowView] 18 pt high and 18 in at both ends of the sidebar; Clear fades in while the pointer is over it, the line cut at once
      and whole again once the word has gone. With no tab under it, it takes no room. */
@@ -389,7 +417,12 @@
   nav.pins .line { margin-top: calc(-1 * var(--rowSpacing)); }
   nav.noToday .line { height: 0; margin-top: 0; overflow: hidden; }
   hr { flex: 1; height: 1px; margin: 0; border: 0; background: var(--separator); }
-  .line.target hr { height: 2px; background: var(--ink); }
+  /* [PinPlaceholderRowView] */
+  .toPin { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; height: var(--rowHeight); margin-bottom: var(--rowSpacing); border-radius: 10px; font-size: 12px; font-weight: 500; color: var(--secondary); }
+  .toPin > svg:first-child, .toFavorites svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .toPin rect, .toFavorites rect { width: calc(100% - 1px); height: calc(100% - 1px); fill: none; stroke: var(--tertiary); stroke-dasharray: 4 3; stroke-opacity: 0.3; }
+  .toPin.aimed { background: var(--hover); }
+  .toPin.aimed rect, .toFavorites rect { stroke-opacity: 0.6; }
   .line button { max-width: 0; margin-left: 0; font-size: 10px; font-weight: 700; line-height: 14px; white-space: nowrap; color: var(--clear); opacity: 0; visibility: hidden; transition: opacity 0.15s ease-out, visibility 0s 0.15s, max-width 0s 0.15s, margin 0s 0.15s; }
   aside:hover .line button { max-width: 200px; margin-left: 10px; opacity: 1; visibility: visible; transition: opacity 0.15s ease-out; }
   .line button:hover { color: var(--ink); }
