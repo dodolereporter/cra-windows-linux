@@ -29,6 +29,8 @@ struct ShellCommand: Decodable {
         case profile, profileSettings
         /// A command of KeyBindingRegistry's, by `title`.
         case perform
+        /// A click on Reload that may copy the tab (pane `id`'s): button `n`, with Ctrl (`on`) or Shift (`back`).
+        case reloadClick
         case favoriteTab, toggleFolder, moveItem
         /// Row or space `id` takes the name `title`; none keeps its own. `on`: the page has the keys again. And its field, which needs them.
         case renameItem, takeKeys
@@ -686,7 +688,13 @@ final class Shell {
     @ObservationIgnored var clipboardUses: [ClipboardUse] = []
     @ObservationIgnored var peeksClipboard = false
     var newTabPaste: ShellState.NewTabPaste?
-    var siteControls = false { didSet { if !siteControls { developerExtensions = false } } }
+    var siteControls = false {
+        didSet {
+            if !siteControls { developerExtensions = false }
+            siteControlsOrigin = siteControls ? controlsOrigin : nil
+        }
+    }
+    @ObservationIgnored var siteControlsOrigin: SiteControlCenterOrigin?
     /// It is the developer bar's list of extensions that is open.
     var developerExtensions = false
     /// What was typed on a developer bar and left there.
@@ -721,6 +729,7 @@ final class Shell {
     var keyRing: SidebarKeyRing.Stop?
     /// Why the last engine added or changed in Settings wasn't taken.
     var engineProblem: String?
+    var engineProblemHost: String?
     /// A pick that waits for the extension that sets the engine to be turned off.
     var engineWaiting: ChromiumSearchEngine?
     var enginesTaken = 0
@@ -729,7 +738,6 @@ final class Shell {
     @ObservationIgnored var toastHide: Task<Void, Never>?
     @ObservationIgnored var toastStays = Shell.toastTime
     @ObservationIgnored private var toasts = 0
-    var engineProblemHost: String?
     /// This window shows what another has open.
     var panel: PanelWindow?
     /// This is a Little Window; its page, and those of its pages (or a Blank Window's) other windows are about to take.
@@ -996,6 +1004,16 @@ final class Shell {
         case .perform:
             guard let id = command.title, offers(id) else { return false }
             perform(id)
+        case .reloadClick:
+            switch ReloadClick.action(commandHeld: command.on == true, shiftHeld: command.back == true, byMouse: true, middleButton: command.n == 1) {
+            // Not a Peek's page, which has no tab of its own.
+            case .duplicate(let select) where little == nil && (command.id != nil || shownPeek == nil):
+                guard let tab = command.id ?? store.selectedTabID else { return false }
+                return store.duplicateTab(tab, window: window, select: select) != nil
+            default:
+                if let pane = command.id { return store.item(pane)?.isTab == true && act("reload", onPane: pane) }
+                perform("reload")
+            }
         case .barQuery, .barMove, .barHover, .barScrolled, .barPick, .barReturn, .barTab, .barLeaveScope, .barEscape, .barDelete, .barClose, .barNotice:
             return run(bar: command)
         case .switcherHover:

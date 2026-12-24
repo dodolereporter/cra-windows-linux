@@ -1616,6 +1616,14 @@ describe("the window", () => {
     expect(asked({ path: "C:/Users/ada/OneDrive/Down.loads/setup.EXE", cloud: true })).toBe("cloud.EXE");
     expect(asked({ path: "C:/Users/ada/OneDrive/Down.loads/folder", cloud: true })).toBe("cloud");
   });
+  it("leaves Media open and empty when its introduction is closed (#2320)", () => {
+    const shelf = () => document.querySelector<HTMLElement>("aside[aria-label=Library]")!;
+    click("Library");
+    shelf().querySelector<HTMLElement>("[role=tab][aria-label=Media]")!.click(); flushSync();
+    shelf().querySelector<HTMLElement>(".card .shut")!.click(); flushSync();
+    expect(sent.at(-1)).toEqual({ do: "library", title: "mediaClosed" });
+    expect([shelf().querySelector(".card"), shelf().querySelector(".none strong")?.textContent]).toEqual([null, "Nothing here yet!"]);
+  });
   it("shows the computer's media once asked, previews them and steps through them", async () => {
     const shelf = () => document.querySelector<HTMLElement>("aside[aria-label=Library]")!, tiles = () => [...shelf().querySelectorAll<HTMLElement>(".tile[title]:not([role])")];
     const over = () => document.querySelector<HTMLElement>("[role=dialog]"), name = () => over()?.querySelector("strong")!.textContent;

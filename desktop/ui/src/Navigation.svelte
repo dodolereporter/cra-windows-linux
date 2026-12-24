@@ -3,7 +3,7 @@
   import BarGlyph from "./BarGlyph.svelte";
   import { t } from "./l10n";
   import type { Command } from "./host";
-  import { histories } from "./pages.svelte";
+  import { copies, histories } from "./pages.svelte";
   let { back, forward, send, keys, toggle = false }: { /** The commands' keys. */ keys?: Record<string, string>; back?: boolean; forward?: boolean; send: (c: Command) => void; /** With the button that shows the sidebar before them. */ toggle?: boolean } = $props();
   const says = (name: string, id: string) => (keys?.[id] ? `${name} (${keys[id]})` : name);
   const perform = (title: string) => send({ do: "perform", title });
@@ -13,7 +13,7 @@
   {#if toggle}<button class="presses" aria-label={t("Show Sidebar")} title={says(t("Show Sidebar"), "toggleSidebar")} onclick={() => perform("toggleSidebar")}><BarGlyph name="sidebar" /></button>{/if}
   <button class="presses back" aria-label={t("Back")} title={says(t("Go Back"), "goBack")} disabled={!back} {@attach histories(false)} onclick={() => perform("goBack")}><BarGlyph name="back" size={15.5} /></button>
   <button class="presses forward" aria-label={t("Forward")} title={says(t("Go Forward"), "goForward")} disabled={!forward} {@attach histories(true)} onclick={() => perform("goForward")}><BarGlyph name="forward" size={15.5} /></button>
-  <button class="presses" aria-label={t("Reload")} title={says(t("Refresh"), "reload")} onclick={() => perform("reload")}><BarGlyph name="reload" size={14.75} /></button>
+  <button class="presses" aria-label={t("Reload")} title={says(t("Refresh"), "reload")} onclick={(e) => send(copies(e) ?? { do: "perform", title: "reload" })} onauxclick={(e) => { const twice = copies(e); if (twice) send(twice); }}><BarGlyph name="reload" size={14.75} /></button>
 </div>
 
 <style>

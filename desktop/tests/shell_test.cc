@@ -2400,6 +2400,7 @@ void Update(const std::string& what) {
 #include "address_checks.inc"
 #include "system_checks.inc"
 #include "library_checks.inc"
+#include "follow_more_checks.inc"
 
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "";
@@ -2478,6 +2479,16 @@ int main(int argc, char** argv) {
       BarOverTabs();
       PastSearches();
       SpaceSearches();
+      FolderOfPicks();
+      ReloadTwice();
+      SwitcherFollows();
+      ControlsOfATab();
+      ReopensATab();
+      EveryAction();
+      MediaIntroduction();
+      TypedToLittle();
+      FadedSplits();
+      HistoryFromIncognito();
     } else if (mode == "reading") {
       Reading();
       Follow();

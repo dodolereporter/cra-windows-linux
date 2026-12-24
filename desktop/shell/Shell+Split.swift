@@ -272,7 +272,7 @@ extension Shell {
     }
 
     /// A pane's bar and its menu.
-    private func act(_ name: String, onPane id: UUID) -> Bool {
+    func act(_ name: String, onPane id: UUID) -> Bool {
         let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
         // Everything on a bar acts on its own pane, which takes the focus.
         if name != "close", store.selectedTabID != id { store.selectTab(id) }
