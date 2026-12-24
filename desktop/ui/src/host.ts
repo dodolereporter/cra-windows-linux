@@ -126,7 +126,7 @@ export interface BoostPick { x: number; y: number; rows: { action: string; title
 export interface BoostState { editor: BoostEditorState; shelf?: Record<"bar" | "separator" | "cream" | "creamHover" | "ink" | "text", string>; pick?: BoostPick }
 /** What an easel has on it, as drawn (CraCore's DesktopEaselEditor.Drawn). */
 export interface EaselItem {
-  id: string; kind: "text" | "ellipse" | "rectangle" | "arrow" | "freehand" | "image" | "link" | "capture"; frame: Place; colour: string; text?: string; size?: number; style?: "standard" | "serif" | "wide" | "mono"; fixed?: boolean;
+  id: string; kind: "text" | "ellipse" | "rectangle" | "arrow" | "freehand" | "image" | "link" | "capture"; frame: Place; colour: string; text?: string; size?: number; style?: "standard" | "serif" | "wide" | "mono"; fixed?: boolean; /** A circle or rectangle without its fill. */ outlined?: boolean;
   /** x and y in turn: an arrow with its two flares, or a stroke. */
   points?: number[]; file?: string; icon?: string; alt?: string; url?: string; title?: string; video?: boolean; live?: boolean;
   buttons?: { name: "open" | "showLive" | "showScreenshot"; title: string; at: Place }[];
@@ -138,7 +138,7 @@ export interface EaselState {
   board: {
     id: string; title: string; titleStyle?: EaselItem["style"]; titleSize: number; items: EaselItem[]; tool: string; picked: string[]; resizes: boolean; titlePicked: boolean; typing?: string;
     band?: Place; preview?: EaselItem; guides: { vertical: boolean; at: number; from: number; to: number }[]; space?: { y: number; line: boolean; moves: string[] };
-    picker?: { box: Place; rows: { shade: string; colour: string; name: string; on?: boolean }[][] };
+    picker?: { box: Place; rows: { shade: string; colour: string; name: string; on?: boolean }[][]; /** Filled and Outline show too; none for some of each. */ fills?: boolean; outlined?: boolean };
     look: Record<"canvas" | "peek" | "ink" | "bar" | "glyph" | "picked" | "hover" | "line" | "pill" | "pillText" | "pillStep", string>;
     menu?: { n: number; x: number; y: number; groups: EaselMenuRow[][] }; zoom?: { n: number; to: "zoomIn" | "zoomOut" | "resetZoom" };
   };

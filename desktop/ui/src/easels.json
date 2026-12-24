@@ -181,12 +181,16 @@
       "width" : 900
     }
   ],
+  "fillAt" : 9,
   "fillOpacity" : 0.75,
+  "fillWidth" : 44,
   "grab" : 8,
+  "hoverEdge" : 1,
   "linkBar" : 59,
   "pickerArrow" : 6,
   "pickerGap" : 7,
   "pickerHeight" : 69,
+  "pickerTone" : "rgb(255 255 255 / 0.22)",
   "pickerWidth" : 180,
   "pillGap" : 14,
   "pillHeight" : 80,
