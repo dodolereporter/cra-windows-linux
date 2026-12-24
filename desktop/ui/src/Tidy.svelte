@@ -2,8 +2,8 @@
      tabs are sorted the broom sweeps and the line is a wave that travels left. Timings and sizes are SidebarTidyMetrics' and BroomGlyph's. -->
 <script lang="ts" module>
   const period = 12.75, high = 3, mid = high + 2, length = 1200;
-  let wave = `M0 ${mid}`;
-  for (let x = 0.5; x <= length; x += 0.5) wave += `L${x} ${(mid + high * Math.sin((2 * Math.PI * x) / period)).toFixed(2)}`;
+  const steps = Array.from({ length: length * 2 }, (_, i) => (i + 1) / 2);
+  const wave = `M0 ${mid}` + steps.map((x) => `L${x} ${(mid + high * Math.sin((2 * Math.PI * x) / period)).toFixed(2)}`).join("");
   const bristles = "M0 8.57L2.78 8.57A.38.38 0 0 1 3.13 8.79L3.94 10.59A.68.68 0 0 1 3.33 11.55L2.03 11.55A.13.13 0 0 1 1.91 11.47L1.67 10.89A.12.12 0 0 0 1.45 10.89L1.18 11.48A.13.13 0 0 1 1.06 11.55L-.07 11.55A.13.13 0 0 1-.18 11.47L-.43 10.94A.12.12 0 0 0-.66 10.95L-.83 11.46A.13.13 0 0 1-.95 11.55L-1.85 11.55A.13.13 0 0 1-1.96 11.5L-2.45 10.84A.12.12 0 0 0-2.66 10.85L-2.97 11.48A.13.13 0 0 1-3.09 11.55L-3.33 11.55A.68.68 0 0 1-3.94 10.59L-3.13 8.79A.38.38 0 0 1-2.78 8.57Z";
 </script>
 
