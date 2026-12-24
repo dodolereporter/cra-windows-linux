@@ -6,6 +6,7 @@
   import { quadOut } from "svelte/easing";
   import { moves } from "./motion";
   import DeveloperBar from "./DeveloperBar.svelte";
+  import { captionsWidth } from "./captions.svelte";
   import Hang from "./Hang.svelte";
   import Easel from "./Easel.svelte";
   import PaneBar from "./PaneBar.svelte";
@@ -89,7 +90,7 @@
   {#each panes.panes as p (p.id)}
     <section class={["pane", { empty: p.empty && !p.easel, lifted: p.lifted }]} data-pane={p.id} aria-current={p.focused || undefined} aria-label={p.title} style={at(p.frame)}>
       {#if p.bar && p.floats}<Hang bar={shell.peek ? undefined : shell.floatBar} height={32} corner="var(--contentCornerRadius) var(--contentCornerRadius) 0 0" {cover} {send}><PaneBar pane={p} {shell} width={p.frame.width} several={false} {icons} {send} {open} /></Hang>
-      {:else if p.bar}<div role="presentation" data-drag={(drags && !several) || undefined} onpointerdown={(e) => carry(e, p)}>{#if p.bar.developer}<DeveloperBar pane={p} {shell} room={p.id !== corner ? 0 : several && !shell.sidebar ? 206 : 174} past={p.id === corner ? past : 0} width={p.frame.width} {several} {icons} {send} {open} />{:else}<PaneBar pane={p} {shell} room={p.id !== corner ? 0 : several && !shell.sidebar ? 206 : 174} past={p.id === corner ? past : 0} lead={p.id !== corner && shell.look?.right && p.frame.x < 1 ? past : 0} width={p.frame.width} {several} {icons} {send} {open} />{/if}</div>{/if}
+      {:else if p.bar}<div role="presentation" data-drag={(drags && !several) || undefined} onpointerdown={(e) => carry(e, p)}>{#if p.bar.developer}<DeveloperBar pane={p} {shell} room={p.id !== corner ? 0 : several && !shell.sidebar ? captionsWidth() + 68 : captionsWidth() + 36} past={p.id === corner ? past : 0} width={p.frame.width} {several} {icons} {send} {open} />{:else}<PaneBar pane={p} {shell} room={p.id !== corner ? 0 : several && !shell.sidebar ? captionsWidth() + 68 : captionsWidth() + 36} past={p.id === corner ? past : 0} lead={p.id !== corner && shell.look?.right && p.frame.x < 1 ? past : 0} width={p.frame.width} {several} {icons} {send} {open} />{/if}</div>{/if}
       {const easel = $derived(p.easel ? shell.easels?.find((e) => e.page === p.id) : undefined)}
       {#if easel}<div class="away" style:top="{p.floats ? 0 : barHeight(p.bar)}px">{#key easel.board.id}<Easel {easel} {send} {open} />{/key}</div>{/if}
       {#if away(p.id)}<div class="away" style:top="{p.floats ? 0 : barHeight(p.bar)}px"><Elsewhere {window} id={p.id} {send} /></div>{/if}
@@ -112,7 +113,7 @@
   .sliding > * { transition: left 0.2s var(--slide), top 0.2s var(--slide), width 0.2s var(--slide), height 0.2s var(--slide), opacity 0.12s; }
   /* 26 % black, a Gaussian of sigma 3.6, 0.8 low. */
   .pane { border-radius: var(--contentCornerRadius); box-shadow: 0 0.8px 7.2px rgb(0 0 0 / 0.26); }
-  .pane.empty { background: var(--emptyCard); box-shadow: none; }
+  .pane.empty { background: var(--emptyCard); }
   /* Its place is the room; it is back 0.12 s after it is let go. */
   .pane { transition: opacity 0.12s; }
   .pane.lifted { opacity: 0; transition: none; }

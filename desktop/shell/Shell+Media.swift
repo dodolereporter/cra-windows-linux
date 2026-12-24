@@ -86,6 +86,8 @@ struct MediaState: Encodable {
         }
     }
     var enabled: Bool
+    /// Its introduction was closed: the page is empty until Yor starts again.
+    var closed: Bool?
     var folders: [DesktopMedia.Folder]
     var files: [File]
     var pictureMenu: [[DesktopMedia.MenuItem]]
@@ -115,10 +117,13 @@ extension Shell {
     }
 
     func mediaState(_ files: [MediaLibrary.File], now: Date) -> MediaState {
-        .init(enabled: store.settings.mediaLibraryEnabled, folders: DesktopMedia.folders(store.settings),
+        .init(enabled: store.settings.mediaLibraryEnabled, closed: mediaContent == .nothing ? true : nil, folders: DesktopMedia.folders(store.settings),
               files: files.map { .init($0, now: now) },
               pictureMenu: DesktopMedia.menu(isVideo: false, windows: Self.onWindows), videoMenu: DesktopMedia.menu(isVideo: true, windows: Self.onWindows))
     }
+
+    /// The introduction, its ×, or the files (MediaIntroduction).
+    var mediaContent: MediaLibrary.Content { MediaLibrary.content(enabled: store.settings.mediaLibraryEnabled, introductionClosed: shared.mediaIntroductionClosed) }
 
     /// Before each telling: the page shown has the files it wants read, any other none.
     func settleMedia() {
@@ -132,6 +137,7 @@ extension Shell {
         switch command.title {
         case "mediaOn":
             store.settings.mediaLibraryEnabled = command.on == true
+        case "mediaClosed": shared.mediaIntroductionClosed = true
         case "mediaFolder":
             guard let folder = command.url.flatMap(MediaLibrary.Folder.init) else { return false }
             DesktopMedia.toggle(folder, in: &store.settings)

@@ -62,7 +62,7 @@ extension Shell {
     var homeShown: Bool { homeFill != nil }
 
     var homeFill: DesktopHome.Fill? {
-        guard little == nil else { return nil }
+        guard little == nil, creation == nil else { return nil }
         let id = store.selectedTabID, item = id.flatMap(store.item)
         return DesktopHome.fill(opens: store.settings.newTabOpens, panes: id.map { store.paneTabIDs(for: $0).count } ?? 0, noTab: id == nil,
                                 emptyTab: item?.isEmptyTab == true, inSplit: id.flatMap(store.splitContaining) != nil)

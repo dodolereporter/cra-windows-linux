@@ -17,6 +17,7 @@ import mac_patches  # noqa: E402
 import page_edits  # noqa: E402
 import webext_edits  # noqa: E402
 import rebrand_strings  # noqa: E402
+import safe_browsing_edits  # noqa: E402
 import windows_icon  # noqa: E402
 import yor_name  # noqa: E402
 
@@ -287,9 +288,17 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
     # The engine's own menus (a page's right click, an extension's) look like the interface's (desktop/ui/src/Menu.svelte).
     ("ui/views/controls/menu/menu_config.cc", "  InitPlatform();\n}\n",
      "  InitPlatform();\n"
-     "  font_list = context_menu_font_list = font_list.DeriveWithSizeDelta(13 - font_list.GetFontSize());\n"
+     # The interface's fonts (desktop/ui/src/app.css), or else the desktop's.
+     "  font_list = context_menu_font_list = gfx::FontList(\n"
+     "      {gfx::FontList::FirstAvailableOrFirst(\"SF Pro Text,Inter,Inter Variable,Segoe UI Variable Text,Segoe UI,\" +\n"
+     "                                            font_list.GetPrimaryFont().GetFontName())},\n"
+     "      gfx::Font::NORMAL, 13, gfx::Font::Weight::NORMAL);\n"
      "  corner_radius = auxiliary_corner_radius = 10;\n"
-     "  rounded_menu_vertical_border_size = 5;\n"
+     # A line around it, on a desktop that composes nothing as well, where it has no shadow; then 5 px to the rows.
+     "  use_outer_border = true;\n"
+     "  menu_horizontal_border_size = 1;\n"
+     "  nonrounded_menu_vertical_border_size = 6;\n"
+     "  rounded_menu_vertical_border_size = 6;\n"
      "  minimum_text_item_height = 24;\n"
      "  item_vertical_margin = 3;\n"
      "  item_corner_radius = 5;\n"
@@ -306,7 +315,8 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
      "    mixer[kColorMenuItemBackgroundSelected] = {dark_mode ? SkColorSetRGB(0x2F, 0x6F, 0xE0) : SkColorSetRGB(0x2F, 0x7C, 0xF6)};\n"
      "    mixer[kColorMenuItemForeground] = {words};\n"
      "    mixer[kColorMenuItemForegroundSelected] = {SK_ColorWHITE};\n"
-     "    mixer[kColorMenuItemForegroundSecondary] = {SkColorSetA(words, 0x8C)};\n"
+     "    mixer[kColorMenuItemForegroundSecondary] = {SkColorSetA(words, 0xA8)};\n"
+     "    mixer[kColorMenuBorder] = {dark_mode ? SkColorSetRGB(0x53, 0x53, 0x55) : SkColorSetRGB(0xC5, 0xC5, 0xC5)};\n"
      "    mixer[kColorMenuItemForegroundDisabled] = {SkColorSetA(words, 0x66)};\n"
      "    mixer[kColorMenuSeparator] = {dark_mode ? SkColorSetA(SK_ColorWHITE, 0x21) : SkColorSetA(SK_ColorBLACK, 0x1A)};\n"
      "  }\n"
@@ -521,7 +531,11 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
     ("chrome/browser/chrome_browser_field_trials.cc", "  variations::FeatureOverrides feature_overrides(*feature_list);\n",
      "  variations::FeatureOverrides feature_overrides(*feature_list);\n"
      "  feature_overrides.EnableFeature(features::kWebContentsDiscard);\n"
-     "  feature_overrides.EnableFeature(performance_manager::features::kInfiniteTabsFreezing);\n"),
+     "  feature_overrides.EnableFeature(performance_manager::features::kInfiniteTabsFreezing);\n"
+     # ChromiumStartFeatures.extensionPriority: extensions stay quick on a busy computer (#2499).
+     "  feature_overrides.EnableFeature(performance_manager::features::kExtensionServiceWorkerVoter);\n"
+     "  feature_overrides.EnableFeature(performance_manager::features::kPMLoadingPageVoterV2);\n"
+     "  feature_overrides.EnableFeature(performance_manager::features::kPMWithheldFromViewVoter);\n"),
     # Chromium never says that a Linux computer runs short of memory: the free memory at which it says so on Windows.
     ("components/memory_pressure/system_memory_pressure_evaluator.cc", "#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)\n#include",
      "#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)\n#include"),
@@ -533,7 +547,7 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
      '        "//chrome/browser:chrome_process_singleton",\n        "//chrome/browser:process_singleton",\n        "//cra_desktop",\n'),
     ("chrome/BUILD.gn", '      "//chrome/browser/win/isolated_browser:isolated_browser_support",\n      "//chrome/chrome_elf",\n',
      '      "//chrome/browser/win/isolated_browser:isolated_browser_support",\n      "//chrome/chrome_elf",\n      "//cra_desktop",\n'),
-] + yor_name.EDITS + boost_tint.edits() + page_edits.EDITS + drag_edits.EDITS + webext_edits.EDITS
+] + yor_name.EDITS + boost_tint.edits() + page_edits.EDITS + drag_edits.EDITS + webext_edits.EDITS + safe_browsing_edits.EDITS
 
 
 def chromes(src: pathlib.Path, name: str) -> str:
@@ -548,13 +562,15 @@ def product_strings(src: pathlib.Path, edited: dict[pathlib.Path, str]) -> dict[
     """Chromium's own windows and pages say Yor, in every language (rebrand_strings.py): the files that change, on top of the edits."""
     def text(name: str) -> str:
         return edited.get(src / name) or chromes(src, name)
-    names = rebrand_strings.files(text)
+    names = rebrand_strings.files(text) + rebrand_strings.part_files(text)
     with tempfile.TemporaryDirectory() as folder:
         work = pathlib.Path(folder)
         for name in names:
             (work / name).parent.mkdir(parents=True, exist_ok=True)
             (work / name).write_bytes(text(name).encode())
         rebrand_strings.apply(work, rebrand_strings.grit_ids(src), rebrand_strings.rebrand_yor)
+        rebrand_strings.warnings(work, rebrand_strings.grit_ids(src))
+        rebrand_strings.others(work, rebrand_strings.grit_ids(src))
         return {src / name: (work / name).read_bytes().decode() for name in names}
 
 
@@ -586,6 +602,7 @@ def plan(src: pathlib.Path) -> dict[pathlib.Path, bytes]:
     files[src / "cra_desktop/adaptive_dark_policy.h"] = (HERE / "cra/adaptive_dark_policy.h").read_bytes()
     # When Safe Browsing's lists are asked for after a launch (safe-browsing-launch-update.patch).
     files[src / "cra/CraSafeBrowsingUpdate.h"] = (HERE.parents[1] / "Sources/CraEngine/CraSafeBrowsingUpdate.h").read_bytes()
+    files[src / safe_browsing_edits.HEADER] = safe_browsing_edits.header(safe_browsing_edits.key()).encode()
     # yor.exe's name and company in its version resource, and its icon, which web pages and PDFs on the disk get too.
     files[src / THEME / "BRANDING"] = (HERE / "branding/desktop/BRANDING").read_bytes()
     for name in ("chromium", "chromium_doc", "chromium_pdf"):

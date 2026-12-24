@@ -18,6 +18,17 @@ import Testing
         #expect(!light.dark && light.ink.hasPrefix("rgb(") && !light.ink.contains("255 255 255"))
     }
 
+    /// Theme.swift's shown(windowActive:), as Arc's (GitHub #1401).
+    @Test func anOpaqueThemeRestsInAWindowBehindOthers() throws {
+        let dark = DesktopPalette(theme: theme(["#102030"], 1, "dark"), systemDark: false)
+        #expect(try #require(dark.resting).hasPrefix("linear-gradient(135deg, rgb(0 5 21) 0.0%"))
+        let light = DesktopPalette(theme: theme(["#808080"], 0), systemDark: false), first = { (css: String) in Int(css.components(separatedBy: "rgb(")[1].prefix { $0 != " " }) ?? 0 }
+        #expect(first(try #require(light.resting)) == min(255, first(light.ground) + 29))
+        // One that shows its material has the material's own rest.
+        let see = DesktopPalette(theme: SpaceColorPresets.newSpaceTheme(index: 0), systemDark: false)
+        #expect(see.resting == nil && see.glass != nil)
+    }
+
     /// Theme.swift's toolbarColor, and which of the inks FavoritesEmptyCard gives its badge and its star.
     @Test func theEmptyFavoritesCardHasItsInks() {
         let light = DesktopPalette(theme: theme(["#808080"]), systemDark: false), dark = DesktopPalette(theme: theme(["#FF0000"], 1, "dark"), systemDark: false)

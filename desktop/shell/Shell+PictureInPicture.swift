@@ -31,11 +31,15 @@ extension Shared {
     /// From the engine.
     func picture(_ command: ShellCommand) -> Bool {
         guard let id = command.id else { return false }
-        if command.do == .pictureFound {
+        if command.do == .pictureLines {
+            tellEngine("pictureCaption", id: id, text: PictureInPictureCaptions.line(from: command.title ?? ""))
+        } else if command.do == .pictureFound {
             if let next = pictures.answered(id, command.title, audible: audible.contains(id)) { run(next) } else { stopsAwaiting(id) }
         } else if command.on == true {
             player.pictureInPicture(id, true)
             if let next = pictures.entered(id) { run(next) }
+            // Its subtitles, for as long as it is out.
+            tellEngine("pictureLines", id: id, text: DesktopPictureCaptions.said, n: DesktopPictureCaptions.interval)
         } else {
             pictures.left(id).forEach(run)
             player.pictureInPicture(id, false)

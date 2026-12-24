@@ -16,10 +16,11 @@
   import { downloadMenu, type MenuItem } from "./menus";
   import { moves } from "./motion";
   import RailIcon from "./RailIcon.svelte";
+  import ScrollEdge from "./ScrollEdge.svelte";
   import SpaceCards from "./SpaceCards.svelte";
 
-  let { library, shell, dark, lines, inside, width, x, right, capped, send, open, show }: {
-    library: LibraryState; shell: ShellState; dark: boolean; lines: string; inside: string; width: number; x: number; /** From the window's right edge. */ right?: boolean; /** Under Windows' buttons. */ capped?: boolean; send: (c: Command) => void;
+  let { library, shell, dark, lines, inside, width, x, right, capped, landed = true, send, open, show }: {
+    library: LibraryState; shell: ShellState; dark: boolean; lines: string; inside: string; width: number; x: number; /** From the window's right edge. */ right?: boolean; /** Under Windows' buttons. */ capped?: boolean; /** No fingers have it any more. */ landed?: boolean; send: (c: Command) => void;
     open: (items: MenuItem[], x: number, y: number, up?: boolean) => void; show: (path: string, from: DOMRect) => void;
   } = $props();
   const act = (title: LibraryAct, more: { id?: string; url?: string; on?: boolean } = {}) => send({ do: "library", title, ...more });
@@ -34,6 +35,13 @@
       had = has;
     });
   }
+  /** [LibraryView.focusSearch] as it comes in, or once a swipe lands. The page may have the keys: they are asked for. */
+  let search = $state<HTMLInputElement>(), list = $state<HTMLElement>();
+  $effect(() => {
+    if (!landed || !search) return;
+    search.focus({ preventScroll: true });
+    if (!document.hasFocus()) send({ do: "takeKeys" });
+  });
   /** Files the system has no icon for. */
   const bare = $state<Record<string, boolean>>({});
 
@@ -93,16 +101,16 @@
         </div>
       {:else}
         <div class="head" data-control>
-          {#key library.page}<label class="search"><Icon name="search" size={19} line={1.6} /><input placeholder={library.prompt} aria-label={library.prompt} value={library.query} spellcheck="false"
+          {#key library.page}<label class="search"><Icon name="search" size={19} line={1.6} /><input bind:this={search} placeholder={library.prompt} aria-label={library.prompt} value={library.query} spellcheck="false"
             oninput={(e) => act("search", { url: e.currentTarget.value })} /></label>{/key}
           {#if library.hasFilter}<button class={["filter", { on: library.filterActive }]} onclick={() => act("filter", { on: true })}><Icon name="filter" size={14} line={1.4} />{t("Filter")}</button>{/if}
         </div>
       {/if}
       {#if library.page === "media" && library.media}{#key library.page}<Media {library} media={library.media} {dark} {send} {open} {show} {scrolled} />{/key}
       {:else}
-      {#if library.page === "easels" && library.easels}<EaselGrid easels={library.easels} {send} {open} />
+      {#if library.page === "easels" && library.easels}<EaselGrid easels={library.easels} {dark} {send} {open} />
       {:else if library.page === "boosts"}<BoostList boosts={library.boosts ?? []} {dark} {send} {open} />
-      {:else}<div class="list" onscroll={scrolled}>
+      {:else}<div class="list" bind:this={list} onscroll={scrolled}>
         {#each library.days as day (day.day)}
           <h4>{day.day}</h4>
           {#each day.rows as row (row.id)}
@@ -124,7 +132,7 @@
             </div>
           {/each}
         {/each}
-      </div>{/if}
+      </div><ScrollEdge {list} {dark} told={library.days} />{/if}
       {#if library.empty}{#key library.page}
         <div class="empty"><Icon name={library.page === "archive" ? "archive" : library.page === "easels" ? "scribble" : library.page === "boosts" ? "brush" : "downCircle"} size={56} line={2.6} /><strong>{library.empty.title}</strong>{#if library.empty.detail}<p>{library.empty.detail}</p>{/if}</div>
       {/key}{/if}

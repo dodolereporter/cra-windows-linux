@@ -5,7 +5,9 @@ import importlib.util
 import pathlib
 import re
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
 import zlib
 
@@ -228,7 +230,7 @@ class MacPatches(unittest.TestCase):
         text = (ROOT / "engine/chromium/apply-desktop.py").read_text()
         menu = (ROOT / "desktop/ui/src/Menu.svelte").read_text()
         for css, engine in (("border-radius: 10px", "corner_radius = auxiliary_corner_radius = 10;"), ("height: 24px", "minimum_text_item_height = 24;"),
-                            ("font-size: 13px", "DeriveWithSizeDelta(13 -"), ("light-dark(#2f7cf6, #2f6fe0)", "SkColorSetRGB(0x2F, 0x6F, 0xE0) : SkColorSetRGB(0x2F, 0x7C, 0xF6)"),
+                            ("font-size: 13px", "gfx::Font::NORMAL, 13, gfx::Font::Weight::NORMAL"), ("light-dark(#2f7cf6, #2f6fe0)", "SkColorSetRGB(0x2F, 0x6F, 0xE0) : SkColorSetRGB(0x2F, 0x7C, 0xF6)"),
                             ("light-dark(#1c1c1e, #ececec)", "SkColorSetRGB(0xEC, 0xEC, 0xEC) : SkColorSetRGB(0x1C, 0x1C, 0x1E)")):
             self.assertIn(css, menu)
             self.assertIn(engine, text)
@@ -276,6 +278,41 @@ class MacPatches(unittest.TestCase):
     def test_an_engine_is_another_with_other_drag_edits(self):
         self.assertIn("engine/chromium/drag_edits.py", (ROOT / "scripts/desktop-engine.sh").read_text())
         self.assertIn("+ drag_edits.EDITS +", (ROOT / "engine/chromium/apply-desktop.py").read_text())
+
+
+class SafeBrowsingKey(unittest.TestCase):
+    """Yor's Google key: for the lists of dangerous sites alone, and never in the repository."""
+
+    def setUp(self):
+        self.edits = load("safe_browsing_edits", "engine/chromium/safe_browsing_edits.py")
+
+    def held(self, text):
+        with tempfile.TemporaryDirectory() as folder:
+            file = pathlib.Path(folder) / "key"
+            if text is not None:
+                file.write_text(text)
+            return self.edits.key(file)
+
+    def test_the_key_is_read_from_its_file(self):
+        fake = "AIza" + "x" * 35
+        self.assertEqual(self.held(fake + "\n"), fake)
+        self.assertIn(f'return "{fake}";', self.edits.header(fake))
+        self.assertEqual(self.held(None), "")
+
+    def test_anything_else_in_the_file_stops_the_build_without_being_said(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.held('secret"; evil')
+        self.assertNotIn("secret", str(stop.exception))
+
+    def test_only_safe_browsing_gets_it(self):
+        self.assertTrue(all(name.startswith("components/safe_browsing/core/browser/db/") for name, _, new in self.edits.EDITS if "CraKey" in new or "cra_key" in new))
+        scripts = [ROOT / "scripts" / f"build-chromium-{name}.sh" for name in ("linux", "windows")]
+        self.assertFalse(any("google_api_key" in script.read_text() for script in scripts))
+
+    def test_no_key_is_in_the_repository(self):
+        found = subprocess.run(["git", "-C", str(ROOT), "grep", "-lE", "AIza[0-9A-Za-z_-]{35}", "--", "engine/chromium", "desktop", "scripts", "docs"],
+                               capture_output=True, text=True)
+        self.assertEqual(found.stdout, "")
 
 
 if __name__ == "__main__":

@@ -14,9 +14,9 @@ describe("the sidebar's motion", () => {
   });
   it("lights a row at once, and its buttons in a tenth of a second", () => {
     expect(css("TabRow.svelte", ".row")).not.toContain("background 0");
-    expect(css("Sidebar.svelte", ".new")).not.toContain("transition");
+    expect(css("Sidebar.svelte", ".new")).not.toMatch(/transition:[^;]*background/);
     expect(css("Sidebar.svelte", "h1")).not.toContain("transition");
-    expect(css("TabRow.svelte", ".sound, .close")).toContain(`transition: background ${number(core("SidebarHoverTiming"), "tabRowButton")}s`);
+    expect(css("TabRow.svelte", ".sound, .close")).toContain(`--hoverFade: ${number(core("SidebarHoverTiming"), "tabRowButton")}s`);
   });
 });
 
@@ -156,6 +156,37 @@ describe("the list", () => {
     expect(rows).toContain("NSTextField.sidebarLabel(size: 10, weight: .bold)");
     expect(css("Sidebar.svelte", ".line button")).toContain("font-size: 10px; font-weight: 700");
     expect(css("Sidebar.svelte", "aside:hover .line button")).toContain(`margin-left: 10px; opacity: 1; visibility: visible; transition: opacity ${number(core("SidebarHoverTiming"), "control")}s ease-out`);
+  });
+});
+
+describe("Tidy on the line above Today", () => {
+  const w = theWindow();
+  const tidy = () => document.querySelector<HTMLElement>('section:not([inert]) [aria-label="Tidy"]');
+  const with_ = (state?: "offered" | "running") => w.retell((s) => inSpace(s, { today: [row("t", "One")], tidy: state }));
+  it("stands before Clear while the tabs can be sorted, and asks for it once", () => {
+    with_();
+    expect(tidy()).toBeNull();
+    with_("offered");
+    expect(tidy()!.textContent!.trim()).toBe("Tidy");
+    expect(tidy()!.compareDocumentPosition(document.querySelector('[aria-label="Clear Today"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    tidy()!.click();
+    expect(w.sent).toContainEqual({ do: "act", id: expect.any(String), title: "tidy" });
+    with_("running");
+    w.sent.length = 0;
+    tidy()!.click();
+    expect(w.sent.filter((c) => "title" in c && c.title === "tidy")).toEqual([]);
+  });
+  it("sweeps its broom and waves the line while it sorts, in the Mac's time", () => {
+    with_("running");
+    expect(document.querySelector("section:not([inert]) .wave path")).not.toBeNull();
+    const metrics = rows.slice(rows.indexOf("enum SidebarTidyMetrics"));
+    expect(css("Tidy.svelte", ".tidy.running svg")).toContain(`sweep ${number(metrics, "sweep")}s infinite`);
+    expect(css("Tidy.svelte", ".wave svg")).toContain(`travel ${1 / number(metrics, "cyclesPerSecond")}s linear infinite`);
+    expect(document.querySelector(".wave path")!.getAttribute("d")).toContain(`L${number(metrics, "period") * 2} ${(5).toFixed(2)}`);
+  });
+  it("is gone with no tab under the line", () => {
+    w.retell((s) => inSpace(s, { today: [], tidy: "offered" }));
+    expect(tidy()).toBeNull();
   });
 });
 

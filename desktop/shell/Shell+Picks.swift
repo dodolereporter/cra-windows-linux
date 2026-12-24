@@ -209,8 +209,6 @@ extension Shell {
 
     /// New Space… in Move to ▸: they go into it once it is made (MainWindowController.newSpaceWith).
     func newSpace(with ids: [UUID]) {
-        hand.forNewSpace = ids
-        leaveLibrary()
-        makingSpace = true
+        beginSpaceCreation(with: ids)
     }
 }

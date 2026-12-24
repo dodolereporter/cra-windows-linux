@@ -281,6 +281,7 @@ void Menus() {
   Expect(Send("{\"do\":\"openTab\",\"url\":\"https://example.com/menu?utm_source=x\",\"title\":\"Menu\"}"), "a tab to act on");
   const std::string tab = IdOf("Menu");
   orders.clear();
+  Expect(Act(tab, "mailLink") && orders.find("mailto:?subject=") != std::string::npos && orders.find("example.com%2Fmenu\"") != std::string::npos, "or starts a message with it");
   Expect(Act(tab, "copyLink") && orders.find("example.com/menu\"") != std::string::npos, "copies the link without its trackers");
   Expect(Act(tab, "mute") && Has("\"muted\":true") && orders.find("\"mutePage\"") != std::string::npos, "mutes the tab and its page");
   Expect(Act(tab, "mute") && !Has("\"muted\":true") && orders.find("\"unmutePage\"") != std::string::npos, "and unmutes them");
@@ -457,6 +458,12 @@ void Settings() {
   orders.clear();
   Expect(Send("{\"do\":\"setSetting\",\"title\":\"searchEngine\",\"url\":\"dict\"}") && Has("\"blocked\":{") && Has("Takeover") && Has("\"value\":\"google.com\"") && orders.empty(), "which is asked about first");
   Expect(Send("{\"do\":\"engine\",\"title\":\"turnOff\"}") && orders.find("turnOffExtension") != std::string::npos && Has("\"value\":\"dict\"") && !Has("\"blocked\":{"), "then turned off");
+  // The sites Tab searches by themselves, each with an address that can be changed (Discussion #2190).
+  Expect(Has(R"({"address":"https://www.youtube.com/results?search_query=%s","host":"youtube.com","name":"YouTube"})"), "the sites Tab searches");
+  Expect(Send(R"({"do":"engine","title":"site","url":"https://tube.example/find?q=%s","keyword":"youtube.com"})") && Has(R"({"address":"https://tube.example/find?q=%s","changed":true,"host":"youtube.com","name":"YouTube"})") && Has("\"taken\":3"), "one changed");
+  Expect(Send(R"({"do":"engine","title":"site","url":"https://tube.example/","keyword":"youtube.com"})") && Has("\"problem\":") && !Has("\"taken\":4"), "not without a place for the words");
+  Expect(!Send(R"({"do":"engine","title":"site","url":"https://a.example/?q=%s","keyword":"nowhere.example"})"), "nor one there isn't");
+  Expect(Send(R"({"do":"engine","title":"siteReset","keyword":"youtube.com"})") && !Has("tube.example/find"), "and back");
   Expect(Send("{\"do\":\"engine\",\"title\":\"remove\",\"id\":\"" + own + "\"}") && !Has("\"address\":\"https://dict.example"), "and removed");
   Expect(Send("{\"do\":\"setSetting\",\"title\":\"searchEngine\",\"url\":\"duckduckgo.com\"}"), "back to another");
   Expect(!Send("{\"do\":\"setSetting\",\"title\":\"searchEngine\",\"url\":\"altavista\"}"), "of those there are");
@@ -510,6 +517,7 @@ void Downloads() {
     return Send(R"({"do":"download","n":3,"title":"cra.zip","url":"https://a.example/cra.zip","path":")" + folder + R"(/cra.zip","state":")" + state + R"(","x":)" + received + R"(,"y":2000})");
   };
   Expect(report("running", "500") && Has("\"downloads\":{\"progress\":0.25}"), "a download runs, its list closed");
+  Expect(Has(R"("bin":{"n":3,"name":"cra.zip","running":true})"), "and stands on the Library button");
   Expect(Send(R"({"do":"downloadsOpen","on":true})") && Has("\"line\":\"0.5/2.0 KB\"") && Has("\"picture\":\"badge\""), "the list opens");
   Until([] { return Has("\"name\":\"other.txt\""); }, "with the folder's other files");
   Until([] { return Has("\"cloud\":true") && Has("\"name\":\"in the cloud.exe\""); }, "one of a cloud's is not to be opened");
@@ -518,9 +526,10 @@ void Downloads() {
   Expect(!Send(R"({"do":"downloadAct","title":"open","url":"live-3"})"), "nothing to open yet");
   std::ofstream(folder + "/cra.zip") << "cra";
   Expect(report("complete", "2000") && !Has("\"progress\"") && Has("\"line\":\"1 second ago\""), "lands");
+  Expect(Has(R"("bin":{"n":3,"name":"cra.zip","row":")") && Has("\"running\":false"), "on the button too, its row known while the list is open");
   std::ofstream(folder + "/Site.url") << "[InternetShortcut]\r\nURL=https://from-a-link.example/\r\n";
   std::ofstream(folder + "/page.html") << "<p>page";
-  Expect(Send(R"({"do":"downloadsOpen","on":false})") && Has("\"downloads\":{}"), "closes");
+  Expect(Send(R"({"do":"downloadsOpen","on":false})") && Has("\"downloads\":{}") && !Has("\"bin\":{"), "closes, and what was seen there is off the button");
   Expect(Send(R"({"do":"downloadsOpen","on":true})"), "opens again");
   Until([] { return Has("\"name\":\"Site.url\"") && Has("\"name\":\"page.html\""); }, "with what came since");
   const auto open = [](const std::string& name) {
@@ -769,6 +778,7 @@ void SiteControls() {
   Expect(NewWindow(false) == 2 && !Has("\"selectedTab\":\""), "a window with no tab");
   Expect(Send(R"({"do":"extensions","extensions":[{"id":"b","name":"Buoy","icon":"AAAA","options":false,"fromWebStore":true},{"id":"a","name":"Anchor","options":true,"fromWebStore":false}]})") && bar("sidebar") && !Has("\"loosePins\":["), "its address in the sidebar, as the extensions");
   Expect(bar("toolbar") && Has("\"loosePins\":[") && Has("\"name\":\"Buoy\"") && !Has("\"name\":\"Anchor\""), "above the page, the pinned are at the window's top");
+  Expect(!Has("\"sidePins\":{") && bar("sidebar") && Has("\"sidePins\":{\"tiles\":[{") && Send(R"({"do":"extensionAct","title":"pin","url":"b"})") && !Has("\"sidePins\":{") && Send(R"({"do":"extensionAct","title":"pin","url":"b"})"), "in the sidebar, the pinned are in its address");
   cra_shell_window_closed(window.c_str());
   Turn(first);
   Expect(bar("sidebar"), "as it was");
@@ -861,6 +871,7 @@ void Peek() {
   const std::string id = open("https://other.test/a");
   Expect(PeekIs("origin") == "[10,20,30,12]" && PeekIs("bar").empty(), "no bar with the address in the sidebar");
   Expect(Send(R"({"do":"pageChanged","id":")" + id + R"(","url":"https://other.test/b","title":"Other"})") && PeekIs("url") == "\"https://other.test/b\"" && PeekIs("title") == "\"Other\"", "its page moves on");
+  Expect(Count("\"peek\":\"https://other.test/b\"") == 1, "the tab it came from has its icon");
   Expect(Send(R"({"do":"pageNav","id":")" + id + R"(","back":true,"forward":false,"on":false})") && Has("\"back\":true"), "the sidebar's arrows are its page's");
   orders.clear();
   Expect(Key('R', kCtrl, kAfter) == 1 || Key('R', kCtrl, kBefore) == 1, "reload");
@@ -1216,6 +1227,7 @@ void Split() {
   Expect(Send(R"({"do":"perform","title":"nextSplitPane"})") && Selected() == two, "the next one");
   Expect(Send(R"({"do":"perform","title":"splitPane1"})") && Selected() == page, "the first");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"focus"})") && Selected() == two, "the one clicked");
+  Expect(Send(R"({"do":"setSetting","title":"splitStacks","url":"on"})") && Has("\"title\":\"Layout\"") && Has("\"layout\":{\"across\":true,\"lines\":[1,1]}") && Has("\"layout\":{\"across\":false,\"lines\":[1,1]}"), "Split View Options has a picture of each layout");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"layout:rows"})") && Has("\"height\":300,\"width\":1010") && Has("\"vertical\":true"), "stacked");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"flip"})") && Has("\"vertical\":false"), "and back");
   Expect(Send(R"({"do":"paneMove","id":")" + two + R"(","x":20,"y":300})") && state.find("\"id\":\"" + two) < state.find("\"id\":\"" + page), "dragged onto the other they swap");
@@ -1826,6 +1838,12 @@ void Import() {
   Expect(act("next"), "unlocks");
   Until([] { return Has("\"step\":\"spaces\""); }, "then the spaces");
   Expect(Has("\"title\":\"Chrome\"") && Has("\"preview\":{") && Has("\"title\":\"Docs\"") && Has("\"icon\":\"data:image/png;base64,iVBOR"), "with a look inside, icons too");
+  // Its folders open there, as the Mac's do.
+  const size_t reading = state.find("\"open\":false", state.find("\"pinned\":", state.find("\"preview\":{")));
+  const size_t place = state.rfind("\"at\":\"", reading) + 6;
+  const std::string spot = state.substr(place, state.find('"', place) - place);
+  Expect(reading != std::string::npos && act("folder", ",\"url\":\"" + spot + "\"") && Has("\"open\":true") && Has("\"depth\":1"), "a folder opens on what is in it");
+  Expect(act("folder", ",\"url\":\"" + spot + "\"") && !Has("\"open\":true") && !Has("\"depth\":1") && !act("folder", ",\"url\":\"0.x\""), "and shuts");
   Expect(act("space", ",\"n\":0,\"on\":false") && Has("\"ready\":false") && act("space", ",\"n\":0,\"on\":true") && Has("\"ready\":true"), "a space off and on");
   Expect(!act("space", ",\"n\":7,\"on\":true"), "one it has");
   orders.clear();
@@ -1932,9 +1950,15 @@ void Places(const std::vector<std::string>& ids, const std::string& home) {
       Expect(Has("\"step\":\"unlock\"") && act("next"), "its passwords");
     }
     Until([] { return Has("\"step\":\"spaces\""); }, "its spaces");
-    if (store) Until([] { return Has("{\"detail\":\"1 to add from the Chrome Web Store\",\"id\":\"extensions\",\"on\":true"); }, "and its extension");
     if (id == "arc") Expect(Has("\"title\":\"Home\"") && Has("\"title\":\"Work\"") && Has("\"id\":\"archive\""), "Arc's own spaces");
     if (id == "zen") Expect(Has("\"title\":\"Personal\"") && Has("\"title\":\"Reconstruct\"") && Has("\"title\":\"Gilles\""), "Zen's own spaces");
+    if (store) {
+      // Read beside the rest, and picked one by one on a step of their own.
+      const std::string one = "abcdefghijklmnopabcdefghijklmnop";
+      Expect(act("next") && Has("\"step\":\"extensions\"") && Has("\"id\":\"" + one + "\",\"name\":\"" + id + " extension\",\"on\":true") && Has("\"version\":\""), "then its extension");
+      Expect(act("extension", ",\"url\":\"" + one + "\",\"on\":false") && Has(" extension\",\"on\":false") && act("extension", ",\"url\":\"" + one + "\",\"on\":true") && !act("extension", ",\"url\":\"none\",\"on\":true"), "off and on");
+      Expect(act("back") && Has("\"step\":\"spaces\"") && act("next") && Has("\"step\":\"extensions\""), "back and on");
+    }
     Expect(act("next") && Has("\"step\":\"progress\""), "goes");
     if (!mozilla) {
       Until([&] { return !told("importCredentials").empty(); }, "the engine gets the password");
@@ -2062,6 +2086,9 @@ void Pictures() {
   Expect(page("pictureFound", film, "\"title\":\"video\"") && told("\"do\":\"pictureRequest\"") && told("requestPictureInPicture"), "which goes out");
   orders.clear();
   Expect(page("pictureInPicture", film, "\"on\":true") && !told("pictureExit"), "into its window");
+  Expect(told("\"do\":\"pictureLines\""), "whose subtitles the engine watches");
+  Expect(page("pictureLines", film, R"("title":"[\"\",\" Bonjour \"]")") && told(R"("do":"pictureCaption")") && told(R"("text":"Bonjour")"), "and shows");
+  Expect(page("pictureLines", film, R"("title":"")") && told(R"("do":"pictureCaption")") && told(R"("text":"")"), "until there are none");
   Expect(page("selectTab", film, "\"on\":true") && told("\"do\":\"pictureExit\"") && page("pictureInPicture", film, "\"on\":false"), "and home with its tab");
   orders.clear();
   Expect(Send("{\"do\":\"siteControls\",\"on\":true}") && Has("\"Automatic Picture-In-Picture\"") && Has("\"Allowed\""), "the site's own switch");
@@ -2334,6 +2361,11 @@ void Texts(bool french) {
 void Update(const std::string& what) {
   if (what == "after") {
     Expect(Has("\"title\":\"Yor updated!\""), "the new version says so");
+    // Its rows open their pages, and it stays for the others.
+    const auto row = [](const std::string& id) { return Send("{\"do\":\"update\",\"title\":\"row\",\"url\":\"" + id + "\"}"); };
+    Expect(Has("{\"id\":\"whatsNew\",\"title\":\"What\u2019s new\"},{\"id\":\"sponsor\",\"title\":\"Sponsor Yor\"},{\"id\":\"star\""), "with what there is to do");
+    Expect(row("sponsor") && Has("yorbrowser.com/support") && row("star") && Has("\"https://github.com/yorbrowser/yor\"") && !row("none"), "each opens its page");
+    Expect(Has("\"title\":\"Yor updated!\"") && Has("\"id\":\"star\""), "and it is still there");
     Expect(Send("{\"do\":\"update\",\"title\":\"banner\"}") && Has("/tag/desktop-v0.1.0-alpha.3"), "and its card opens its page");
     Expect(!Has("Yor updated!"), "once");
     Expect(Send("{\"do\":\"perform\",\"title\":\"checkForUpdates\"}") && Has("Checking for updates"), "Check for Updates… shows its window at once");
@@ -2415,6 +2447,7 @@ void Update(const std::string& what) {
 #include "address_checks.inc"
 #include "system_checks.inc"
 #include "library_checks.inc"
+#include "follow_more_checks.inc"
 
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "";
@@ -2444,6 +2477,7 @@ int main(int argc, char** argv) {
   }
   Expect(cra_shell_start(&Listen, nullptr) == 1 && calls == 0, "starts, with no window yet");
   Expect(orders.find("\"do\":\"quietScript\"") != std::string::npos, "the engine has what Cra sees in pages (the text typed in them) from the start");
+  Expect(orders.find("__craCaptions") != std::string::npos, "and a video's subtitles (#2485)");
   Expect(cra_shell_start(&Listen, nullptr) == 0, "starts once");
   Expect(Send("{\"do\":\"fetches\",\"on\":true}") && Send("{\"do\":\"fetches\",\"on\":false}"), "the engine says before any window that it makes the requests");
   double frame[4] = {};
@@ -2493,6 +2527,16 @@ int main(int argc, char** argv) {
       BarOverTabs();
       PastSearches();
       SpaceSearches();
+      FolderOfPicks();
+      ReloadTwice();
+      SwitcherFollows();
+      ControlsOfATab();
+      ReopensATab();
+      EveryAction();
+      MediaIntroduction();
+      TypedToLittle();
+      FadedSplits();
+      HistoryFromIncognito();
     } else if (mode == "reading") {
       Reading();
       Follow();

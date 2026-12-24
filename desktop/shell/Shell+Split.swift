@@ -62,6 +62,10 @@ struct MenuRow: Encodable {
     var off: Bool?
     var under: [MenuRow]?
     var keys: String?
+    /// A layout's picture: how many panes each of its lines has, and whether they are side by side.
+    var layout: Layout?
+
+    struct Layout: Encodable { var lines: [Int]; var across: Bool }
 }
 
 /// What the engine says of a loaded page besides its address and title.
@@ -122,6 +126,13 @@ extension Shell {
         guard store.selectedTabID == nil, store.settings.showToolbar else { return nil }
         let pins = extensions.tiles.filter(\.pinned)
         return pins.isEmpty ? nil : pins
+    }
+
+    /// With the address in the sidebar: in its field while they leave the address its room, or in a grid over the favorites.
+    var sidePins: SidePins? {
+        guard !store.settings.showToolbar, sidebarVisible || floating.out, !store.isIncognito(space: store.focusedSpaceID) else { return nil }
+        let pins = extensions.tiles.filter(\.pinned)
+        return pins.isEmpty ? nil : SidePins(tiles: pins, grid: DesktopPinGrid(count: pins.count, sidebarWidth: sidebarWidth, narrow: appearance?.narrow == true))
     }
 
     var panesState: PanesState? {
@@ -187,7 +198,9 @@ extension Shell {
         var menu: [[MenuRow]] = []
         if store.settings.splitStacks {
             let current = SplitLayoutPreset.current(ids: split.children, orientation: split.split?.orientation ?? .horizontal, stacks: split.split?.stacks)
-            menu.append(SplitLayoutPreset.presets(panes: n).map { .init(action: "layout:\($0.rawValue)", title: $0.title(panes: n), on: $0 == current) })
+            menu.append([MenuRow(action: "", title: L10n.tr("Layout"))] + SplitLayoutPreset.presets(panes: n).map {
+                .init(action: "layout:\($0.rawValue)", title: $0.title(panes: n), on: $0 == current, layout: .init(lines: $0.lineCounts(panes: n), across: $0.orientation == .horizontal))
+            })
         }
         var edits = [MenuRow(action: "separate", title: L10n.tr("Separate Tab from Split"))]
         switch SplitPaneSwap.menuEntry(pane: id, children: split.children) {
@@ -353,7 +366,7 @@ extension Shell {
     }
 
     /// A pane's bar and its menu.
-    private func act(_ name: String, onPane id: UUID) -> Bool {
+    func act(_ name: String, onPane id: UUID) -> Bool {
         let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
         // Everything on a bar acts on its own pane, which takes the focus.
         if name != "close", store.selectedTabID != id { store.selectTab(id) }
@@ -500,4 +513,11 @@ extension Shell {
         if store.openLinkInSplit(url, from: id) == nil { toast(L10n.tr("Cannot Add New Pane")) }
         return true
     }
+}
+
+/// The pinned extensions in the sidebar.
+struct SidePins: Encodable {
+    var tiles: [DesktopExtensions.Tile]
+    /// None in the address's own field.
+    var grid: DesktopPinGrid?
 }
