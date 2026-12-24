@@ -100,5 +100,8 @@ final class SearchEngines {
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     }
     func spaceTriggers(profilePath: String?) -> Bool { of(profilePath).spaceTriggers }
+    /// Arc's list stands in for the profile's own rows (SiteSearchSeed) until the engine puts them in.
+    func seedSiteSearches(profilePath: String?) {}
+    func rowsDecideSiteSearch(profilePath: String?) -> Bool { false }
 }
 #endif
