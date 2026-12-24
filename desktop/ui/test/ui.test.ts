@@ -2331,7 +2331,26 @@ describe("Windows' own buttons, and one address", () => {
     alter({ switcher: { cards: [{ id: "a", title: "A" }, { id: "b", title: "B" }], selected: 1, dark: true, highlight: "rgb(255 255 255 / 0.1)" } });
     expect([has("[aria-label='Recent tabs'] [role=option]"), has("[role=option].selected")]).toEqual([2, 1]);
     // TabSwitcherMetrics. No style sheet here: its own text.
-    for (const rule of [".panel { display: flex; padding: 16px 15px;", "flex: 0 1 182px; min-width: 0; width: 182px; height: 158px;", "left: 12px; right: 12px; top: 12px; height: 105px;"]) expect(switcherText).toContain(rule);
+    for (const rule of [".panel { overflow: clip; display: flex; padding: 16px 15px;", "flex: 0 1 182px; min-width: 0; width: 182px; height: 158px;", "left: 12px; right: 12px; top: 12px; height: 105px;"]) expect(switcherText).toContain(rule);
+  });
+  it("the cards after a closed one slide into its place, their highlight stays (#2473)", () => {
+    open({});
+    const moved: [string, Keyframe[], KeyframeAnimationOptions][] = [], real = Element.prototype.animate, box = Element.prototype.getBoundingClientRect, still = window.matchMedia;
+    window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    Element.prototype.animate = function (frames, how) { moved.push([this.closest("[role=option]")!.textContent!.trim() + " " + this.className.split(" ")[0], frames as Keyframe[], how as KeyframeAnimationOptions]); return {} as Animation; };
+    Element.prototype.getBoundingClientRect = function () { return { width: 182, height: 158, x: 0, y: 0, left: 0, top: 0, right: 182, bottom: 158 } as DOMRect; };
+    try {
+      const look = (slide: object | undefined, ...ids: string[]) => alter({ switcher: { cards: ids.map((id) => ({ id, title: id })), selected: 0, dark: true, highlight: "red", slide } as never });
+      look(undefined, "a", "b", "c");
+      moved.length = 0;
+      look({ n: 1, places: [0, 1], ms: 220, curve: [0.22, 1, 0.36, 1] }, "a", "c");
+      expect(moved.map(([what]) => what)).toEqual(["c page", "c name"]);
+      expect(moved[0]!.slice(1)).toEqual([[{ transform: "translateX(182px)" }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.22,1,0.36,1)", composite: "add" }]);
+      look({ n: 1, places: [0, 1], ms: 220, curve: [0.22, 1, 0.36, 1] }, "a", "c");
+      expect(moved).toHaveLength(2);
+    } finally { Element.prototype.animate = real; Element.prototype.getBoundingClientRect = box; window.matchMedia = still; }
+    // Cut off at the panel's edge.
+    expect(switcherText).toContain("overflow: clip;");
   });
   it("a card moved under a resting pointer by Ctrl+W isn't picked until it moves (#2473)", () => {
     open({});

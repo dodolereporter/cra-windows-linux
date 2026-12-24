@@ -253,7 +253,7 @@ export interface ThemeEditorState {
   light: boolean; knobs: { colour: string; x: number; y: number }[]; hex: string; canAdd: boolean; canRemove: boolean; appearance: string; page: number; pages: string[][][];
   controls: boolean; intensity: number; wave: number; thumb: number[]; noise: number; lit: boolean[]; grain?: { texture: string; opacity: number; size: number };
 }
-export interface SwitcherState { cards: { id: string; title: string; url?: string; icon?: string; inked?: boolean; space?: IconOf & { title: string }; /** A split's: where their pictures are in the card's frame. */ panes?: { id: string; url?: string; icon?: string; inked?: boolean; x: number; width: number }[] }[]; selected: number; dark: boolean; highlight: string }
+export interface SwitcherState { cards: { id: string; title: string; url?: string; icon?: string; inked?: boolean; space?: IconOf & { title: string }; /** A split's: where their pictures are in the card's frame. */ panes?: { id: string; url?: string; icon?: string; inked?: boolean; x: number; width: number }[] }[]; selected: number; /** The cards after one that closed come from so many places to the right. */ slide?: { n: number; places: number[]; ms: number; curve: number[] }; dark: boolean; highlight: string }
 /** The updater's window (CraCore's DesktopUpdate.Window); `progress`: -1 while how much there is isn't known. */
 export interface UpdateState {
   version: string; status: string; button?: { title: string; action: string }; plain?: { title: string; action: string };

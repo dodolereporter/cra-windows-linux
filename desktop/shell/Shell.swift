@@ -996,7 +996,7 @@ final class Shell {
             return run(bar: command)
         case .switcherHover:
             guard let n = command.n, switcher?.tabs.indices.contains(n) == true else { return false }
-            switcher?.selected = n
+            switcher?.highlighted.point(at: n)
         case .switcherPick: commitSwitcher(at: command.n)
         case .switcherCancel: switcher = nil
         case .openSettings, .closeSettings, .setSetting, .settingsSearch, .folderPicked, .setShortcut, .setShortcutPriority, .resetShortcut, .resetShortcuts:
