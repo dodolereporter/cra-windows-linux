@@ -16,6 +16,7 @@ import mac_patches  # noqa: E402
 import page_edits  # noqa: E402
 import webext_edits  # noqa: E402
 import rebrand_strings  # noqa: E402
+import safe_browsing_edits  # noqa: E402
 import windows_icon  # noqa: E402
 import yor_name  # noqa: E402
 
@@ -532,7 +533,7 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
      '        "//chrome/browser:chrome_process_singleton",\n        "//chrome/browser:process_singleton",\n        "//cra_desktop",\n'),
     ("chrome/BUILD.gn", '      "//chrome/browser/win/isolated_browser:isolated_browser_support",\n      "//chrome/chrome_elf",\n',
      '      "//chrome/browser/win/isolated_browser:isolated_browser_support",\n      "//chrome/chrome_elf",\n      "//cra_desktop",\n'),
-] + yor_name.EDITS + boost_tint.edits() + page_edits.EDITS + webext_edits.EDITS
+] + yor_name.EDITS + boost_tint.edits() + page_edits.EDITS + webext_edits.EDITS + safe_browsing_edits.EDITS
 
 
 def chromes(src: pathlib.Path, name: str) -> str:
@@ -585,6 +586,7 @@ def plan(src: pathlib.Path) -> dict[pathlib.Path, bytes]:
     files[src / "cra_desktop/adaptive_dark_policy.h"] = (HERE / "cra/adaptive_dark_policy.h").read_bytes()
     # When Safe Browsing's lists are asked for after a launch (safe-browsing-launch-update.patch).
     files[src / "cra/CraSafeBrowsingUpdate.h"] = (HERE.parents[1] / "Sources/CraEngine/CraSafeBrowsingUpdate.h").read_bytes()
+    files[src / safe_browsing_edits.HEADER] = safe_browsing_edits.header(safe_browsing_edits.key()).encode()
     # yor.exe's name and company in its version resource, and its icon, which web pages and PDFs on the disk get too.
     files[src / THEME / "BRANDING"] = (HERE / "branding/desktop/BRANDING").read_bytes()
     for name in ("chromium", "chromium_doc", "chromium_pdf"):
