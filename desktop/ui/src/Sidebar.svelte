@@ -288,7 +288,7 @@
     {#each strip as { s: space, by } (space.id)}
       <section class={{ glows: shell.look?.glow }} style:color-scheme={space.palette.dark ? "dark" : "light"} style={[colours(space), glow(shell.look, space.palette.dark)].filter(Boolean).join("; ")} style:translate={by - pager.at ? `${(by - pager.at) * width}px` : undefined} inert={!!by}>
         {#if shell.sidePins?.grid}{const grid = $derived(shell.sidePins.grid)}
-          <div class="pins" style="grid-template-columns: repeat({grid.columns}, 1fr); gap: {grid.gap}px">{#each shell.sidePins.tiles as pin (pin.id)}<SidePin {pin} side={grid.icon} {send} {open} />{/each}</div>
+          <div class="tools" style="grid-template-columns: repeat({grid.columns}, 1fr); gap: {grid.gap}px">{#each shell.sidePins.tiles as pin (pin.id)}<SidePin {pin} side={grid.icon} {send} {open} />{/each}</div>
         {/if}
         {#if !space.favorites.length && (space.favoritesCard || !shell.standalone && (overName || space.headerHidden && canFavorite))}
           <FavoritesCard dragging={canFavorite} dark={space.palette.dark} width={width - 16} over={drag.over?.row === "favorites"} close={() => send({ do: "act", id: space.id, title: "closeFavoritesCard" })} drag={(e) => { if (canFavorite) overPlace(e, space.favoritesList, 0, "favorites"); }} />
@@ -406,7 +406,7 @@
   .gone { visibility: hidden; }
   /* Its own colours: the space left keeps them while it slides away. */
   section { --lift: 0 1px 1.6px light-dark(rgb(0 0 0 / 0.16), transparent); position: relative; grid-area: 1 / 1; color: var(--ink); display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0 var(--rowInset); }
-  .pins { display: grid; margin-bottom: 8px; }
+  .tools { display: grid; margin-bottom: 8px; }
   .favorites { display: grid; gap: var(--tileGap); margin-bottom: 2px; }
   .toFavorites { position: relative; display: grid; place-items: center; flex: none; height: 6px; border-radius: 10px; overflow: hidden; font-size: 11px; font-weight: 500; white-space: nowrap; color: var(--secondary); transition: height 0.15s ease-out; }
   .toFavorites.aimed { height: 36px; background: var(--hover); }

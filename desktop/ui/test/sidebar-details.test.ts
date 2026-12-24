@@ -125,7 +125,7 @@ describe("pinned extensions, with the address in the sidebar", () => {
   it("are else a grid over the favorites", () => {
     w.retell((s) => ({ ...s, sidePins: { tiles: [tile("Buoy"), tile("Anchor")], grid: { columns: 2, gap: 8, icon: 18 } } }));
     expect(one("[data-address] .pin")).toBeNull();
-    const grid = one("section .pins")!;
+    const grid = one("section .tools")!;
     expect(grid.style.gridTemplateColumns).toBe("repeat(2, 1fr)");
     expect(grid.querySelectorAll(".pin.tiled")).toHaveLength(2);
     expect(grid.parentElement!.firstElementChild).toBe(grid);

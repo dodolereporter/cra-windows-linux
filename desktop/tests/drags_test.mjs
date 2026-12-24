@@ -85,6 +85,8 @@ await test("drags_test", async () => {
     await sleep(200); picture("pin");
     await drop();
     await until("the tab is pinned", () => ui.eval(`rowOf("${first[4]}").compareDocumentPosition(document.querySelector("section:not([inert]) nav .line")) === 4`));
+    // Pinned tabs leave the rows where they are, one under the other.
+    await until("the rows stay together", () => ui.eval(`(() => { const nav = document.querySelector("section:not([inert]) nav"); return getComputedStyle(nav).display !== "grid" && getComputedStyle(nav.closest("section").querySelector("h1")).display !== "grid"; })()`));
     await sleep(300);
   });
 
@@ -117,7 +119,10 @@ await test("drags_test", async () => {
     await glide(`${px + pw - 40} ${py + Math.round(ph / 2)}`, 90);
     await until("a room opens at the page's side", () => ui.eval(`!!document.querySelector(".region")`));
     await sleep(350); picture("room");
+    // The page's hole in the interface goes with the page: at its new place at once, it showed nothing but black until the page came.
+    await ui.eval(`(() => { const g = document.querySelector(".grounds .grounds"); window.holeSlid = 0; g.addEventListener("transitionend", (e) => { if (e.propertyName === "clip-path") holeSlid++; }); })()`);
     await glide(`${px + 50} ${py + Math.round(ph / 2)}`, 110);
+    await until("the page's hole slides over with it", () => ui.eval("holeSlid > 0"));
     await sleep(350); picture("room-left");
     await glide(`${px + pw - 40} ${py + Math.round(ph / 2)}`, 110);
     await until("and again", () => ui.eval(`!!document.querySelector(".region")`));

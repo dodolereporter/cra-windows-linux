@@ -34,7 +34,7 @@
   import Navigation from "./Navigation.svelte";
   import NewSpace from "./NewSpace.svelte";
   import Peek from "./Peek.svelte";
-  import { allBut, around as cut, cardIn, look as peekLook, popAt, standing, standingMs, stands } from "./peek";
+  import { allBut, around as cut, cardIn, look as peekLook, popAt, slideMs, standing, standingMs, stands } from "./peek";
   import { settling, settlingSpeed, underAlpha } from "./swipe";
   import Switcher from "./Switcher.svelte";
   import Capture from "./Capture.svelte";
@@ -391,6 +391,16 @@
     return allBut(pages.map(({ x, y, w, h, t }) => cut({ x: mid.x + (x - mid.x) * back.x, y: mid.y + (y - mid.y) * back.y, w: w * back.x, h: h * back.y }, t, round)));
   });
 
+  /** The engine slides the pages to their new places (panes.cc): their holes go with them, or there is nothing to see where one isn't yet. */
+  const slid = $derived(shell?.slide?.n ?? 0);
+  let slides = $state.raw<number[]>();
+  $effect.pre(() => {
+    if (!slid || !moves()) return;
+    slides = untrack(() => shell!.slide!.curve);
+    const done = setTimeout(() => { slides = undefined; }, slideMs + 50);
+    return () => clearTimeout(done);
+  });
+
   // A Peek over the page [PeekInWindow]: the page stands back and fades into the ground, and its card's page shows through a
   // hole of its own.
   const peek = $derived(shell?.peek);
@@ -702,7 +712,7 @@
 {:else if shell && space}
   <!-- What closes at the right closes its panels there too. -->
   <div class={["window", { full, rightClose: shell.caption, right }]} style={[colours, variables(shell.look)].filter(Boolean).join("; ")} style:--topInk={space.palette.dark ? undefined : `rgb(0 0 0 / ${told.active ? 0.59 : 0.24})`} style:--topOff={space.palette.dark ? undefined : "rgb(0 0 0 / 0.24)"} style:--captionWidths="{captionsWidth()}px" style:--pageTop="{pageTop}px" style:--hangTop="{Math.max(inset, buttonsEnd) + 12}px" style:--off="{off}px" style:--sideRight={right && (shell.sidebar || reveal) ? `${column - inset}px` : undefined} style:color-scheme="light dark" bind:this={frame} {@attach fingers} onpointerdown={finger} onpointermove={finger} onpointerup={finger} onpointercancel={finger} onwheel={wheel} onmousedown={side} onmouseup={side} role="presentation">
-    <div class="grounds" style:clip-path={peekCut}><div class="grounds" style:clip-path={holes}>
+    <div class="grounds" style:clip-path={peekCut}><div class="grounds" style:clip-path={holes} style:transition={slides && `clip-path ${slideMs}ms cubic-bezier(${slides})`}>
       {#key ground}<div class="ground" style:background={drawn!.css} style:opacity={passed && drawn!.clear ? 1 - part : undefined} in:fade={{ duration: groundMs() }} out:fade={drawn!.clear ? { duration: groundMs() } : { delay: groundMs(), duration: 0 }}>
         {#if space.palette.grain}<i style:background-image="url(./grain/{space.palette.grain.texture}.png)" style:opacity={space.palette.grain.opacity} style:mix-blend-mode={space.palette.grain.blend}></i>{/if}
       </div>{/key}
