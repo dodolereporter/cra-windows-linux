@@ -45,7 +45,7 @@ const is = (what, ok, found) => { if (!ok) throw new Error(`${what}: ${JSON.stri
 Object.assign(pages, {
   "/start": "<title>Start</title><p>The person's page</p>",
   "/form": `<title>Form</title><main><h1>Order</h1><label>Name <input id=name></label><button id=send onclick="done.textContent = 'Sent to ' + document.getElementById('name').value; document.title = 'Sent'">Send the order</button>
-    <button id=menu oncontextmenu="this.textContent = 'asked'">Menu</button><p id=done></p><div style="position:relative;width:60px;height:30px"><span id=shown>10</span><input id=hour role=spinbutton aria-label=Hour style="position:absolute;inset:0;width:60px;box-sizing:border-box;opacity:0" oninput="shown.textContent = this.value"></div><div style="position:relative;width:60px;height:30px"><input id=trap style="position:absolute;inset:0;width:60px;opacity:0"></div></main><script>console.log("form is here")</script>`,
+    <button id=menu oncontextmenu="this.textContent = 'asked'">Menu</button><p id=done></p><div style="position:relative;width:60px;height:30px"><span id=shown>10</span><input id=hour role=spinbutton aria-label=Hour style="position:absolute;inset:0;width:60px;box-sizing:border-box;opacity:0" oninput="shown.textContent = this.value" onkeydown="if (event.key === 'ArrowUp') { this.value = +this.value + 1; shown.textContent = this.value; event.preventDefault() }"></div><div style="position:relative;width:60px;height:30px"><input id=trap style="position:absolute;inset:0;width:60px;opacity:0"></div></main><script>console.log("form is here")</script>`,
   "/headers": "<title>Headers</title><p>Headers</p>", "/other": "<title>Other</title><p>Other</p>",
 });
 
@@ -96,6 +96,16 @@ test("agents_test", async () => {
   // The hour of Meta's post scheduler: a clear field over the number people see. A clear one over nothing stays refused.
   await agent.call("page_fill", { tabId, selector: "#hour", text: "18" });
   is("it types in a clear field over its number", (await agent.call("page_read", { tabId })).includes("18"));
+  // As its spin buttons are used: the arrows, then a digit where the keyboard is.
+  await agent.call("page_press", { tabId, key: "ArrowUp" });
+  is("an arrow turns it", (await agent.call("page_read", { tabId })).includes("19"));
+  await agent.call("page_press", { tabId, selector: "#hour", key: "ArrowUp" });
+  is("named or not", (await agent.call("page_read", { tabId })).includes("20"));
+  await agent.call("page_press", { tabId, key: "Backspace" });
+  await agent.call("page_type", { tabId, text: "3" });
+  is("and a digit goes in", (await agent.call("page_read", { tabId })).includes("23"));
+  await agent.call("page_type", { tabId, selector: "#hour", text: "5" });
+  is("typed by its name too", (await agent.call("page_read", { tabId })).includes("235"));
   is("but in none that nothing shows", /not visible/i.test(await agent.call("page_fill", { tabId, selector: "#trap", text: "x" }, true).catch((e) => String(e))));
   await agent.call("page_click", { tabId, selector: "#menu", button: "right" });
   is("a right click is the page's alone", (await agent.call("page_read", { tabId })).includes("asked"));
