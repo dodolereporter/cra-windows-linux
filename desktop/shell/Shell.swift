@@ -10,6 +10,8 @@ struct ShellCommand: Decodable {
     enum Verb: String, Decodable {
         case openTab, selectTab, closeTab, pinTab, unpinTab, reopenTab
         case createSpace, focusSpace, cancelSpace
+        /// The Create a Space page (Shell+NewSpace.swift): `title` done to it.
+        case newSpace
         /// A space's or a split's icon (Shell+Icon.swift).
         case setIcon, tintIcon
         /// A closed folder's tabs beside it (Shell+Previews.swift).
@@ -425,6 +427,7 @@ struct ShellState: Encodable {
     /// The row whose name is being typed.
     var renaming: UUID?
     var makingSpace: Bool
+    var newSpace: NewSpaceState?
     var switcher: SwitcherState?
     var settings: SettingsState?
     var theme: DesktopThemeEditorLook?
@@ -432,6 +435,7 @@ struct ShellState: Encodable {
     var forcedDark: Bool?
     var permission: PermissionState?
     var downloads: DownloadsState
+    var bin: DownloadsState.Bin?
     var siteControls: SiteControlsState?
     var developerExtensions: DeveloperExtensionsState?
     var notifyMe: NotifyMeState?
@@ -443,6 +447,7 @@ struct ShellState: Encodable {
     var panes: PanesState?
     /// With no tab there is no page's bar: the pinned extensions, for the window's top.
     var loosePins: [DesktopExtensions.Tile]?
+    var sidePins: SidePins?
     /// Toolbar Icons ▸, for the extensions that don't show their own.
     var extensionIcons: [String: ExtensionIconLook]?
     var library: LibraryState?
@@ -578,6 +583,8 @@ final class Shell {
     var wantsTexts = false
     var renaming: UUID?
     var makingSpace = false
+    /// The Create a Space page, while it is in the sidebar.
+    var creation: DesktopSpaceCreation?
     var hand = SidebarHand()
     var settingsPage: DesktopSettings.Page?
     var settingsQuery = ""
@@ -662,6 +669,9 @@ final class Shell {
     @ObservationIgnored var readsDownloads = false
     @ObservationIgnored var readsDownloadsAgain = false
     var downloadsMoment = DownloadsMoment()
+    /// The one on this window's Library button.
+    var downloadBin: DesktopDownloadBin?
+    @ObservationIgnored var downloadBinWait: Task<Void, Never>?
     var capture: DesktopCapture?
     var captureEditor: CaptureEditor?
     /// The capture's file in Library ▸ Media, once Save to Library has put it there.
@@ -889,16 +899,16 @@ final class Shell {
                           elsewhere: panes.filter { shared.holders[$0].map { $0 != window } ?? false && !isEasel($0) },
                           focusedSpace: store.focusedSpaceID, spaces: store.pagedSpaces(window: window).map { space in
             ShellState.SpaceRow(id: space.id, title: space.title, emoji: space.emoji, symbol: space.symbol, image: Self.picture(space.iconImage), tinted: space.tintsIconImage ? true : nil, profile: space.profileID, palette: DesktopPalette(theme: space.theme, pageColor: pageTint(of: space.id), systemDark: systemDark, forcedDark: forcedDark, incognito: incognito, translucent: store.settings.translucentSidebar),
-                                selectedTab: store.selectedTabID(in: space.id),
+                                selectedTab: space.id == creation?.origin ? nil : store.selectedTabID(in: space.id),
                                 favoritesList: space.favoritesContainerID, pinnedList: space.pinnedContainerID,
                                 todayList: space.todayContainerID,
                                 favorites: rows(space.favoritesContainerID), favoritesCard: favoritesCard(space), pinned: rows(space.pinnedContainerID),
                                 today: rows(space.todayContainerID), tidy: tidyState(of: space.id), liveFolders: liveFolderKinds(in: space.id), menu: menu(of: space), containers: containerMenu(of: space), headerHidden: store.hidesSpaceHeader(space.id) ? true : nil, folded: store.isPinnedCollapsed(space.id) && !store.children(of: space.pinnedContainerID).isEmpty ? true : nil, places: places(in: space))
         }, pluginIcons: pluginIcons, sidebar: sidebarVisible || library.page != nil, sidebarWidth: sidebarWidth, floating: floatingState, tracks: floating.tracks || floatBar != nil, floatBar: floatBar, hidesTitle: hidesTitle ? true : nil, sideButtons: buttonsInSidebar ? true : nil, ring: ringState, folderPreview: folderPreviewState, folderPreviews: store.settings.folderPreviews ? true : nil, sitePreview: sitePreviewState, meeting: meetingState, switcherRing: switcherRing, reveals: reveals,
            bar: barState, toast: elsewhere ? nil : toastText,
-           renaming: renaming.flatMap { store.item($0) == nil && store.space($0) == nil ? nil : $0 }, makingSpace: makingSpace, switcher: switcherState, settings: showsSheets ? settingsState : nil,
-           theme: themeEditor.map { DesktopThemeEditorLook($0.editor, systemDark: shownDark) }, forcedDark: forcedDark, permission: permissionState, downloads: downloadsState, siteControls: siteControlsState, developerExtensions: developerExtensionsState, notifyMe: notifyMeState, translate: translateState, watches: store.settings.notifyMe && !incognito ? true : nil, sharePanel: Self.sharing == "panel" ? true : nil,
-           panes: panesState, loosePins: loosePins, extensionIcons: extensionIcons, library: libraryState, peek: peekState, peeks: peeks.all.map { .init(id: $0.id, url: $0.url, profile: profileFolder(of: $0.source)) } + littleLeaving, importing: showsSheets ? importFlow?.state(systemDark: systemDark) : nil, dialog: elsewhere ? nil : asking.map { $0.dialog.look(held: $0.held) }, profiles: profileRows, profileDialog: elsewhere ? nil : profileDialogState, pops: pops, home: homeState, easels: easelStates, easelShrink: store.activeWindowID == window ? shared.easelShrink : nil, slide: slide, boost: boostState, boosted: isBoosted ? true : nil, page: pageExtras, back: goesBack(shownPage, nav), forward: nav.forward, loading: nav.loading,
+           renaming: renaming.flatMap { store.item($0) == nil && store.space($0) == nil ? nil : $0 }, makingSpace: makingSpace, newSpace: newSpaceState, switcher: switcherState, settings: showsSheets ? settingsState : nil,
+           theme: themeEditor.map { DesktopThemeEditorLook($0.editor, systemDark: shownDark) }, forcedDark: forcedDark, permission: permissionState, downloads: downloadsState, bin: downloadBinState, siteControls: siteControlsState, developerExtensions: developerExtensionsState, notifyMe: notifyMeState, translate: translateState, watches: store.settings.notifyMe && !incognito ? true : nil, sharePanel: Self.sharing == "panel" ? true : nil,
+           panes: panesState, loosePins: loosePins, sidePins: sidePins, extensionIcons: extensionIcons, library: libraryState, peek: peekState, peeks: peeks.all.map { .init(id: $0.id, url: $0.url, profile: profileFolder(of: $0.source)) } + littleLeaving, importing: showsSheets ? importFlow?.state(systemDark: systemDark) : nil, dialog: elsewhere ? nil : asking.map { $0.dialog.look(held: $0.held) }, profiles: profileRows, profileDialog: elsewhere ? nil : profileDialogState, pops: pops, home: homeState, easels: easelStates, easelShrink: store.activeWindowID == window ? shared.easelShrink : nil, slide: slide, boost: boostState, boosted: isBoosted ? true : nil, page: pageExtras, back: goesBack(shownPage, nav), forward: nav.forward, loading: nav.loading,
            hidesDock: store.hidesSpaceIcons(store.focusedSpaceID) ? true : nil, cards: store.settings.folderCards ? true : nil, splitMost: store.splitPaneLimit == SplitPaneLimit.arc ? nil : store.splitPaneLimit, splitFull: store.selectedTabID.map { store.paneTabIDs(for: $0).count >= store.splitPaneLimit } == true ? true : nil, moveTo: moveTargets,
            newTabBelow: store.settings.newTabButtonAtTop ? nil : true, newTabPaste: newTabPaste, look: appearance, favoritesPerRow: store.settings.favoritesPerRow > FavoritesLayout.arcPerRow ? store.settings.favoritesPerRow : nil,
             stretchesFavorites: store.settings.stretchLastFavoritesRow ? true : nil, swipeOff: store.settings.swipeBetweenSpaces ? nil : true, tabCards: store.settings.tabHoverCard ? true : nil, tipKeys: tipKeys, tip: tip, picks: picksState, extensionLook: DesktopExtensionLook(store.settings, offset: shared.extensionLook.offset ?? .init()), sidePanel: sidePanel, sidePanels: sidePanelPages, groups: groupsState, player: playerState, fullScreen: store.window(window).fullScreen ? true : nil, addressInBar: top.address ? nil : true, navigationInBar: top.navigation ? nil : true, refreshMenu: top.refreshMenu ? true : nil,
@@ -1030,10 +1040,12 @@ final class Shell {
         case .createSpace:
             guard let title = command.title, !title.isEmpty else { return false }
             makingSpace = false
+            endCreation()
             let made = store.createSpace(title: title, emoji: command.emoji ?? "")
             if !hand.forNewSpace.isEmpty { move(hand.forNewSpace, toSpace: made.id) }
             hand.forNewSpace = []
-        case .cancelSpace: (makingSpace, hand.forNewSpace) = (false, [])
+        case .cancelSpace: cancelSpaceCreation()
+        case .newSpace: return run(newSpace: command)
         case .picks: return run(picks: command)
         case .perform:
             guard let id = command.title, offers(id) else { return false }

@@ -112,6 +112,7 @@
   const picked = $derived.by((): { icon: IconOf; kind: "space" | "split" | "folder" | "tab"; group?: "logo" | "folder" | "picked"; replaces?: boolean } | undefined => {
     const space = picking && shell?.spaces.find((s) => s.id === picking!.id);
     if (space) return { icon: space, kind: "space" };
+    if (picking && picking.id === shell?.newSpace?.id) return { icon: shell.newSpace, kind: "space" };
     const all = (rows: Row[]): Row[] => rows.flatMap((r) => [r, ...all(r.children)]);
     const row = picking && shell && all(shell.spaces.flatMap((s) => [...s.favorites, ...s.pinned, ...s.today])).find((r) => r.id === picking!.id), split = row?.split;
     if (row?.look?.picks) return { icon: { emoji: "" }, kind: "tab", group: row.look.picks };
@@ -243,8 +244,8 @@
   }
   const pager = new Pager({
     spaces: () => shell?.spaces ?? [], focused: () => shell?.spaces.findIndex((s) => s.id === shell?.focusedSpace) ?? 0, width: () => width,
-    off: () => !shell || !!shell.swipeOff || !!shell.standalone || !!shell.little || busy || (!!shell.bar && !shell.home?.searching), offersNew: () => !shell?.incognito,
-    focus: (id) => send({ do: "focusSpace", id }), newSpace: () => send({ do: "perform", title: "newSpace" }),
+    off: () => !shell || !!shell.swipeOff || !!shell.standalone || !!shell.little || (busy && !shell.newSpace) || !!shell.newSpace?.making || (!!shell.bar && !shell.home?.searching), offersNew: () => !shell?.incognito,
+    focus: (id) => send({ do: "focusSpace", id }), newSpace: () => send({ do: "perform", title: "newSpace" }), creating: () => !!shell?.newSpace, cancel: () => send({ do: "cancelSpace" }),
     library: {
       reveal: () => reveal, toward: () => toward, open: () => !!shell?.library, allowed: () => beside, width: () => wide || wanted || 1, fromHidden: () => !!shell?.library?.fromHidden,
       drag(r) {
@@ -322,6 +323,7 @@
     else if (shell?.floating && !shell.sidebar && !state.library && moves()) going = goes;
     else if (going !== goes || state.library || !moves()) { out = false; going = undefined; }
     if (shell && !shell.sidebar !== !state.sidebar && !shell.floating && !state.floating && !shell.library && !state.library && !reveal && moves()) pass();
+    if (state.newSpace && !shell?.newSpace) pager.out = 0;
     shell = state;
     icons.turns = state.icons ?? {};
     extensionLooks.all = state.extensionIcons ?? {};
@@ -676,7 +678,7 @@
   </div></div>
 {:else if shell && space}
   <!-- What closes at the right closes its panels there too. -->
-  <div class={["window", { full, rightClose: shell.caption, right }]} style={[colours, variables(shell.look)].filter(Boolean).join("; ")} style:--captionWidths="{captionsWidth()}px" style:--pageTop="{pageTop}px" style:--hangTop="{Math.max(inset, buttonsEnd) + 12}px" style:--off="{off}px" style:--sideRight={right && (shell.sidebar || reveal) ? `${column - inset}px` : undefined} style:color-scheme="light dark" bind:this={frame} {@attach fingers} onpointerdown={finger} onpointermove={finger} onpointerup={finger} onpointercancel={finger} onwheel={wheel} onmousedown={side} onmouseup={side} role="presentation">
+  <div class={["window", { full, rightClose: shell.caption, right }]} style={[colours, variables(shell.look)].filter(Boolean).join("; ")} style:--topInk={space.palette.dark ? undefined : `rgb(0 0 0 / ${told.active ? 0.59 : 0.24})`} style:--topOff={space.palette.dark ? undefined : "rgb(0 0 0 / 0.24)"} style:--captionWidths="{captionsWidth()}px" style:--pageTop="{pageTop}px" style:--hangTop="{Math.max(inset, buttonsEnd) + 12}px" style:--off="{off}px" style:--sideRight={right && (shell.sidebar || reveal) ? `${column - inset}px` : undefined} style:color-scheme="light dark" bind:this={frame} {@attach fingers} onpointerdown={finger} onpointermove={finger} onpointerup={finger} onpointercancel={finger} onwheel={wheel} onmousedown={side} onmouseup={side} role="presentation">
     <div class="grounds" style:clip-path={peekCut}><div class="grounds" style:clip-path={holes}>
       {#key ground}<div class="ground" style:background={drawn!.css} style:opacity={passed && drawn!.clear ? 1 - part : undefined} in:fade={{ duration: groundMs() }} out:fade={drawn!.clear ? { duration: groundMs() } : { delay: groundMs(), duration: 0 }}>
         {#if space.palette.grain}<i style:background-image="url(./grain/{space.palette.grain.texture}.png)" style:opacity={space.palette.grain.opacity} style:mix-blend-mode={space.palette.grain.blend}></i>{/if}
@@ -688,18 +690,18 @@
     <div class={["side", { receding: reveal }]} style:width={reveal ? `${column}px` : undefined} style:--shrink={1 - 0.1 * Math.min(1, reveal)} style:--fade={swiped ? underAlpha(reveal) : Math.max(0, 1 - 2 * reveal)}
       style:--about={right ? `calc(100% - ${wide}px) 50%` : `${wide}px 50%`} inert={reveal > 0.5}>
     {#if shell.library ? tabbed : beside}
-      <Sidebar {shell} menuOpen={!!menu || !!making} making={!!making} create={(middle, top) => (making = { middle, top })} more={(middle, bottom) => (more = { middle, bottom })} moreOpen={!!more} glassy={overPage(space.palette, told)} appMenuHere={!corner} {told} {lowers} captions={sided && !reveal} {space} tab={addressed} {width} {pager} {send} still={reveal > 0} open={(items, x, y, up) => (menu = { items, x, y, up })}
+      <Sidebar {shell} menuOpen={!!menu || !!making} making={!!making} create={(middle, top) => (making = { middle, top })} more={(middle, bottom) => (more = { middle, bottom })} moreOpen={!!more} glassy={overPage(space.palette, told)} away={!told.active} appMenuHere={!corner} {told} {lowers} captions={sided && !reveal} {space} tab={addressed} {width} {pager} {send} still={reveal > 0} open={(items, x, y, up) => (menu = { items, x, y, up })} pick={pickIcon}
         settled={(docked) => { if (docked) { out = false; going = undefined; } moved++; }} gone={() => { if (!shell?.floating) { out = false; going = undefined; } }} />
     {/if}
     </div>
     {#if reveal && library}
-      <Library {library} {shell} dark={space.palette.dark} lines={space.palette.railLines} inside={space.palette.railInside} width={wide} x={(reveal - 1) * wide} {right} capped={capped || sided} {send} open={(items, x, y, up) => (menu = { items, x, y, up })} show={(path, from) => (media = { path, from })} />
+      <Library {library} {shell} dark={space.palette.dark} lines={space.palette.railLines} inside={space.palette.railInside} width={wide} x={(reveal - 1) * wide} {right} capped={capped || sided} landed={!swiped} {send} open={(items, x, y, up) => (menu = { items, x, y, up })} show={(path, from) => (media = { path, from })} />
       {#if !shell.caption}<div class="lights"><Lights {send} /></div>{:else if sided}<div class={["lights", { right }]}><WindowButtons dark={space.palette.dark} side={right ? "right" : "left"} {told} {send} /></div>{/if}
     {/if}
     {#if !full && !reveal}<LoadingBar since={shell.loadingSince} still={shell.loadingStill} tab={tab?.id} dark={space.palette.dark} left={shell.sidebar && !right ? column : inset} right={shell.sidebar && right ? column : inset} />{/if}
     {#if buttoned || sided}<div class="strip" data-drag style:height="{pageTop}px" style:left="{(shell.sidebar || reveal) && !right && !shell.importing?.onboarding ? column : 0}px" style:right="{lidded && !shell.importing?.onboarding ? column : 0}px"></div>{/if}
     {#snippet tops()}
-    {#if hiddenTops}<Navigation toggle keys={shell!.tipKeys} back={shell!.back} forward={shell!.forward} {send} />{/if}
+    {#if hiddenTops}<Navigation toggle keys={shell!.tipKeys} back={shell!.back} forward={shell!.forward} loading={shell!.loading} {send} />{/if}
     {#if loose.length}<div class="loose" data-control style:right={lidded ? `${column + 6}px` : buttoned ? "calc(6px + var(--captionWidths))" : "6px"}>
       {#each loose as pin, i (pin.id)}<button data-bar-sites={i === loose.length - 1 || undefined} aria-label={pin.name} title={pin.name} onclick={(e) => pressPin(e.currentTarget, { do: "extensionAct", url: pin.id, title: "run" }, send)}>
         {#if pin.icon}<ExtensionIcon id={pin.id} icon={pin.icon} />{:else}<span>{pin.name.slice(0, 1)}</span>{/if}</button>{/each}
@@ -708,7 +710,7 @@
     {#if !titleHides}{@render tops()}
     {:else if shell.floatBar?.title && page}
       <div class="titleBar" style:left="{titleFrom}px"><Hang bar={shell.floatBar} height={32} over={page} landed={() => moved++} {cover} {send}>
-        <div class="titled" data-drag><div class="ground" style:left="{-titleFrom}px" style:background={space.palette.ground}></div>
+        <div class="titled" data-drag><div class="ground" style:left="{-titleFrom}px" style:background={groundOf(space.palette, { ...told, behind: undefined }).css}></div>
           {@render tops()}<WindowButtons dark={space.palette.dark} {told} {send} /></div>
       </Hang></div>
     {/if}
@@ -744,7 +746,7 @@
     <Agents agents={shell.agents} headers={shell.headers} {spot} {whole} {round} {cover} {send} />
     {@render captures()}
     {#if shell.bar && !shell.home?.searching}<CommandBar bar={shell.bar} dark={shell.incognito} {send} />{/if}
-    {#if shell.makingSpace}<NewSpace {send} />{/if}
+    {#if shell.makingSpace && !shell.newSpace}<NewSpace {send} />{/if}
     {#if shell.settings}<Settings settings={shell.settings} spaces={shell.spaces} {send} />{/if}
     {#if shell.importing}<Import state={shell.importing} {send} />{/if}
     {#if shell.theme}<ThemeEditor blurs={!!told.blurs} above={shell.caption ? buttonsEnd + 6 : 0} theme={shell.theme} palette={space.palette} left={cardEdge ?? (right ? around - (beside ? column + off : 0) - 382 : beside ? column + off : 0)} {click} {send} />{/if}
@@ -805,7 +807,7 @@
   .loose button { display: grid; place-items: center; width: 32px; height: 26px; border-radius: 7px; color: var(--secondary); transition: background 0.15s; }
   .loose button:hover { background: var(--hover); }
   .loose button > :global(:not(span)) { margin: -1px 0; }
-  main { position: relative; flex: 1; min-width: 0; margin: var(--pageTop) var(--contentInset) var(--contentInset) 0; border-radius: var(--contentCornerRadius); box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); }
+  main { position: relative; flex: 1; min-width: 0; margin: var(--pageTop) var(--contentInset) var(--contentInset) 0; border-radius: var(--contentCornerRadius); box-shadow: 0 0.8px 7.2px rgb(0 0 0 / 0.26); }
   main.alone { margin-left: var(--contentInset); }
   .right main { order: 1; margin-inline: var(--contentInset) 0; }
   .right > :global(.panel) { margin-right: 0; }

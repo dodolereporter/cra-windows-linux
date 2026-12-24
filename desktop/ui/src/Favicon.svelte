@@ -39,6 +39,8 @@
 
 <style>
   img, span, svg, i { width: var(--iconSide, 16px); height: var(--iconSide, 16px); flex: none; }
+  /* [SidebarFavicon] */
+  img { border-radius: 22%; }
   b { flex: none; color: var(--mark, currentColor); }
   /* SidebarRowLook: a black glyph in a dark space and a white one in a light space take the row's ink. */
   .inked, .dark { filter: var(--darkGlyph, none); }

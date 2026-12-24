@@ -1612,6 +1612,16 @@
 "Space Name…" = "Nom de l’espace…";
 "Create Space" = "Créer l’espace";
 
+/* NewSpacePage.svelte */
+"Space name..." = "Nom de l’espace…";
+"Choose Icon" = "Choisir une icône";
+"Profile" = "Profil";
+"Choose a Theme" = "Choisir un thème";
+"About Profiles" = "À propos des profils";
+"About the search engine" = "À propos du moteur de recherche";
+"Profiles make your Spaces truly separate with their own logins, cookies and site data. Spaces with the same Profile share them." = "Les profils séparent vraiment vos espaces : chacun a ses connexions, ses cookies et ses données de site. Les espaces d’un même profil les partagent.";
+"Searches from the command bar in this space go here. Default follows Settings." = "Les recherches de la barre de commande vont ici dans cet espace. « Par défaut » suit les Réglages.";
+
 /* PageOver.svelte */
 "Find in page" = "Rechercher dans la page";
 

@@ -472,7 +472,7 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
         case "barReturn": if (state.bar) pick(state.bar.selected); break;
         case "barPick": pick(command.n); break;
         case "barEscape": case "barClose": delete state.bar; break;
-        case "downloadsOpen": state.downloads = command.on ? { progress: 0.2, rows: files() } : { progress: 0.2 }; break;
+        case "downloadsOpen": state.downloads = command.on ? { progress: 0.2, rows: files() } : { progress: 0.2 }; state.bin = { n: 1, name: "Film.mp4", running: true, row: command.on ? "live-1" : undefined }; break;
         case "siteControls": if (command.on) state.siteControls = controls(); else delete state.siteControls; break;
         case "extensionAct": { const t = state.siteControls?.tiles.find((x) => x.id === command.url); if (command.title === "pin" && t) t.pinned = !t.pinned; else delete state.siteControls; break; }
         case "library": {

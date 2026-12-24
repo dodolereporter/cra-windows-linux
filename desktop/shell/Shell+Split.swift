@@ -128,6 +128,13 @@ extension Shell {
         return pins.isEmpty ? nil : pins
     }
 
+    /// With the address in the sidebar: in its field while they leave the address its room, or in a grid over the favorites.
+    var sidePins: SidePins? {
+        guard !store.settings.showToolbar, sidebarVisible || floating.out, !store.isIncognito(space: store.focusedSpaceID) else { return nil }
+        let pins = extensions.tiles.filter(\.pinned)
+        return pins.isEmpty ? nil : SidePins(tiles: pins, grid: DesktopPinGrid(count: pins.count, sidebarWidth: sidebarWidth, narrow: appearance?.narrow == true))
+    }
+
     var panesState: PanesState? {
         guard let split, let selected = store.selectedTabID, !homeShown || split.drop != nil || makesRoom else { return nil }
         let several = split.ids.count > 1
@@ -491,4 +498,11 @@ extension Shell {
         if store.openLinkInSplit(url, from: id) == nil { toast(L10n.tr("Cannot Add New Pane")) }
         return true
     }
+}
+
+/// The pinned extensions in the sidebar.
+struct SidePins: Encodable {
+    var tiles: [DesktopExtensions.Tile]
+    /// None in the address's own field.
+    var grid: DesktopPinGrid?
 }

@@ -24,6 +24,22 @@ export const rowMotion = {
   close: { ms: 250, ease: bezier(0.25, 0.1, 0.25, 1) },
 };
 
+/** [SidebarReveal.origin] The list goes as little as it takes to show the whole row, on the rows' own curve. Returns what stops it. */
+export function comes(row: HTMLElement): (() => void) | undefined {
+  const list = row.closest("nav");
+  if (!list || !moves()) { row.scrollIntoView?.({ block: "nearest" }); return; }
+  const at = row.getBoundingClientRect(), shown = list.getBoundingClientRect(), from = list.scrollTop;
+  const by = at.top < shown.top ? at.top - shown.top : Math.max(0, at.bottom - shown.bottom), to = Math.min(Math.max(0, from + by), Math.max(0, list.scrollHeight - list.clientHeight));
+  if (Math.abs(to - from) <= 0.5) return;
+  const start = performance.now(), { ms, ease } = rowMotion.row;
+  let frame = requestAnimationFrame(function step(now) {
+    const t = Math.min(1, Math.max(0, now - start) / ms);
+    list.scrollTop = from + (to - from) * ease(t);
+    if (t < 1) frame = requestAnimationFrame(step);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
 /** Nothing moves when the system asks for less motion. */
 export const moves = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 

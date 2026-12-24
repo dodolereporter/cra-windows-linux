@@ -113,7 +113,7 @@
   .sliding > * { transition: left 0.2s var(--slide), top 0.2s var(--slide), width 0.2s var(--slide), height 0.2s var(--slide), opacity 0.12s; }
   /* 26 % black, a Gaussian of sigma 3.6, 0.8 low. */
   .pane { border-radius: var(--contentCornerRadius); box-shadow: 0 0.8px 7.2px rgb(0 0 0 / 0.26); }
-  .pane.empty { background: var(--emptyCard); box-shadow: none; }
+  .pane.empty { background: var(--emptyCard); }
   /* Its place is the room; it is back 0.12 s after it is let go. */
   .pane { transition: opacity 0.12s; }
   .pane.lifted { opacity: 0; transition: none; }

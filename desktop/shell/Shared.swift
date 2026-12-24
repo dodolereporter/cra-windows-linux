@@ -432,6 +432,7 @@ final class Shared {
                         shell.settlePeeks()
                         shell.trimSidePanels()
                         shell.settlePicks()
+                        shell.settleNewSpace()
                         shell.settleHome(active: id == active)
                         shell.settleBar()
                         shell.settleSiteControls()

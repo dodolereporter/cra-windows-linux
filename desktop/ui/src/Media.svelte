@@ -1,5 +1,6 @@
 <!-- Library ▸ Media: the grid, and the card until Show Media is pressed (LibraryMedia.swift; its measures). -->
 <script lang="ts">
+  import ScrollEdge from "./ScrollEdge.svelte";
   import { t } from "./l10n";
   import type { Command, LibraryState, MediaFile, MediaState } from "./host";
   import { fileMenu, icon, inTile, look, overhang, tileSide, type Size } from "./media";
@@ -19,6 +20,7 @@
   const key = (file: MediaFile) => `${file.stamp} ${file.path}`;
   function menu(event: MouseEvent, file: MediaFile) { event.preventDefault(); open(fileMenu(file, media), event.clientX, event.clientY); }
   const picked = (event: MouseEvent, file: MediaFile) => show(file.path, (event.currentTarget as HTMLElement).querySelector("[data-media]")!.getBoundingClientRect());
+  let list = $state<HTMLElement>();
 </script>
 
 {#if !media.enabled && !media.closed}
@@ -42,7 +44,7 @@
     </div>
   </div>
 {:else}
-  <div class="scroll" bind:clientWidth={width} onscroll={scrolled} style:margin-top="{14 - room}px" style:margin-left="-{G.viewportOffset}px">
+  <div class="scroll" bind:this={list} bind:clientWidth={width} onscroll={scrolled} style:margin-top="{14 - room}px" style:margin-left="-{G.viewportOffset}px">
     <div class="grid" style:padding="{room}px {G.inset}px {G.bottomPadding}px" style:grid-template-columns="{side}px {side}px" style:column-gap="{G.gap}px" style:row-gap="{G.rowGap}px"
       style:--grow={G.hoverScale} style:--time="{G.hoverDuration}s">
       {#each media.files as file (file.path)}
@@ -61,6 +63,7 @@
       {/each}
     </div>
   </div>
+  <ScrollEdge {list} {dark} told={media} />
   {#if library.empty}
     <div class="none"><svg width="56" height="46" viewBox="0 0 56 46" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 35.500H5A3.5 3.5 0 0 1 1.5 32V5A3.5 3.5 0 0 1 5 1.500h37A3.5 3.5 0 0 1 45.5 5v3" /><rect x="10" y="10" width="44.5" height="34" rx="4" /><circle cx="20.5" cy="20" r="3.4" /><path d="m11 40 11-10 6.5 5.500L39 25l15 13.5" /></svg>
       <strong>{library.empty.title}</strong>{#if library.empty.detail}<p>{library.empty.detail}</p>{/if}</div>

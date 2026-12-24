@@ -14,9 +14,9 @@ describe("the sidebar's motion", () => {
   });
   it("lights a row at once, and its buttons in a tenth of a second", () => {
     expect(css("TabRow.svelte", ".row")).not.toContain("background 0");
-    expect(css("Sidebar.svelte", ".new")).not.toContain("transition");
+    expect(css("Sidebar.svelte", ".new")).not.toMatch(/transition:[^;]*background/);
     expect(css("Sidebar.svelte", "h1")).not.toContain("transition");
-    expect(css("TabRow.svelte", ".sound, .close")).toContain(`transition: background ${number(core("SidebarHoverTiming"), "tabRowButton")}s`);
+    expect(css("TabRow.svelte", ".sound, .close")).toContain(`--hoverFade: ${number(core("SidebarHoverTiming"), "tabRowButton")}s`);
   });
 });
 

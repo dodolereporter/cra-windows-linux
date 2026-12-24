@@ -37,7 +37,7 @@ export interface Row {
 /** A row of a live folder's menu, or of a space's Live Folders (CraCore's DesktopLiveFolder.Item). `note`: text alone. */
 export interface LiveMenuRow { title: string; action?: string; name?: string; value?: string; id?: string; on?: boolean; off?: boolean; note?: boolean; under?: LiveMenuRow[][] }
 export interface Palette {
-  dark: boolean; ground: string; grain?: { texture: string; opacity: number; blend: "multiply" | "screen" | "hard-light" }; /** Where the desktop shows through [DesktopGlass]. */ glass?: { blurred: string; sharp?: string; resting: string }; ink: string; secondaryInk: string; hover: string; selected: string; separator: string; pill: string;
+  dark: boolean; ground: string; /** In a window that isn't in front, for a theme with no `glass`. */ resting?: string; grain?: { texture: string; opacity: number; blend: "multiply" | "screen" | "hard-light" }; /** Where the desktop shows through [DesktopGlass]. */ glass?: { blurred: string; sharp?: string; resting: string }; ink: string; secondaryInk: string; hover: string; selected: string; separator: string; pill: string;
   pillHover: string; address: string; placeholder: string; sectionTitle: string; /** [ArcMenuTones] the + menu's, light or dark as the window. */ menu?: { fill: string; hover: string; separator: string; shortcut: string; disabled: string; ink: string }; /** [ToastTones] */ toast?: { fill: string; top: string; bottom: string; ink: string }; clear: string; rowGlyph: string; rowClose: string; badge: string; emptyCard: string; cardInk: string; cardStar: string; cardEdge: string; tipFill: string; tipEdge: string; tipTitle: string; tipCap: string; tipGlyph: string; tipCapEdge: string; addFill: string; addInk: string; railLines: string; railInside: string; folderTint: string; folderFill: string; folderBack: string; floatingDark: boolean;
 }
 /** SpaceIcon: `symbol` is an SF Symbol's name, `image` a PNG in base64, `tinted` in the theme's ink. */
@@ -54,6 +54,8 @@ export interface Space extends IconOf {
   /** Where Move to Folder ▸ goes. */
   places?: { id: string; title: string; depth: number }[];
 }
+/** The Create a Space page's draft (Shell+NewSpace.swift): `chosen` once a theme was picked, `making` once Create Space was pressed. */
+export interface NewSpace extends IconOf { id: string; name: string; chosen?: boolean; ready: boolean; button: string; profile?: string; profileName: string; usual: string; engine?: string; engines: { keyword: string; name: string }[]; making?: boolean }
 /** Settings ▸ Design where it isn't Arc's (CraCore's DesktopAppearance): `css` goes over look.css, in points. */
 export interface Look {
   css?: Record<string, number>; margin: number; corner: number; /** The page fills the window. */ fills?: boolean; narrow?: boolean;
@@ -304,11 +306,14 @@ export interface ShellState {
   reveals: number;
   /** With no tab, the pinned extensions: for the window's top, no page's bar being there. */
   loosePins?: Tile[];
+  bin?: DownloadStanding;
+  /** With the address in the sidebar: in its field, or in a `grid` over the favorites [PinnedExtensionGrid]. */
+  sidePins?: { tiles: Tile[]; grid?: { columns: number; gap: number; icon: number } };
   /** The extension's side panel on screen (Shell+SidePanel.swift); and how the engine draws what is an extension's. */
   sidePanel?: SidePanelState;
   extensionLook?: { popover?: boolean; headerAbove?: boolean; x?: number; y?: number };
   home?: HomeState;
-  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean; /** A button shares the address: with our menu, or Windows' panel. */ share?: "menu" | "panel" }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
+  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean; /** A button shares the address: with our menu, or Windows' panel. */ share?: "menu" | "panel" }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; newSpace?: NewSpace; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
   /** SVG, by live folder plugin. */
   pluginIcons?: Record<string, string>;
   profiles?: Profile[]; profileDialog?: ProfileDialogState;
@@ -485,6 +490,8 @@ export interface CaptureState { page: string; n: number; shot: number; size: [nu
 export interface PortraitState { page: string; n: number; shot: number; size: [number, number]; look: { website: boolean; position: number; mark: boolean; leading: string; trailing: string; site: string; light: boolean } }
 /** Thrown from (`x`, `y`) at the Library button. */
 export interface DownloadFlight { n: number; x: number; y: number }
+/** On the Library button: the file, or the badge in its place while it runs; `row`: its own in the open list. */
+export interface DownloadStanding { n: number; name: string; running: boolean; row?: string }
 export interface DownloadRenamed { n: number; old: string; new: string }
 /** `stamp`: its picture is its file's. */
 export interface Download { id: string; name: string; line: string; picture: "file" | "badge" | "none"; progress?: number; path?: string; cloud?: boolean; stamp?: number; menu: { action: string; title: string }[][] }
@@ -604,6 +611,7 @@ export type Command =
   | { do: "barHover"; n: number; x: number; y: number }
   | { do: "barReturn"; on: boolean; title?: "split" }
   | { do: "newTabPaste"; on?: boolean }
+  | { do: "newSpace"; title: "name" | "profile" | "engine" | "theme" | "create" | "made"; text?: string; id?: string; keyword?: string }
   | { do: "barNotice"; title: "show" | "dismiss" | "settings" | "learnMore" }
   | { do: "barTab" | "barLeaveScope" | "barEscape" | "barClose" | "barScrolled" }
   | { do: "systemDark"; on: boolean }
