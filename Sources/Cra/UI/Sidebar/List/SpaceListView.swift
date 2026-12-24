@@ -103,6 +103,8 @@ final class SpaceListView: NSView, NSDraggingSource {
     private(set) var palette: SpacePalette
     private let scrollView = SidebarListScrollView()
     private let document = SpaceListDocument()
+    /// Selected tab glow above the list, behind the space's name (#2102), made when a tab first glows there.
+    private var glowSpill: GlowSpillView?
     private(set) var rows: [Row] = []
     /// Rows before the divider (pinned and its placeholder).
     private var pinnedCount = 0
@@ -395,6 +397,46 @@ final class SpaceListView: NSView, NSDraggingSource {
         relayoutIfResized()
         updateHairlines(animated: false)
         updateJumpPill(animated: false)
+        // The room over the list follows the name's: it may have come or gone.
+        for v in views.values { v.listScrolled() }
+    }
+
+    // MARK: Selected tab glow above the list (#2102)
+
+    /// The points over the list that hold only the space's name, for the glow to go on into: none with the name hidden,
+    /// or in a list that isn't the sidebar's column.
+    var glowRoom: Double {
+        guard let header, !header.isHidden, header.superview === superview else { return 0 }
+        return Double(frame.minY)
+    }
+
+    /// `fill` is the open row's, in the row's coordinates.
+    func placeGlowSpill(for row: SidebarRowView, fill: CGRect, corner: CGFloat, look: SelectedTabLook, strength: Double) {
+        guard strength > 0, !row.isLeaving else {
+            glowSpill?.hide(for: row)
+            return
+        }
+        let spill = glowSpill ?? GlowSpillView()
+        if glowSpill == nil {
+            glowSpill = spill
+            addSubview(spill, positioned: .below, relativeTo: scrollView)
+        }
+        spill.show(row, fill: convert(fill, from: row), corner: corner, look: look, strength: strength, width: bounds.width)
+    }
+
+    func hideGlowSpill(for row: SidebarRowView) { glowSpill?.hide(for: row) }
+
+    func debugGlowSpill(for row: SidebarRowView) -> Double? { glowSpill?.debugStrength(for: row) }
+
+    /// The rows are in their new places: the glow above the list goes to the open row's, with the row when it slides
+    /// there, and goes out with a row that left.
+    private func settleGlowSpill(motion: SidebarRowMotion?) {
+        if let row = glowSpill?.row as? SidebarRowView, row.isLeaving || row.superview == nil { hideGlowSpill(for: row) }
+        let owner = glowSpill?.row, from = glowSpill?.shownPosition
+        for v in views.values { v.listScrolled() }
+        if let motion, let from, let owner, glowSpill?.row === owner {
+            glowSpill?.slide(from: from, duration: motion.duration, timing: motion.timing)
+        }
     }
 
     /// A legacy scroller ("Show scroll bars: Always") takes its width from the clip view; the clip
@@ -658,7 +700,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         // Settings ▸ Max ▸ Responsive tab titles, while Apple Intelligence can run: read here, so turning either off
         // rebuilds the rows on their page titles.
         let responsiveSwitch = store.settings.responsiveTabTitles
-        let responsiveModel = TidyTabsService.shared.modelAvailable
+        let responsiveModel = responsiveSwitch && TidyTabsService.shared.modelAvailable
         let refreshing = LiveFolderManager.shared.refreshing
         let tidyEffects = TidyTitlesService.shared.effects
         let incognito = store.isIncognito(space: spaceID)
@@ -860,10 +902,12 @@ final class SpaceListView: NSView, NSDraggingSource {
                     page: tab.url, opensInToday: store.pinnedTodayURL(item.id) != nil))
             case .split:
                 let children = store.children(of: item.id).filter(\.isTab)
-                let cells = children.map { c -> SplitRowModel.Cell in
+                let fade = UnloadedTabFade.splitOpacity(fadePinned: fadeUnloaded, fadeToday: fadeUnloadedToday, pinned: row.pinned,
+                                                        selected: row.selected, awake: children.map { awake.contains($0.id) })
+                let cells = zip(children, fade.panes).map { c, fade -> SplitRowModel.Cell in
                     let (img, flip) = icon(c.tab?.iconKey)
                     let title = c.title == nil ? c.tab.map { TidyTitleRules.arc.tidy(c.displayTitle, url: $0.url) } ?? c.displayTitle : c.displayTitle
-                    return .init(id: c.id, title: title, icon: img, flipIcon: flip)
+                    return .init(id: c.id, title: title, icon: img, flipIcon: flip, fade: fade)
                 }
                 let selected = row.selected
                 return .split(SplitRowModel(
@@ -873,7 +917,8 @@ final class SpaceListView: NSView, NSDraggingSource {
                     selected: selected, highlighted: selected && !placeholder, glassOpacity: selected ? glassOpacity : nil,
                     focusRing: focusID.map { f in children.contains { $0.id == f } } ?? false,
                     cells: cells,
-                    icon: item.split.flatMap { SpaceMenuIcon.image(emoji: $0.emoji ?? "", symbol: $0.symbol) }))
+                    icon: item.split.flatMap { SpaceMenuIcon.image(emoji: $0.emoji ?? "", symbol: $0.symbol) },
+                    fade: fade.name))
             default:
                 return nil
             }
@@ -974,7 +1019,7 @@ final class SpaceListView: NSView, NSDraggingSource {
     /// can't be read (Arc: "Sign back in to GitHub.", "Login with SSO to unlock this folder").
     private static func liveStatus(_ item: SidebarItem, hasTabs: Bool) -> (text: String, url: String?)? {
         guard let live = item.liveFolder, !hasTabs else { return nil }
-        guard let plugin = live.plugin else { return nil }
+        guard let plugin = live.plugin?.localized else { return nil }
         if live.lastError == .notSignedIn, let text = plugin.signInWarning { return (text, plugin.signIn?.url) }
         if live.lastError != nil, let text = plugin.failureText { return (text, plugin.failureURL) }
         if let text = plugin.heldBackWarning { return (text, plugin.heldBackActions.first?.url) }
@@ -1099,6 +1144,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         let layoutMotion = !fresh.isEmpty || !gone.isEmpty || moved ? motion : nil
         for row in rows[near] { views[row.key]?.applyDecor(row.decor, animated: synced) }
         placeViews(motion: layoutMotion, fresh: fresh, gone: gone, landed: landed)
+        settleGlowSpill(motion: layoutMotion)
         updateFolderCards(motion: layoutMotion, recolor: recolor, landed: landed)
         materializedAt = scrollView.contentView.bounds.minY
         updateDropChrome()
@@ -1231,7 +1277,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         TabHoverCardController.shared.cancel(v)
         // Its responsive title goes with it: the key there is the view's address, so a row made where this one stood
         // would take over its short title (ResponsiveTitles).
-        ResponsiveTitles.shared.forget(v)
+        (v as? TabRowView)?.forgetResponsiveTitleIfUsed()
         v.removeFromSuperview()
     }
 
@@ -2502,6 +2548,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         let old = lastActive.flatMap { views[$0] }
         let oldShown = old.map { $0.convert($0.shownFillRect, to: document) }
         old?.stopGlide()
+        glowSpill?.stopGlide()
         guard let active, let new = views[active] as? TabRowView else { return }
         new.stopGlide()
         let moment = SelectionGlide.Moment(
@@ -2513,7 +2560,8 @@ final class SpaceListView: NSView, NSDraggingSource {
             debugLastGlide = "jump"
             return
         }
-        new.glide(from: new.convert(from, from: document))
+        let slide = new.glide(from: new.convert(from, from: document))
+        if glowSpill?.row === new { glowSpill?.glide(slide) }
         let c = SelectionGlide.controlPoints
         debugLastGlide = String(format: "glide %.0f/%.2f,%.2f,%.2f,%.2f dy=%.0f", SelectionGlide.duration * 1000,
                                 c.x1, c.y1, c.x2, c.y2, from.midY - moment.to.midY)

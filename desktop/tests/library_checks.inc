@@ -155,7 +155,7 @@ void PinnedInToday() {
   Expect(Send("{\"do\":\"focusSpace\"" + Of(home) + "}"), "home again");
 }
 
-// Past searches of a site under the one typed (#2478).
+// The searches made on a site before: those that begin with what is typed are above it, the first completing it (#2478).
 void PastSearches() {
   const auto search = [](const std::string& words) {
     orders.clear();
@@ -168,16 +168,17 @@ void PastSearches() {
     const size_t at = orders.rfind("\"do\":\"searchHistory\",\"id\":\"");
     return at == std::string::npos ? std::string() : orders.substr(at + 27, 36);
   };
-  Expect(search("cat").empty(), "off, the engine isn't asked");
-  Send(R"({"do":"barClose"})");
-  Expect(Send(Setting("siteSearchHistory", "on")), "on");
   const std::string asked = search("cat");
-  Expect(!asked.empty(), "it is");
+  Expect(!asked.empty(), "the engine is asked, without a setting to find");
   Expect(Send("{\"do\":\"historyFound\"" + Of(asked) + R"(,"rows":[{"url":"https://www.youtube.com/results?search_query=cats+playing","title":"cats playing - YouTube","visitCount":1,"typedCount":0,"lastVisit":1790000000.5}]})"), "and answers");
   Settle();
-  Expect(Has("\"title\":\"cats playing\"") && Has("\"id\":\"past:cats playing\"") && Has("\"symbol\":\"clock\""), "the search made before is a row, with a clock");
+  const size_t past = state.find("\"id\":\"past:cats playing\""), typed = state.find("\"id\":\"typed\"");
+  Expect(past != std::string::npos && past < typed, "the search made before is above what is typed");
+  Expect(Has("\"completion\":\"cats playing\"") && Has("\"selected\":0"), "and completes it");
   Send(R"({"do":"barClose"})");
-  Send(Setting("siteSearchHistory", "off"));
+  Expect(Send(Setting("siteSearchHistory", "off")) && search("cat").empty(), "off, the engine isn't asked");
+  Send(R"({"do":"barClose"})");
+  Send(Setting("siteSearchHistory", "on"));
 }
 
 // Settings ▸ Profiles says which of its spaces search with another engine (#2481).

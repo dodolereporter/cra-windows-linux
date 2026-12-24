@@ -1016,7 +1016,9 @@ final class Shell {
         case .easelLive: return shared.easelLive(command, from: self)
         case .filePicked: return command.path.flatMap(pickedForEasel) ?? picked(file: command.path)
         case .pictureFound, .pictureInPicture: return shared.picture(command)
-        case .windowCovered: covered = command.on == true
+        case .windowCovered:
+            covered = command.on == true
+            NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: nil)
         case .pageSharing, .shareInstead: return run(sharing: command)
         case .evaluated: return shared.answered(command)
         case .liveFolder: return run(liveFolder: command)

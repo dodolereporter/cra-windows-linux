@@ -61,8 +61,8 @@ def secrets(user_data, browser):
         edit(f"{user_data}/Local State", lambda state: state.update(os_crypt={"encrypted_key": key}))
     database(f"{user_data}/Default/Login Data",
              ("CREATE TABLE logins (origin_url TEXT, action_url TEXT, username_element TEXT, username_value TEXT, password_element TEXT, password_value BLOB, "
-              "signon_realm TEXT, date_created INTEGER, blacklisted_by_user INTEGER)",),
-             ("INSERT INTO logins VALUES (?,'','','ada','',?,?,?,0)", (f"https://{browser}.example/", SEALED, f"https://{browser}.example/", NOW)))
+              "signon_realm TEXT, date_created INTEGER, blacklisted_by_user INTEGER, scheme INTEGER)",),
+             ("INSERT INTO logins VALUES (?,'','','ada','',?,?,?,0,0)", (f"https://{browser}.example/", SEALED, f"https://{browser}.example/", NOW)))
 
 
 def chromium(user_data, browser):

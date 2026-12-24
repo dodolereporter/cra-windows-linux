@@ -250,8 +250,9 @@ extension Shell {
         }
         guard let n = command.n, split.dividers.indices.contains(n) else { return false }
         if command.title == "even" {
+            guard let evened = split.dragging(n, by: nil) else { return false }
             slides(PaneSlide.even)
-            write(split.evened, to: id)
+            write(evened.data, to: id)
             return true
         }
         // From where the drag began, so the snap doesn't hold the divider.

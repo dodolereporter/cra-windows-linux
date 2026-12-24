@@ -48,7 +48,7 @@ struct DesktopReaderTests {
         let sheet = DesktopReader.sheet()
         #expect(sheet.contains(".page { margin: 0; padding: 56px 22px 120px; font-size: var(--size); line-height: 1.62;"))
         #expect(!sheet.contains(":root") && !sheet.contains("body {"))
-        #expect(sheet.contains("main { max-width: var(--width); margin: 0 auto; }"))
+        #expect(sheet.contains("main { max-width: var(--width); margin: 0 auto; overflow-wrap: break-word; }"))
         #expect(ReaderArticle(title: "", html: "", text: "").page(top: 56).contains("body { margin: 0; padding: 56px 22px 120px;"))
         let script = DesktopReader.openScript(ReaderSettings(font: .sans, size: 23, width: .wide, theme: .sepia))
         #expect(script.contains("--size: 23px; --width: 840px; --ground: #f5ecd9") && script.contains(ReaderArticle.script))

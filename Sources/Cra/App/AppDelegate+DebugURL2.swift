@@ -504,6 +504,7 @@ extension AppDelegate {
         if let watched = dict["mcpWatched"] {
             MainWindowController.agentTabsWatchedUnseen = watched == "on"
             MainWindowController.agentTabsNeverWatched = watched == "never"
+            for window in mainWindows { window.agentGlow?.look() }
             CraLog.note("mcp watched: \(watched)")
             return true
         }
@@ -534,12 +535,15 @@ extension AppDelegate {
             return true
         }
         // settingsHeight=<pt>: the Settings window that tall, its top where it was, so a capture holds a whole page
-        // (it can't be resized by hand); "settings height <pt>" in cra.log.
+        // or a scenario has it as a drag of its bottom edge leaves it; settingsWidth=<pt> with it asks for a width too,
+        // which the window refuses (Discussion #2138). "settings height <pt>", what it got, in cra.log.
         if let h = dict["settingsHeight"].flatMap(Double.init), let w = settingsWindow {
             var frame = w.frame
             frame.origin.y += frame.height - h
             frame.size.height = h
+            if let width = dict["settingsWidth"].flatMap(Double.init) { frame.size.width = width }
             w.setFrame(frame, display: true)
+            w.layoutIfNeeded()   // the window's limits are its content's constraints
             CraLog.note("settings height \(Int(w.frame.height))")
             return true
         }
@@ -610,6 +614,12 @@ extension AppDelegate {
         // readerEval=<label>&js=<expression>: the expression's value in the selected tab's Reader page.
         if let label = dict["readerEval"], let js = dict["js"] {
             main.readerEvaluate(js) { CraLog.note("reader eval \(label): \($0)") }
+            return true
+        }
+        // readerMenu=<label>: the Aa menu's themes with the settings in use, "reader menu <label>: … cut=…".
+        if let label = dict["readerMenu"] {
+            let menu = ReaderSettingsController(settings: store.settings.reader) { _ in }
+            CraLog.note("reader menu \(label): \(menu.readout)")
             return true
         }
         // readerSettings=font:sans,size:23,width:wide,theme:sepia: what the Aa menu does with those picks.
@@ -948,6 +958,8 @@ extension AppDelegate {
         // failFullScreenEntry=<n> (#1289): AppKit fails the next n of Cra's own full-screen entries, as macOS 27 failed
         // ⌘N's window from a window in full screen ("full screen: failed to enter, trying once more").
         if let v = dict["failFullScreenEntry"], let n = Int(v) { MainWindowController.failFullScreenEntryForTests = max(0, n); return true }
+        // screenLocked=<0|1> (#2587): Cra hears that the screen was locked or unlocked.
+        if let v = dict["screenLocked"] { MainWindowController.setScreenLockedForTests(v == "1"); return true }
         if let spec = dict["snapshot"], let out = dict["out"] { ViewSnapshot.write(spec, in: main.window, to: out); return true }
         // The visible Library empty message's presentation animation for the scenario.
         if let label = dict["libraryEmptyAppearance"] {

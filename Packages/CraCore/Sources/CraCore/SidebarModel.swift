@@ -540,6 +540,9 @@ public struct ArchivedItem: Codable, Identifiable, Equatable {
     public var sourceSpaceID: UUID?
     public var wasPinned: Bool
     public var item: SidebarItem
+    /// Whether ⇧⌘T and ⌘Z bring it back: a tab, not a Little Window's page, which stays in Library ▸ Archived Tabs as in
+    /// Arc (#2320). It was never a tab, and closing one after a tab hid that tab from ⇧⌘T.
+    public var reopensAsLastClosed: Bool { fromLittleWindow != true }
     /// Closed from a Little Window (Arc: archive source `littleArc`); never
     /// had a place in the sidebar, so restoring puts it in the focused space.
     public var fromLittleWindow: Bool? = nil
@@ -629,6 +632,9 @@ public struct AppSettings: Codable, Equatable {
     /// Settings ▸ Profiles' search engines, added with their address (CustomSearchEngine). For every profile: Cra's
     /// settings are one file.
     public var customSearchEngines: [CustomSearchEngine] = []
+    /// Settings ▸ Profiles ▸ Site shortcuts (Discussion #2190): the built-in sites whose address was changed, by the
+    /// site's host in `SiteSearch.all`, each with `%s` where the words go.
+    public var siteSearchAddresses: [String: String] = [:]
     public var newTabsAtTop: Bool = true
     /// Settings ▸ Tabs & Links ▸ New tabs ▸ "New folders at the top", Cra's own (GitHub #1649), off by default: New Folder
     /// puts its folder first in Pinned (`TabGroupEdits.newFolderIndex`). Off is Arc's: at the end of Pinned.
@@ -1058,10 +1064,13 @@ public struct AppSettings: Codable, Equatable {
     /// GitHub #457): while Tab's site search is on, the bar takes the site's colour
     /// (`ScopedSearchFill`). Off, the bar stays Arc's: the site only in the pill and a one-second wash.
     public var commandBarSiteColor: Bool = false
-    /// Settings ▸ Design ▸ Command bar ▸ "Past searches in site search" (GitHub #2478, not in Arc): while Tab's site search
-    /// is on, the searches made on that site before are listed under what is typed (`SiteSearchHistory`). Off, only the
-    /// typed search is listed, as in Arc.
-    public var siteSearchHistory: Bool = false
+    /// Settings ▸ Design ▸ Command bar ▸ "Past searches in site search" (GitHub #2478), on as in Arc: while Tab's site
+    /// search is on, the searches made on that site before complete what is typed and are listed (`SiteSearchHistory`).
+    /// Off, only the typed search is listed.
+    public var siteSearchHistory: Bool = true
+    /// Cra 1.0.4 saved `siteSearchHistory` off for everyone while it was off by default; settings without this mark turn
+    /// it on once.
+    public var siteSearchHistoryDefaultMigrated: Bool = true
     /// Settings ▸ Design ▸ Command bar ▸ "Liquid Glass command bar" (Discussion #2011, not in Arc, whose bar is a
     /// frosted panel): the ⌘T bar is drawn in macOS 26's Liquid Glass, its tint thinned so the glass shows
     /// (`commandBarGlass`, CommandBarTones.glassPanel). Off by default.
@@ -1511,6 +1520,7 @@ extension AppSettings {
         autoArchiveDays = autoArchive.longerThanArc ? autoArchive.days : nil
         searchEngine = (try? c.decodeIfPresent(SearchEngine.self, forKey: .searchEngine)) ?? .google
         customSearchEngines = (try? c.decodeIfPresent([CustomSearchEngine].self, forKey: .customSearchEngines)) ?? []
+        siteSearchAddresses = (try? c.decodeIfPresent([String: String].self, forKey: .siteSearchAddresses)) ?? [:]
         newTabsAtTop = try c.decodeIfPresent(Bool.self, forKey: .newTabsAtTop) ?? true
         newFoldersAtTop = try c.decodeIfPresent(Bool.self, forKey: .newFoldersAtTop) ?? false
         if try c.decodeIfPresent(Bool.self, forKey: .newTabButtonDefaultMigrated) == true {
@@ -1675,7 +1685,9 @@ extension AppSettings {
         renamedPinnedTabsShowPage = try c.decodeIfPresent(Bool.self, forKey: .renamedPinnedTabsShowPage) ?? false
         showLoadedTabsInClosedFolders = try c.decodeIfPresent(Bool.self, forKey: .showLoadedTabsInClosedFolders) ?? false
         commandBarSiteColor = try c.decodeIfPresent(Bool.self, forKey: .commandBarSiteColor) ?? false
-        siteSearchHistory = try c.decodeIfPresent(Bool.self, forKey: .siteSearchHistory) ?? false
+        if try c.decodeIfPresent(Bool.self, forKey: .siteSearchHistoryDefaultMigrated) == true {
+            siteSearchHistory = try c.decodeIfPresent(Bool.self, forKey: .siteSearchHistory) ?? true
+        }
         liquidGlassCommandBar = try c.decodeIfPresent(Bool.self, forKey: .liquidGlassCommandBar) ?? false
         editAddressInPlace = try c.decodeIfPresent(Bool.self, forKey: .editAddressInPlace) ?? false
         suggestionsUnderToolbarAddress = try c.decodeIfPresent(Bool.self, forKey: .suggestionsUnderToolbarAddress) ?? false

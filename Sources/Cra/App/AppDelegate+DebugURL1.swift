@@ -498,6 +498,7 @@ extension AppDelegate {
         if let label = dict["fadedRows"] { CraLog.note(main.fadedRowsReadout(label)); return true }
         if let label = dict["fadedFavorites"] { CraLog.note(main.fadedFavoritesReadout(label)); return true }
         if let label = dict["fadedFolders"] { CraLog.note(main.fadedFoldersReadout(label)); return true }
+        if let label = dict["fadedSplits"] { CraLog.note(main.fadedSplitsReadout(label)); return true }
         // rowCloses=<label>: "row closes <label>: <address> minus "Close and Keep Pinned" | …", the button under the pointer
         // at each shown tab row's end (SidebarClose: minus keeps a pinned tab, xmark archives).
         if let label = dict["rowCloses"] { CraLog.note(main.rowClosesReadout(label)); return true }
@@ -856,6 +857,13 @@ extension AppDelegate {
             ?? NSRunningApplication.runningApplications(withBundleIdentifier: v).first {
             NSApp.yieldActivation(to: other)
             other.activate(from: .current, options: [])
+            return true
+        }
+        // keyMismatch=1: Cra goes behind and forward again at once, which leaves AppKit's key window saying it isn't key;
+        // keyMismatch=<label> logs both answers (KeyWindowMismatch, #2585).
+        if let label = dict["keyMismatch"] {
+            if label == "1" { NSApp.deactivate(); NSApp.activate(ignoringOtherApps: true); return true }
+            CraLog.note("key window \(label): app says \(NSApp.keyWindow === main.window ? "main" : NSApp.keyWindow == nil ? "none" : "another"), window says \(main.window?.isKeyWindow == true ? "key" : "not key")")
             return true
         }
         // reopen=1: the reopen event a Dock click or a launcher (Raycast, `open -a`) sends Cra while it runs, once it has

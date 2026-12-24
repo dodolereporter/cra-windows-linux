@@ -3,7 +3,7 @@ import Foundation
 /// The tab switcher's selected card: Arc's semantic "hover" colour. In Arc's own data (JYSK and Victor spaces) the dark
 /// one sits at OKLab lightness ≈ 0.60 in the theme's hue, close to the most saturated colour sRGB has there, at 48%
 /// opacity; the light one is opaque at ≈ 0.885. A neutral Space uses a translucent white or black over the panel.
-public struct SwitcherHighlight: Equatable, Sendable {
+public struct SwitcherCardFill: Equatable, Sendable {
     public var color: RGB
     public var alpha: Double
 

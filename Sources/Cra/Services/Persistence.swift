@@ -195,25 +195,35 @@ final class JSONStore<T: Codable>: @unchecked Sendable {
     }
 
     func load(or fallback: () -> T) -> T {
-        guard FileManager.default.fileExists(atPath: url.path) else { return fallback() }
-        do { return try read(url) } catch {
+        loadWithData(or: fallback).value
+    }
+
+    /// Reads the file once, returning the decoded value alongside its raw bytes (nil when missing) and whether they were
+    /// damaged (in which case the file is set aside as `.corrupt`, and the value is the version before it, if that reads).
+    func loadWithData(or fallback: () -> T, read: (URL) throws -> Data = { try Data(contentsOf: $0) }) -> (value: T, data: Data?, corrupt: Bool) {
+        var data: Data?
+        do {
+            let bytes = try read(url)
+            data = bytes
+            return (try decoded(bytes), bytes, false)
+        } catch {
+            if data == nil, !FileManager.default.fileExists(atPath: url.path) { return (fallback(), nil, false) }
             // Kept aside: a computer that lost power can leave it empty or cut short.
             CraLog.fault("\(url.lastPathComponent) unreadable, set aside as .corrupt: \(error)")
-            let aside = url.appendingPathExtension("corrupt")
+            let aside = url.appendingPathExtension("corrupt"), backup = url.appendingPathExtension("bak")
             try? FileManager.default.removeItem(at: aside)
             try? FileManager.default.moveItem(at: url, to: aside)
             // The version before it, a save older, is better than nothing.
-            guard let before = try? read(url.appendingPathExtension("bak")) else { return fallback() }
+            guard let before = try? decoded(Data(contentsOf: backup)) else { return (fallback(), data ?? Data(), true) }
             CraLog.note("\(url.lastPathComponent) read from its .bak")
             // Back in place: the next save would otherwise be the only good copy.
-            try? FileManager.default.copyItem(at: url.appendingPathExtension("bak"), to: url)
-            return before
+            try? FileManager.default.copyItem(at: backup, to: url)
+            return (before, data ?? Data(), true)
         }
     }
 
-    private func read(_ file: URL) throws -> T {
-        let data = try Data(contentsOf: file)
-        return try Perf.time(.jsonLoad) { try decoder.decode(T.self, from: data) }
+    private func decoded(_ data: Data) throws -> T {
+        try Perf.time(.jsonLoad) { try decoder.decode(T.self, from: data) }
     }
 
     /// A save starts its delay over at each change, but no change waits longer than this: a page whose title ticks every

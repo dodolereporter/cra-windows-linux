@@ -242,6 +242,8 @@ final class ArcTooltipController {
         let caps = label.map { l in zip(l.keys.caps, l.debugSunkCaps).map { $1 ? "[\($0)]" : $0 }.joined(separator: " ") } ?? "none"
         return "caps=\(caps) returns=\(debugAnchor.map { visit.mayShow(ObjectIdentifier($0)) ? "1" : "0" } ?? "-")"
     }
+    /// Testing: what the caps' last change moved (#2154).
+    var debugSink: String { label?.debugSink ?? "none" }
     private weak var debugAnchor: ArcTooltipAnchorView?
     /// Testing: the pointer leaves that control.
     func debugLeave() { if let debugAnchor { mouseExited(debugAnchor) } }
@@ -309,7 +311,9 @@ final class ArcTooltipController {
             origin.x = min(max(origin.x, screen.minX + 4), screen.maxX - size.width - 4)
             if origin.y < screen.minY + 4 { origin.y = (view.followsCursor ? mouse.y : r.midY) + 7; above = true }
         }
-        if view.followsCursor, view.placement == .corner { label.pointing = above ? .bottomLeading : .topLeading }
+        if view.placement == .corner {
+            label.pointing = TooltipCorner.pointed(followsPointer: view.followsCursor, above: above, pushedSideways: origin.x != hung.x)
+        }
         // Pushed along by the screen's edge, its corner no longer lies on what it names.
         if origin == hung {
             if view.placement == .siteTile { label.pointing = .bottomLeading }
@@ -618,7 +622,9 @@ final class ArcTooltipLabel: NSView {
     private var caps: [NSView] = []
     private var faces: [(face: NSView, glyph: NSView)] = []
     /// The caps' keys, and which are held.
-    var keys: TooltipKeys { didSet { if keys.down != oldValue.down { layoutFaces() } } }
+    var keys: TooltipKeys { didSet { if keys.down != oldValue.down { sinkFaces() } } }
+    /// Testing: what the caps' last change moved, "bounds position", or "none" when they jumped.
+    private(set) var debugSink = "none"
     /// Testing: which caps are drawn down.
     var debugSunkCaps: [Bool] { faces.map { $0.face.frame.minY < TooltipKeys.face(side: Self.cap, down: false).minY } }
     private var pill: ProfilePill?
@@ -679,6 +685,25 @@ final class ArcTooltipLabel: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// The caps go down and up in `TooltipKeys.sink`; at once before the tip is on screen (keys held as it opens) and with
+    /// Reduce Motion.
+    private func sinkFaces() {
+        if window == nil || ReduceMotion.isOn {
+            // The last move may still be on them.
+            for f in faces { f.face.layer?.removeAllAnimations(); f.glyph.layer?.removeAllAnimations() }
+            layoutFaces()
+        } else {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = TooltipKeys.sink
+                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                context.allowsImplicitAnimation = true
+                layoutFaces()
+            }
+        }
+        let moved = Set(faces.flatMap { $0.face.layer?.movingKeyPaths ?? [] }.map { String($0.prefix { $0 != "." }) })
+        debugSink = moved.isEmpty ? "none" : moved.sorted().joined(separator: " ")
+    }
+
     private func layoutFaces() {
         for (view, down) in zip(faces, keys.down) {
             let r = TooltipKeys.face(side: Self.cap, down: down)
@@ -701,9 +726,9 @@ final class ArcTooltipLabel: NSView {
         if pointing != nil { applyPointing() }
     }
 
-    /// The corner by the pointer of a tip that follows it (a tab's): nearly square, the others round, as Arc's tab
-    /// tips are (#944: giladgd's screenshot, 4 pt at 1x). Top leading below the pointer, bottom leading above it.
-    enum Pointing { case topLeading, bottomLeading }
+    /// The corner on what the tip names: nearly square, the others round, as Arc's are (giladgd's screenshots of a tab's
+    /// tip, #944, 4 pt at 1x, and of a button's, #1769). CraCore TooltipCorner says which.
+    typealias Pointing = TooltipCorner
     static let pointedRadius: CGFloat = 4
     var pointing: Pointing? { didSet { applyPointing() } }
     private let edge = CAShapeLayer()

@@ -59,7 +59,7 @@ extension Shell {
                                  .init(title: $0.title, emoji: $0.emoji, symbol: $0.symbol, image: Self.picture($0.iconImage), tinted: $0.tintsIconImage ? true : nil)
                              } : nil, panes: panes(onCardOf: id))
             }
-        }, selected: switcher.selected, dark: dark, highlight: SwitcherHighlight(accent: theme.accentSource(systemDark: shownDark), dark: dark).css)
+        }, selected: switcher.selected, dark: dark, highlight: SwitcherCardFill(accent: theme.accentSource(systemDark: shownDark), dark: dark).css)
     }
 
     private static func ownIcon(_ item: SidebarItem) -> (String?, Bool?) {
