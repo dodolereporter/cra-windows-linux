@@ -108,23 +108,30 @@ export function hang(node: Element, { ms }: { ms: number }): TransitionConfig {
 export const lingers = { over: (_ms: number) => {} };
 const going = (ms: number) => { const real = moves() ? ms : 0; if (real) lingers.over(real); return real; };
 
+/** For `{#key}` round what fades away: another number each time there is something again. Svelte would bring the one on its way out back instead, with what was typed in it. */
+export const turns = () => { let there = false, n = 0; return (what: unknown) => { if (what && !there) n++; there = !!what; return n; }; };
+/** A click while it fades is what is under it's, as on the Mac. */
+const letsThrough = (node: Element) => node.closest<HTMLElement>(".veil")?.style.setProperty("pointer-events", "none");
+
 /** [ArcMenuMotion] From 95 % about the tail's tip in 100 ms, clear in 50. Svelte runs a way out from 1 to 0 along the same curve: this one eases out both ways. */
 export const menuEase = bezier(0.215, 0.61, 0.355, 1);
 export const grow = (_: Element): TransitionConfig => ({ duration: moves() ? 100 : 0, easing: (t) => t, css: (t) => `scale: ${0.95 + 0.05 * menuEase(t)}; opacity: ${menuEase(Math.min(1, 2 * t))}` });
 /** And gone in 70. */
-export const go = (_: Element): TransitionConfig => ({ duration: going(70), easing: menuEase, css: (t) => `scale: ${0.95 + 0.05 * t}; opacity: ${t}` });
+export const go = (node: Element): TransitionConfig => (letsThrough(node), { duration: going(70), easing: menuEase, css: (t) => `scale: ${0.95 + 0.05 * t}; opacity: ${t}` });
 
 /** A popover grows out of its arrow's tip (its transform-origin) and fades away. Cra's are NSPopovers, whose motion isn't in its code: these are macOS's usual values. */
 export const popoverLook = { from: 0.94, open: 180, close: 150 };
 export const unfold = (_: Element): TransitionConfig => ({ duration: moves() ? popoverLook.open : 0, easing: menuEase, css: (t) => `scale: ${popoverLook.from + (1 - popoverLook.from) * t}; opacity: ${t}` });
-export const fold = (_: Element): TransitionConfig => ({ duration: going(popoverLook.close), css: (t) => `opacity: ${t}` });
+/** `goes`: told at once; Svelte's own `outrostart` comes a frame later, and a key could be first. */
+export const fold = (node: Element, goes?: () => void): TransitionConfig => (typeof goes === "function" && goes(), letsThrough(node), { duration: going(popoverLook.close), css: (t) => `opacity: ${t}` });
 
 /** A dialog goes as a sheet does [endSheet]: the dimming and it fade while it (`up`) goes back up a little. macOS's usual time too. */
-export const sheetAway = (_: Element, up = false): TransitionConfig => ({ duration: going(150), css: (t, u) => (up ? `translate: 0 ${-8 * u}px` : `opacity: ${t}`) });
+export const sheetAway = (node: Element, how: boolean | (() => void) = false): TransitionConfig => (typeof how === "function" && how(), letsThrough(node), { duration: going(150), css: (t, u) => (how === true ? `translate: 0 ${-8 * u}px` : `opacity: ${t}`) });
 
 /** A menu closes as macOS's, whose usual times these are (Cra's menus are the system's, not in its code): the row chosen blinks once, then all of it fades. */
 export const menuLook = { blink: 75, fade: 150 };
 export function away(node: Element): TransitionConfig {
+  letsThrough(node);
   const { blink, fade } = menuLook, wait = moves() && node.querySelector(".chosen") ? blink : 0;
   return { delay: wait, duration: going(wait + fade) && fade, css: (t) => `opacity: ${t}` };
 }

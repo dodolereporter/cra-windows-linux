@@ -30,6 +30,14 @@ function show(what: Component<any>, props: object) {
   return sent;
 }
 afterEach(() => { if (app) unmount(app); app = undefined; document.body.replaceChildren(); });
+/** On its way out, and never out. */
+const leave = () => {
+  window.matchMedia = () => ({ matches: false }) as MediaQueryList;
+  Element.prototype.animate = () => ({ onfinish: null, cancel() {}, currentTime: 0 }) as unknown as Animation;
+  void unmount(app!, { outro: true });
+  app = undefined;
+  flushSync();
+};
 const source = (name: string) => readFileSync(`src/${name}.svelte`, "utf8");
 const box = () => document.querySelector<HTMLElement>(".popover")!, arrow = () => document.querySelector<SVGElement>("svg.arrow")!;
 const often = [{ id: "hourly", title: "Every Hour" }, { id: "daily", title: "Every Day" }];
@@ -73,7 +81,7 @@ describe("the popovers are the Mac's [NSPopover]", () => {
     for (const [what, props] of [[NotifyMe, { ask, sidebar: true, width: 300 }], [Translate, { popover: translate }], [SiteControls, { controls, sidebar: true, width: 300 }], [TranslateSelection, { selection: { page: "p", x: 1, y: 1, side: "below", text: "a" } }]] as [Component<any>, object][]) {
       const sent = show(what, props), press = () => { const e = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return e.defaultPrevented; };
       expect([press(), sent.length]).toEqual([true, 1]);
-      box().dispatchEvent(new CustomEvent("outrostart"));
+      leave();
       expect([press(), sent.length]).toEqual([false, 1]);
     }
   });
@@ -85,7 +93,7 @@ describe("the popovers are the Mac's [NSPopover]", () => {
     const sent = show(Dialog, { dialog: { title: "Delete?", width: 400, spacing: [40, 10, 10, 20], outset: 0, icon: "none", lines: [], buttons: [{ n: 1, title: "Delete", key: "↩", style: "primary" }] } });
     const enter = () => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); return sent.length; };
     expect(enter()).toBe(1);
-    document.querySelector(".veil")!.dispatchEvent(new CustomEvent("outrostart"));
+    leave();
     expect(enter()).toBe(1);
   });
 });

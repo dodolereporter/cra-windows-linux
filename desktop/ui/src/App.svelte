@@ -27,7 +27,7 @@
   import MediaPreview from "./MediaPreview.svelte";
   import { createMenu, hexOf, rowMenu, shareMenu, type MenuItem } from "./menus";
   import { fingers, lifted } from "./touch";
-  import { lingers, moves, sidebarEase, sidebarMs, spaceMs } from "./motion";
+  import { lingers, moves, sidebarEase, sidebarMs, spaceMs, turns } from "./motion";
   import { Pager } from "./pager.svelte";
   import { colours as coloursOf } from "./palette";
   import { pressPin } from "./pins";
@@ -82,6 +82,7 @@
   let shell = $state.raw<ShellState>();
   /** The + menu, over its button. */
   let making = $state.raw<{ middle: number; top: number }>();
+  const turn = { dialog: turns(), translate: turns(), selection: turns(), notify: turns(), controls: turns(), icon: turns(), colour: turns() };
   /** A narrow sidebar's ••• is open, under there. */
   let more = $state.raw<{ middle: number; bottom: number }>();
   let menu = $state.raw<{ items: MenuItem[]; x: number; y: number; up?: boolean; end?: boolean }>();
@@ -643,8 +644,8 @@
 {#snippet captures()}
   {#if shell?.capture}{const at = $derived(spot(shell.capture.page))}{#if at}{#key shell.capture.n}<Capture capture={shell.capture} {at} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />{/key}{/if}{/if}
   {#if shell?.portrait}{const at = $derived(spot(shell.portrait.page))}{#if at}{#key shell.portrait.n}<Portrait portrait={shell.portrait} {at} width={around} height={tall} {send} />{/key}{/if}{/if}
-  {#if shell?.translate?.popover}{const popover = $derived(shell.translate.popover)}{#key popover.page}<Translate {popover} field={popover.field && beside && !shell.addressInBar ? { x: right ? around - off - width : off, w: width } : undefined} spot={spot(popover.page)} menu={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} />{/key}{/if}
-  {#if shell?.translate?.selection}<TranslateSelection selection={shell.translate.selection} spot={spot(shell.translate.selection.page)} {send} />{/if}
+  {#key turn.translate(shell?.translate?.popover)}{#if shell?.translate?.popover}{const popover = $derived(shell.translate.popover)}{#key popover.page}<Translate {popover} field={popover.field && beside && !shell.addressInBar ? { x: right ? around - off - width : off, w: width } : undefined} spot={spot(popover.page)} menu={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} />{/key}{/if}{/key}
+  {#key turn.selection(shell?.translate?.selection)}{#if shell?.translate?.selection}<TranslateSelection selection={shell.translate.selection} spot={spot(shell.translate.selection.page)} {send} />{/if}{/key}
 {/snippet}
 {#if shell?.little && space}
   <div class={["window", { caption: shell.caption, full }]} style={colours} style:color-scheme="light dark" bind:this={frame} {@attach fingers}>
@@ -653,7 +654,7 @@
     <Agents headers={shell.headers} handoff={shell.handoff} {spot} {whole} {cover} {send} />
     {@render captures()}
     {#if shell.bar}<CommandBar bar={shell.bar} dark={shell.little.card} little={shell.little.card ? "card" : "window"} {send} />{/if}
-    {#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}
+    {#key turn.dialog(shell.dialog)}{#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}{/key}
     {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} colour={pickColour} close={closeMenu} />{/if}
     {#if shell.permission}<div class="under">{#key shell.permission.n}<Permission permission={shell.permission} sidebar={false} width={0} {cover} {send} />{/key}</div>{/if}
     {#if shell.caption && !shell.little.card && (!shell.little.floats || shell.floatBar?.out)}<WindowButtons dark={!shell.little.tones.light} {told} {send} />{/if}
@@ -740,22 +741,22 @@
     {#if shell.theme}<ThemeEditor blurs={!!told.blurs} above={shell.caption ? buttonsEnd + 6 : 0} theme={shell.theme} palette={space.palette} left={cardEdge ?? (right ? around - (beside ? column + off : 0) - 382 : beside ? column + off : 0)} {click} {send} />{/if}
     {#if shell.switcher}<Switcher switcher={shell.switcher} {send} />{/if}
     {#if shell.permission}{#key shell.permission.n}<Permission permission={shell.permission} sidebar={shell.sidebar && !shell.addressInBar} width={right ? around : column} at={barSites} {cover} {send} />{/key}{/if}
-    {#if shell.notifyMe}<NotifyMe ask={shell.notifyMe} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} menu={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
+    {#key turn.notify(shell.notifyMe)}{#if shell.notifyMe}<NotifyMe ask={shell.notifyMe} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} menu={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}{/key}
     {#if shell.developerExtensions}<DeveloperExtensions list={shell.developerExtensions} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
-    {#if shell.siteControls}<SiteControls controls={shell.siteControls} blurs={!!told.blurs} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
+    {#key turn.controls(shell.siteControls)}{#if shell.siteControls}<SiteControls controls={shell.siteControls} blurs={!!told.blurs} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}{/key}
     {#if media}<MediaPreview library={shell.library} {...media} width={around} height={tall} still={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} close={() => (media = undefined)} />{/if}
     {#if more}<MoreMenu {...more} developer={!!shell.refreshMenu} page={!!tab} {right} tones={space.palette.menu} keys={shell.tipKeys} width={around} {send} close={() => (more = undefined)} />{/if}
     {#if making}<CreateMenu {...making} rows={createMenu(space, shell)} tones={space.palette.menu} keys={shell.tipKeys} width={around} {send} close={() => (making = undefined)} />{/if}
     {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} colour={pickColour} close={closeMenu} />{/if}
-    {#if picking && picked}<IconPicker {...picking} {...picked} {send} close={() => (picking = undefined)} />{/if}
-    {#if colouring && coloured}{const { row } = $derived(coloured)}{const group = $derived(colouring.act === "colour")}{const { id, act } = $derived(colouring)}
+    {#key turn.icon(picking && picked)}{#if picking && picked}<IconPicker {...picking} {...picked} {send} close={() => (picking = undefined)} />{/if}{/key}
+    {#key turn.colour(colouring && coloured)}{#if colouring && coloured}{const { row } = $derived(coloured)}{const group = $derived(colouring.act === "colour")}{const { id, act } = $derived(colouring)}
       <ColorPicker start={hexOf(group ? row.tint?.id : row.tile ?? "#FFFFFF", shell.groups?.swatches ?? [], space.palette.dark)} wide={group} own={group ? (row.tint?.own && row.tint.id.startsWith("#") ? row.tint.id : undefined) : undefined} recents={group ? shell.groups?.recents : []}
-        row={colouring.row} picks={(hex, again) => send({ do: "act", id, title: again ? "noColour" : `${act}:${hex}` })} back={colourBack} close={() => (colouring = undefined)} />{/if}
+        row={colouring.row} picks={(hex, again) => send({ do: "act", id, title: again ? "noColour" : `${act}:${hex}` })} back={colourBack} close={() => (colouring = undefined)} />{/if}{/key}
     {#if shell.update}<Update update={shell.update} {send} />{/if}
     {#if shell.shareCra}<ShareCra share={shell.shareCra} {send} />{/if}
     {#if shell.essentials}<Essentials rows={shell.essentials} {send} />{/if}
     {#if shell.profileDialog}<ProfileDialog asked={shell.profileDialog} spaces={shell.spaces} profiles={shell.profiles ?? []} {send} />{/if}
-    {#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}
+    {#key turn.dialog(shell.dialog)}{#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}{/key}
     {#if shell.downloads.flight && beside && !reveal}{#key shell.downloads.flight.n}<DownloadFlight flight={shell.downloads.flight} {cover} />{/key}{/if}
     {#if landing && page}<DownloadLanding flight={shell.downloads.flight} page={landing} {right} {cover} {send} gone={() => (landing = undefined)} />{/if}
     <Tips off={over || !!drag.id} keys={shell.tip} {send} cards={!!shell.tabCards} edge={reveal ? column : beside ? width + off : 0} {right} width={around} height={tall} {cover} />

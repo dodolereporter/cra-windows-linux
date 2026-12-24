@@ -73,7 +73,7 @@
 <svelte:window bind:innerWidth={innerWide} bind:innerHeight={tall} onkeydowncapture={(e) => { if (e.key === "Escape" && !gone.now && !e.isComposing) { e.preventDefault(); e.stopPropagation(); close(); } }} />
 <div class="veil" role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) close(); }}>
   <div class="popover" role="dialog" aria-label={t("Custom Color")} tabindex="-1" style:left="{left}px" style:top="{top}px" style:width="{width}px" style:height="{height}px" style:transform-origin="{right ? -13 : width + 13}px {tip}px"
-    {@attach focus} in:unfold|global out:fold|global onoutrostart={() => (gone.now = true)}>
+    {@attach focus} in:unfold|global out:fold|global={() => (gone.now = true)}>
     <Arrow at={tip} side={right ? "left" : "right"} />
     <button class="back" aria-label={t("Back")} title={t("Back")} onclick={back}><Icon name="chevron" size={14} line={1.8} /></button>
     <b>{t("Custom Color")}</b>

@@ -26,6 +26,7 @@
     // Another one may take its place while it goes.
     void items;
     gone = false;
+    node.closest<HTMLElement>(".veil")!.style.pointerEvents = "";
     open = [];
     clearTimeout(waiting);
     node.querySelectorAll(".chosen").forEach((e) => e.classList.remove("chosen"));
