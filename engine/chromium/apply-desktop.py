@@ -548,13 +548,14 @@ def product_strings(src: pathlib.Path, edited: dict[pathlib.Path, str]) -> dict[
     """Chromium's own windows and pages say Yor, in every language (rebrand_strings.py): the files that change, on top of the edits."""
     def text(name: str) -> str:
         return edited.get(src / name) or chromes(src, name)
-    names = rebrand_strings.files(text)
+    names = rebrand_strings.files(text) + rebrand_strings.warning_files(text)
     with tempfile.TemporaryDirectory() as folder:
         work = pathlib.Path(folder)
         for name in names:
             (work / name).parent.mkdir(parents=True, exist_ok=True)
             (work / name).write_bytes(text(name).encode())
         rebrand_strings.apply(work, rebrand_strings.grit_ids(src), rebrand_strings.rebrand_yor)
+        rebrand_strings.warnings(work, rebrand_strings.grit_ids(src))
         return {src / name: (work / name).read_bytes().decode() for name in names}
 
 

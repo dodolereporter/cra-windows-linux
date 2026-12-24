@@ -23,6 +23,13 @@ from typing import Callable
 # The grd files whose messages name the product, with their <part> files and the .xtb files they list.
 GRDS = ("chrome/app/chromium_strings.grd", "components/components_chromium_strings.grd")
 
+# The warning pages (a dangerous site, a bad certificate, no https), which say "Chrome" even in a Chromium: only this part of
+# that grd is rewritten, and of its translations only those of the messages that changed. For Windows and Linux (`warnings`).
+WARNINGS = "components/components_strings.grd"
+WARNINGS_PART = "components/security_interstitials_strings.grdp"
+CHROMES_NAME = re.compile(r"Chrome(?!\s?OS|book)")
+GOOGLES_HELP = "support.google.com"  # a step of the "Software on your computer" page that sends to Chrome's own help
+
 NAME = re.compile(r"Chromium(?!\s?OS)")
 YORS_NAME = re.compile(r"Chromium(?!\s?OS|\sAuthors)")
 # The license line's link to the Chromium project: <ph name="BEGIN_LINK_CHROMIUM">…</ph>Chromium<ph
@@ -105,6 +112,28 @@ def apply(work: pathlib.Path, message_ids: Ids, rule: Rule = rebrand) -> None:
         for f in xtbs:
             p = work / f
             _write(p, rebrand_xtb(_read(p), ids, rule))
+
+
+def warning_files(read: Callable[[str], str]) -> list[str]:
+    """The files `warnings` rewrites, and the grd that lists them."""
+    return [WARNINGS, WARNINGS_PART] + _linked(WARNINGS, read(WARNINGS))[1]
+
+
+def rebrand_warning(text: str) -> str:
+    return text if GOOGLES_HELP in text else CHROMES_NAME.sub("Yor", text)
+
+
+def warnings(work: pathlib.Path, message_ids: Ids) -> None:
+    # The ids come from a grd of this part alone: the others aren't here, and a message's id is its own.
+    grd, part = work / (WARNINGS + ".alone.grd"), work / WARNINGS_PART
+    _write(grd, re.sub(r"^.*" + PART.pattern + r".*\n", lambda m: m[0] if m[1] == part.name else "", _read(work / WARNINGS), flags=re.M))
+    before = message_ids(grd)
+    _write(part, rebrand_grd(_read(part), rebrand_warning))
+    ids = id_map(before, message_ids(grd))
+    grd.unlink()
+    for f in _linked(WARNINGS, _read(work / WARNINGS))[1]:
+        _write(work / f, TRANSLATION.sub(
+            lambda m: m[0] if m[2] not in ids else m[1] + ids[m[2]] + m[3] + rebrand_warning(m[4]) + m[5], _read(work / f)))
 
 
 def _read(p: pathlib.Path) -> str:

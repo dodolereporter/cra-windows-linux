@@ -118,6 +118,31 @@ class RebrandStrings(unittest.TestCase):
             if path.is_file():
                 self.assertNotRegex(path.read_text(), r"\bCra\b")
 
+    def test_the_warning_pages_say_yor_on_windows_and_linux(self):
+        grdp, xtb = "components/security_interstitials_strings.grdp", self.work / "components/strings/components_strings_da.xtb"
+        alone = self.work / "alone.grd"
+        alone.write_text('<part file="components/security_interstitials_strings.grdp" />')
+        ids = dict(fake_ids(alone))
+        elsewhere = '<translation id="7">Hent Chrome-udvidelser</translation>'
+        xtb.write_text("".join(f'<translation id="{ids[n]}">{t}</translation>\n' for n, t in (
+            ("IDS_PHISHING", "Chrome anbefaler, at du gaar tilbage."), ("IDS_HEADING", "Farligt website"),
+            ("IDS_HELP", "Besoeg Chrome Hjaelp"), ("IDS_CROS", "ChromeOS er opdateret."))) + elsewhere)
+        self.assertEqual(rb.warning_files(lambda p: (self.work / p).read_text()),
+                         ["components/components_strings.grd", grdp, "components/strings/components_strings_da.xtb"])
+        files = {p for p in self.work.rglob("*")}
+        rb.warnings(self.work, fake_ids)
+        self.assertEqual({p for p in self.work.rglob("*")}, files)
+        said, now = english(alone), dict(fake_ids(alone))
+        self.assertEqual(said["IDS_PHISHING"], "Attackers might trick you. Yor strongly recommends going back to safety.")
+        self.assertIn("Chrome help center", said["IDS_HELP"])  # it is Google's page
+        self.assertEqual(said["IDS_CROS"], "ChromeOS is up to date.")
+        self.assertIn('desc="What Chrome says of a phishing page."', (self.work / grdp).read_text())
+        da = self.xtb("components/strings/components_strings_da.xtb")
+        self.assertEqual(da[now["IDS_PHISHING"]], "Yor anbefaler, at du gaar tilbage.")
+        self.assertEqual(da[now["IDS_HEADING"]], "Farligt website")
+        self.assertEqual(da[now["IDS_HELP"]], "Besoeg Chrome Hjaelp")
+        self.assertEqual(da["7"], "Hent Chrome-udvidelser")  # another part's
+
     def test_lists_the_part_and_translations_of_each_grd(self):
         read = lambda p: (FIXTURES / p).read_text()  # noqa: E731
         self.assertEqual(rb.files(read), [

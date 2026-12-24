@@ -274,7 +274,7 @@ class SafeBrowsingKey(unittest.TestCase):
         self.assertNotIn("secret", str(stop.exception))
 
     def test_only_safe_browsing_gets_it(self):
-        self.assertTrue(all(name.startswith("components/safe_browsing/core/browser/db/") for name, _, _ in self.edits.EDITS))
+        self.assertTrue(all(name.startswith("components/safe_browsing/core/browser/db/") for name, _, new in self.edits.EDITS if "CraKey" in new or "cra_key" in new))
         scripts = [ROOT / "scripts" / f"build-chromium-{name}.sh" for name in ("linux", "windows")]
         self.assertFalse(any("google_api_key" in script.read_text() for script in scripts))
 

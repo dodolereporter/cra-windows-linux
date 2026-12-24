@@ -1,7 +1,7 @@
 // Google's list of dangerous sites, fetched by the browser itself with Yor's key, stops Google's own test pages (NETWORK=1).
 import { go, picture, quit, sleep, start, target, test, until } from "./browser.mjs";
 
-const bad = "http://testsafebrowsing.appspot.com/s/phishing.html", good = "http://testsafebrowsing.appspot.com/";
+const good = "https://testsafebrowsing.appspot.com/", bad = good + "s/phishing.html";
 
 test("safe_browsing_test", async () => {
   const ui = await start("--window-size=1000,700");

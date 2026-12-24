@@ -35,4 +35,9 @@ EDITS = [
     (DB + "v5_update_protocol_manager.cc", "  auto api_key = google_apis::GetAPIKey();\n", "  auto api_key = CraKey();\n"),
     *_asks("v5_search_hashes_util"),
     (DB + "v5_search_hashes_util.cc", "  auto api_key = google_apis::GetAPIKey();\n", "  auto api_key = CraKey();\n"),
+    # "Turn on enhanced protection" sends every address to Google: offered neither on this warning nor on a certificate's.
+    ("chrome/browser/safe_browsing/interstitials/chrome_safe_browsing_blocking_page_factory.cc",
+     "          true,   // is_enhanced_protection_message_enabled\n", "          false,  // is_enhanced_protection_message_enabled\n"),
+    ("components/security_interstitials/content/ssl_blocking_page_base.cc",
+     "      can_show_enhanced_protection_message_(\n          can_show_enhanced_protection_message) {}", "      can_show_enhanced_protection_message_(false) {}"),
 ]
