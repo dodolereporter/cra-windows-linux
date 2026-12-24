@@ -520,7 +520,11 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
     ("chrome/browser/chrome_browser_field_trials.cc", "  variations::FeatureOverrides feature_overrides(*feature_list);\n",
      "  variations::FeatureOverrides feature_overrides(*feature_list);\n"
      "  feature_overrides.EnableFeature(features::kWebContentsDiscard);\n"
-     "  feature_overrides.EnableFeature(performance_manager::features::kInfiniteTabsFreezing);\n"),
+     "  feature_overrides.EnableFeature(performance_manager::features::kInfiniteTabsFreezing);\n"
+     # ChromiumStartFeatures.extensionPriority: extensions stay quick on a busy computer (#2499).
+     "  feature_overrides.EnableFeature(performance_manager::features::kExtensionServiceWorkerVoter);\n"
+     "  feature_overrides.EnableFeature(performance_manager::features::kPMLoadingPageVoterV2);\n"
+     "  feature_overrides.EnableFeature(performance_manager::features::kPMWithheldFromViewVoter);\n"),
     # Chromium never says that a Linux computer runs short of memory: the free memory at which it says so on Windows.
     ("components/memory_pressure/system_memory_pressure_evaluator.cc", "#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)\n#include",
      "#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)\n#include"),
