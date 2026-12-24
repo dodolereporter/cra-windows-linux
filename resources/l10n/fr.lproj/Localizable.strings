@@ -3320,5 +3320,3 @@
 "%@ and %@ more" = "%@ et %@ de plus";
 "Drop to Pin" = "Déposer pour épingler";
 "Add to Split" = "Ajouter à la vue partagée";
-"This .crx is in an older format (version %@) that Chrome no longer installs. Get a current build of the extension." = "Ce fichier .crx est dans un ancien format (version %@) que Chrome n’installe plus. Prenez une version actuelle de l’extension.";
-"That file isn't a Chrome extension package (.crx)." = "Ce fichier n’est pas une extension Chrome (.crx).";

@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import numbers from "../src/drag.json";
-import { band, edge, fastest, landing, scrolls, type Carried, type Under } from "../src/drop";
+import { band, edge, fastest, landing, scrolls, type Carried, type Place, type Under } from "../src/drop";
+import { between, drawn, gapAt, keep, lifted, type Card } from "../src/gap";
 import { core, css, mac, number } from "./mac";
 import { inSpace, row, theWindow } from "./window";
 
@@ -23,6 +24,25 @@ describe("where it lands [DesktopDrag]", () => {
   it("is at the sidebar's side within 6 points in and 30 out [SidebarEdgeDrag]", () => {
     const box = { left: 0, right: 264, top: 100, bottom: 700 };
     expect([[-30, 300], [6, 300], [7, 300], [257, 300], [258, 300], [294, 300], [295, 300], [2, 99]].map(([x, y]) => edge(x!, y!, box))).toEqual([-1, -1, undefined, undefined, 1, 1, undefined, undefined]);
+  });
+});
+
+describe("the gap on cards [SidebarDragGap]", () => {
+  const told = JSON.parse(readFileSync("test/gap-samples.json", "utf8")) as { rows: { id: string; depth: number }[]; cases: { picks: string[]; row: string; at: Place; order: number[]; opens: number; depth: number }[]; bands: { cards: Card[]; gap: number; group: boolean; says: string }[] };
+  const rows = told.rows.map((r) => ({ id: r.id || undefined, depth: r.depth < 0 ? undefined : r.depth }));
+  it("lifts the rows and opens where CraCore does", () => {
+    expect(told.cases.length).toBeGreaterThan(60);
+    for (const c of told.cases) {
+      const gap = gapAt({ row: c.row, at: c.at, index: 1 }, rows, c.opens < 0)!;
+      expect([drawn(rows.length, lifted(new Set(c.picks), rows), gap).map((i) => i ?? -1), gap.opens ?? -1, gap.depth], JSON.stringify(c)).toEqual([c.order, c.opens, c.depth]);
+    }
+  });
+  it("keeps a drop on the card it is over, or between the two, as CraCore does", () => {
+    for (const b of told.bands) {
+      const says = [...b.says].map((_, y) => between(y, b.cards, b.gap < 0 ? undefined : b.gap, b.group, (f) => (f === "g" ? 140 : undefined))?.toUpperCase() ?? keep(y, b.cards, (f) => f === "g")?.end[0] ?? "-").join("");
+      expect(says, JSON.stringify(b.cards)).toBe(b.says);
+    }
+    expect(new Set(told.bands.map((b) => b.says).join(""))).toEqual(new Set(["-", "t", "b", "G"]));
   });
 });
 
@@ -206,6 +226,13 @@ describe("a row dragged", () => {
     // Where it was pressed stays under the pointer; the picture has 8 around it.
     expect(start(w.row("b"), { clientX: 68, clientY: rowTop(1) + 12 })).toEqual([1, 0]);
     expect(drawn).toEqual([["row", "b", 68, 20]]);
+    // Where nothing shows through it, the row alone, on the sidebar's ground.
+    const told = { active: true, maximized: false, hovered: "", pressed: "" };
+    w.place({ ...told, behind: "opaque" });
+    w.fire(w.row("b"), "dragstart", { clientX: 68, clientY: rowTop(1) + 12 }, { dataTransfer: taking() });
+    expect([drawn.pop()!.slice(2), document.querySelector(".ghost.solid") !== null]).toEqual([[60, 12], true]);
+    w.fire(w.row("b"), "dragend", {}, { dataTransfer: data() });
+    w.place(told);
     expect(document.querySelector(".ghost")).toBeNull();
     const pick = (...ids: string[]) => w.retell((s) => ({ ...inSpace(s, { today: list("a", "b", "c", "d", "e"), pinned: [], favorites: list("fav") }), picks: { ids, today: [], pinned: [] } }));
     pick("a", "b", "c");
@@ -340,6 +367,39 @@ describe("a row dragged", () => {
     vi.advanceTimersByTime(151); flushSync();
     expect(cell(0).style.translate).toBe("");
     vi.useRealTimers();
+  });
+  it("leaves the list on cards, where a gap opens in its size, and floats over the pointer (7)", () => {
+    const top = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetTop"), high = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get() { return nav(); } });
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", { configurable: true, get(this: HTMLElement) { const i = rows().indexOf(this); return i < 0 ? this.matches(".fold.card") ? 41 * rows().indexOf(this.querySelector("[data-row]")!) : this.matches(".line, .new") ? -50 : 0 : 41 * i; } });
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get(this: HTMLElement) { return rows().includes(this) ? 40 : this.matches(".fold.card") ? 41 * this.querySelectorAll("[data-row]").length : 0; } });
+    const styled = window.getComputedStyle;
+    window.getComputedStyle = ((e: Element) => ({ marginBottom: e.matches("[data-row]") ? "1px" : "0px", getPropertyValue: (n: string) => (n === "--indent" ? "16px" : "") })) as never;
+    try {
+      const folder = row("f", "f", { children: list("f1", "f2") });
+      w.retell((s) => ({ ...inSpace(s, { today: [...list("a", "b", "c"), folder], pinned: [], favorites: [] }), cards: true }));
+      const by = () => Object.fromEntries(rows().map((r) => [r.dataset.row, r.style.visibility || r.style.translate.replace("0px ", "0 ") || "0"]));
+      const at = (y: number) => { const e = w.fire(nav(), "dragover", { clientX: 60, clientY: y }, { dataTransfer: data() }); flushSync(); return e; };
+      lift("a");
+      at(110);
+      expect(by(), "its own place").toEqual({ a: "hidden", b: "0", c: "0", f: "0", f1: "0", f2: "0" });
+      expect([line(), document.querySelector(`${section}.toPin`)], "no line").toEqual([undefined, expect.anything()]);
+      // The lower part of c, at rest: it goes after it, and stays there though c is drawn 41 higher.
+      at(rowTop(2) + 35); at(rowTop(2) + 35);
+      expect(by()).toEqual({ a: "hidden", b: "0 -41px", c: "0 -41px", f: "0", f1: "0", f2: "0" });
+      // In the open folder, whose card grows.
+      at(rowTop(4) + 35);
+      expect(by()).toMatchObject({ f1: "0 -41px", f2: "0" });
+      expect(document.querySelector<HTMLElement>(`${section}[data-box]`)!.style.top).toBe("-41px");
+      w.fire(nav(), "drop", {}, { dataTransfer: data() });
+      expect(w.last("moveItem")).toEqual({ do: "moveItem", id: "a", url: "f", n: 1 });
+      expect(by(), "until the shell has moved it").toMatchObject({ a: "hidden", f1: "0 -41px" });
+    } finally {
+      window.getComputedStyle = styled;
+      delete (HTMLElement.prototype as { offsetParent?: unknown }).offsetParent;
+      if (top) Object.defineProperty(HTMLElement.prototype, "offsetTop", top);
+      if (high) Object.defineProperty(HTMLElement.prototype, "offsetHeight", high);
+    }
   });
   it("opens a tab whose click slipped into a drag of its own row (#7)", () => {
     show(list("a", "b"));

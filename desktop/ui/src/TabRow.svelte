@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "./l10n";
-  import { begin, drag, ends as dragEnds, overRow } from "./drag.svelte";
+  import { begin, drag, ends as dragEnds, listing, overRow } from "./drag.svelte";
   import AgentFace from "./AgentFace.svelte";
   import { marks as atWork } from "./agentPages.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
@@ -27,7 +27,7 @@
   } = $props();
   /** [SidebarRowView.fillLeading] a row in a folder starts after its indent, so the strip beside it stays empty. */
   const lead = $derived(depth ? `calc(${depth} * var(--indent))` : undefined);
-  const into = $derived(drag.over?.row === row.id && drag.over.at === "into");
+  const into = $derived(drag.over?.row === row.id && drag.over.at === "into" && !(row.folder && hand.cards && drag.id));
 
   const picked = $derived(hand.picks.includes(row.id));
   /** [updateRowDecor] On its way, while the pointer is over a list. */
@@ -74,11 +74,12 @@
   }
 
   const over = (event: DragEvent) => overRow(event, row, list, index, live);
+  const listed = listing(() => ({ row, list, index, live }));
   const start = (event: DragEvent) => begin(event, row, list, index, find);
 </script>
 
 {#snippet folder()}
-  <div out:leaves|global={{ id: row.id }} data-row={row.id} data-list={list} data-depth={depth} data-flat={row.kind === "tabs" && !hand.cards || undefined} class={["row", "folder", { into, faded: row.faded, dim, dragged, ringed: ring === row.id, picked, cards: hand.cards, coloured: hand.cards && !row.expanded && row.tint && row.tint.id !== "neutral" }]} style:--box={row.tint?.box} style:margin-left={lead} role="presentation" draggable="true" ondragstart={start} ondragend={(e) => dragEnds(e, row, send)}
+  <div out:leaves|global={{ id: row.id }} data-row={row.id} {@attach listed} data-list={list} data-depth={depth} data-flat={row.kind === "tabs" && !hand.cards || undefined} class={["row", "folder", { into, faded: row.faded, dim, dragged, ringed: ring === row.id, picked, cards: hand.cards, coloured: hand.cards && !row.expanded && row.tint && row.tint.id !== "neutral" }]} style:--box={row.tint?.box} style:margin-left={lead} role="presentation" draggable="true" ondragstart={start} ondragend={(e) => dragEnds(e, row, send)}
     ondragover={over} oncontextmenu={(e) => menu(e, row, pinned)}>
     <button class="open" style:color={row.tint?.title} aria-expanded={row.expanded === true} onclick={(e) => clickFolder(e, row, send)}
       {@attach tip(() => ({ text: "", folder: !row.expanded && renaming !== row.id && row.count ? row.id : undefined }))}>
@@ -115,18 +116,18 @@
   </div>
 {:else if drag.combine?.row === row.id && drag.tab}
   <!-- [CombineDropPreview] The tab under the pointer goes to one half, and a slot is where the other lands. -->
-  <div class={["row", "combine", { leading: drag.combine.leading }]} data-row={row.id} data-list={list} data-depth={depth} style:margin-left={lead} role="presentation" ondragover={over}>
+  <div class={["row", "combine", { leading: drag.combine.leading }]} data-row={row.id} {@attach listed} data-list={list} data-depth={depth} style:margin-left={lead} role="presentation" ondragover={over}>
     <span class="half"><Favicon url={row.url} {row} /><span class="title">{row.title}</span></span><i class="landing"></i>
   </div>
 {:else if row.split}
-  <div out:leaves|global={{ id: row.id }} data-row={row.id} data-list={list} data-depth={depth} class={["row", "split", look, { dim, dragged, into, ringed: ring === row.id }]} style:margin-left={lead} role="presentation" draggable="true" ondragstart={start}
+  <div out:leaves|global={{ id: row.id }} data-row={row.id} {@attach listed} data-list={list} data-depth={depth} class={["row", "split", look, { dim, dragged, into, ringed: ring === row.id }]} style:margin-left={lead} role="presentation" draggable="true" ondragstart={start}
     ondragend={(e) => dragEnds(e, row, send)} ondragover={over} oncontextmenu={(e) => menu(e, row, pinned)}>
     {#if look.selected}<i class="lit"></i>{/if}
     <SplitRow {row} {selected} {pinned} {renaming} {send} />
     {#if into}<span class="drop"><b><SpaceIcon icon={{ emoji: "", symbol: "rectangle.split.3x1" }} size={10} />{t("Add to Split")}</b></span>{/if}
   </div>
 {:else}
-  <div out:leaves|global={{ id: row.id }} data-row={row.id} data-list={list} data-depth={depth} class={["row", look, { dim, dragged, ringed: ring === row.id, faded: row.faded, shared: row.shared, away, over: over36, trails }, atWork.faces.has(row.id) && atWork.mark && `agent-${atWork.mark}`]} style:--tint={row.folder ? undefined : row.tint?.box} style:margin-left={lead} role="presentation" onpointermove={points} onpointerleave={() => (onIcon = false)} draggable="true" ondragstart={start}
+  <div out:leaves|global={{ id: row.id }} data-row={row.id} {@attach listed} data-list={list} data-depth={depth} class={["row", look, { dim, dragged, ringed: ring === row.id, faded: row.faded, shared: row.shared, away, over: over36, trails }, atWork.faces.has(row.id) && atWork.mark && `agent-${atWork.mark}`]} style:--tint={row.folder ? undefined : row.tint?.box} style:margin-left={lead} role="presentation" onpointermove={points} onpointerleave={() => (onIcon = false)} draggable="true" ondragstart={start}
     ondragend={(e) => dragEnds(e, row, send)} ondragover={over} oncontextmenu={(e) => menu(e, row, pinned)} {@attach tip(() => (row.previews && row.id !== selected && renaming !== row.id ? { text: "", site: row.id } : { text: renaming === row.id ? "" : row.title, at: "pointer", tab: row, pinned }))}>
     {#if look.selected}<i class="lit"></i>{/if}
     {#if away}<i class="region"></i>{/if}
@@ -181,6 +182,8 @@
   .cards .title { flex: 0 1 auto; padding-right: 16px; font-weight: 600; }
   .cards:hover, .coloured { background-color: var(--box); }
   .card > .cards:hover { background-color: transparent; }
+  /* [SidebarDragGap.boxGrowth] A closed folder grows round the gap in it. */
+  .grows::before { content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--rowFillInset)) 0 calc(-1 * var(--grow)); border-radius: var(--cardCorner); background: var(--box); transition: bottom 0.125s ease-out; }
   .turn { display: grid; flex: 1; justify-items: start; margin-left: calc(-10px - var(--tabTitleGap)); opacity: 0.7; }
   .turn.shut > :global(*) { rotate: -90deg; }
   .title.header { font-size: 13px; font-weight: 600; color: var(--sectionTitle); }
