@@ -102,6 +102,13 @@ const sliding = (c: Tint, x: number, y: number, w: number, field: number) => lif
 const pane = (x: number, y: number, w: number, h: number, text = 12) => box(x, y, w, h, 1, faint) + lines(x + 1.5, y + 1.5, 2, text, 1.2, 1.5);
 /** `columns` by 2 panes, 1.5 apart. */
 const panes = (columns: number, text: number): Page => (x, y, w, h) => { const pw = (w - 3 - (columns - 1) * 1.5) / columns, ph = (h - 4.5) / 2; return times(columns * 2, (i) => pane(x + 1.5 + (i % columns) * (pw + 1.5), y + 1.5 + Math.floor(i / columns) * (ph + 1.5), pw, ph, text)); };
+/** Yor's window with its own three buttons: above the page at the right, in a strip that slides over it, or over the sidebar's rows. */
+function buttoned(c: Tint, place: number): string {
+  const [above, slides, beside] = [place === 0, place === 1, place === 2], top = above ? 13 : 7;
+  const three = (x: number, y: number) => `<path d="M${x} ${y}h3M${x + 5} ${y - 1.5}h3v3h-3ZM${x + 10} ${y - 1.5}l3 3m0-3-3 3" fill="none" stroke="${c.ink}" stroke-width=".8"/>`;
+  return lift(clip(9, 5, 70, 46, 4, box(9, 5, 70, 46, 0, c.theme) + times(4, (i) => box(11.5, (beside ? 15 : 10) + i * 5.2, 13, 3.2, 1, white, o(i === 1 ? 0.95 : 0.45)))
+    + box(27, top, 50, 49 - top, 2.5, white) + lines(31, top + (slides ? 9 : 4), 5, 36) + (slides ? lift(box(9, 5, 70, 8, 0, white), 1) : "") + three(beside ? 11.5 : 62, 9))) + (slides ? cursor(44, 1) : "");
+}
 const field = (c: Tint, x: number, y: number, w: number) => box(x, y, w, 4.4, 1.2, c.ink, o(0.85)) + bar(x + 1.8, y + 1.5, w * 0.55, 1.4, white, o(0.9));
 
 /** [ArtAgentFace] A drop with a sharp corner at its top left, and two eyes. */
@@ -205,8 +212,8 @@ const all: Record<string, [Tint, (value: Values) => string]> = {
     : box(0, 0, 88, 56, 0, sky.bg) + win(sky, 9, 5, { edge: true }, (x, y, w) => box(x, y, w, 16, 0, sky.ink, o(0.7)) + glyph("arrow.up.left.and.arrow.down.right", x + w / 2, y + 8, 8, white) + lines(x + 4, y + 20, 4, 36)); }],
   edgeToEdgeRoundedCorners: [lavender, () => win(lavender, 9, 5, { edge: true, rounded: true }, text())],
   autoHideToolbar: [mint, () => hidden(mint)], revealToolbarAtOnce: [mint, () => hidden(mint)],
-  // Not on the Mac: the whole window's top comes in, its buttons with it.
-  windowButtons: [sky, () => win(sky, 9, 5, {}, text(5, 36, 4, 9)) + clip(9, 5, 70, 46, 4, lift(box(9, 5, 70, 8, 0, white) + lights(12, 7.9), 1)) + cursor(44, 1)],
+  // Not on the Mac: where the window's own buttons are, in the order of WindowButtonsPlace.
+  windowButtons: [sky, (value) => buttoned(sky, value("windowButtons", 0))],
   darkenWebsites: [mauve, () => win(mauve, 9, 5, {}, (x, y, w, h) => box(x, y, w, h, 0, "#242424") + lines(x + 4, y + 5, 5, 36, 2, 2.5, "#6b6b6b") + symbol("moon.fill", x + 38, y + 26, 9, "#e0e0e0"))],
   lightWebsites: [mauve, () => win(mauve, 5, 4, { w: 52, h: 36 }, (x, y, w, h) => box(x, y, w, h, 0, "#242424") + lines(x + 3, y + 4, 4, 24, 2, 2.5, "#6b6b6b") + symbol("moon.fill", x + 24, y + 22, 6, "#e0e0e0"))
     + win(mauve, 31, 16, { w: 52, h: 36 }, (x, y) => lines(x + 3, y + 4, 4, 24) + symbol("sun.max.fill", x + 23, y + 21, 7, lemon.ink))],
