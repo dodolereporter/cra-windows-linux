@@ -72,7 +72,6 @@ void ExtensionSettings() {
   orders.clear();
   Expect(Send("{\"do\":\"extensionList\",\"title\":\"share\"," + its + ",\"text\":\"Default\\n" + work + "\"}") && Lists("listExtensions", work, "[]") &&
          Ordered("\"do\":\"addPackage\",\"json\":\"/packages/ublock.crx\",\"profile\":\"" + work + "\",\"text\":\"fkgkibajhfbepljeaefdnfnegdcjomkh\"") && !Ordered("addExtension"), "and the other gets its own releases' file");
-  orders.clear();
   Expect(Lists("addPackage\",\"json\":\"/packages/ublock.crx", work, "") && Lists("listExtensions", work, std::string(blocker).replace(blocker.find("false"), 5, "true")) && Ordered("\"do\":\"switchExtension\",\"n\":0,\"profile\":\"" + work + "\""), "off, as it is at home");
   Expect(Send("{\"do\":\"extensionList\",\"title\":\"remove\"," + its + "}") && Send("{\"do\":\"dialog\",\"n\":0}") && Lists("listExtensions", "Default", "[]"), "put away");
 
