@@ -113,3 +113,10 @@ export const menuEase = bezier(0.215, 0.61, 0.355, 1);
 export const grow = (_: Element): TransitionConfig => ({ duration: moves() ? 100 : 0, easing: (t) => t, css: (t) => `scale: ${0.95 + 0.05 * menuEase(t)}; opacity: ${menuEase(Math.min(1, 2 * t))}` });
 /** And gone in 70. */
 export const go = (_: Element): TransitionConfig => ({ duration: going(70), easing: menuEase, css: (t) => `scale: ${0.95 + 0.05 * t}; opacity: ${t}` });
+
+/** A menu closes as macOS's, whose usual times these are (Cra's menus are the system's, not in its code): the row chosen blinks once, then all of it fades. */
+export const menuLook = { blink: 75, fade: 150 };
+export function away(node: Element): TransitionConfig {
+  const { blink, fade } = menuLook, wait = moves() && node.querySelector(".chosen") ? blink : 0;
+  return { delay: wait, duration: going(wait + fade) && fade, css: (t) => `opacity: ${t}` };
+}

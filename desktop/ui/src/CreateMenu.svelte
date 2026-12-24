@@ -8,7 +8,7 @@
     return { x, y: Math.max(4, top - 10 - size[1]!), tail: clamp(middle - x - 3.5, 18, wide - 18) };
   }
   /** [SidebarCreationMenuView.shortcutText] Shift and = make a +, and it reads so. */
-  export const written = (keys: string) => keys.replace("Shift+=", "+");
+  export const written = (keys: string) => keys.replace(/Shift\+=$/, "+");
 </script>
 <script lang="ts">
   // The + menu (SidebarCreationMenu): Arc's, in the space's colours.

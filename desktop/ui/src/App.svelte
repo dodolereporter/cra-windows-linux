@@ -26,7 +26,7 @@
   import MediaPreview from "./MediaPreview.svelte";
   import { createMenu, shareMenu, type MenuItem } from "./menus";
   import { fingers, lifted } from "./touch";
-  import { moves, sidebarEase, sidebarMs, spaceMs } from "./motion";
+  import { lingers, moves, sidebarEase, sidebarMs, spaceMs } from "./motion";
   import { Pager } from "./pager.svelte";
   import { colours as coloursOf } from "./palette";
   import { pressPin } from "./pins";
@@ -526,6 +526,13 @@
     // The next one's place is told with this one's going.
     return () => { covers.delete(mine); queueMicrotask(() => send({ do: "notice", at: [...covers.values()] })); };
   };
+  // What closes over the page is seen to its end: the interface stays in front, with nowhere that takes a click, and the page has its keys at once.
+  lingers.over = (ms) => {
+    const mine = Symbol();
+    covers.set(mine, [0, 0, 0, 0]);
+    send({ do: "notice", at: [...covers.values()] });
+    setTimeout(() => { covers.delete(mine); send({ do: "notice", at: [...covers.values()] }); }, ms + 50);
+  };
   /** Settings ▸ Click beside the Library closes it: the press goes no further, nor a second one while it leaves. */
   const leaveBeside = (e: PointerEvent) => { if (e.button === 0 && shell?.library) send({ do: "library", title: "leave" }); };
   // A tab over the panes: a room opens where it would go.
@@ -623,14 +630,12 @@
 {#if shell?.little && space}
   <div class={["window", { caption: shell.caption, full }]} style={colours} style:color-scheme="light dark" bind:this={frame} {@attach fingers}>
     <Little bind:this={littleOver} little={shell.little} easel={shell.easels?.[0]} caption={!!shell.caption} back={shell.back} bar={!!shell.bar} line={shell.handoff ? bannerHeight : banner(shell.little.id)} float={shell.floatBar} bind:page {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />
-    {#if menu}<Menu {...menu} {send} pick={pickIcon} close={closeMenu} />{/if}
     <PageOver extras={shell.page} {spot} {cover} {send} />
     <Agents headers={shell.headers} handoff={shell.handoff} {spot} {whole} {cover} {send} />
     {@render captures()}
-    {#if menu}<Menu {...menu} {send} pick={pickIcon} close={closeMenu} />{/if}
     {#if shell.bar}<CommandBar bar={shell.bar} dark={shell.little.card} little={shell.little.card ? "card" : "window"} {send} />{/if}
     {#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}
-    {#if menu}<Menu {...menu} {send} pick={pickIcon} close={closeMenu} />{/if}
+    {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} close={closeMenu} />{/if}
     {#if shell.permission}<div class="under">{#key shell.permission.n}<Permission permission={shell.permission} sidebar={false} width={0} {cover} {send} />{/key}</div>{/if}
     {#if shell.caption && !shell.little.card && (!shell.little.floats || shell.floatBar?.out)}<WindowButtons dark={!shell.little.tones.light} {told} {send} />{/if}
     {#if shell.toast}<Toast toast={shell.toast} little {cover} {send} />{/if}
@@ -721,7 +726,7 @@
     {#if shell.siteControls}<SiteControls controls={shell.siteControls} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
     {#if media}<MediaPreview library={shell.library} {...media} width={around} height={tall} still={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} close={() => (media = undefined)} />{/if}
     {#if making}<CreateMenu {...making} rows={createMenu(space, shell)} tones={space.palette.menu} keys={shell.tipKeys} width={around} {send} close={() => (making = undefined)} />{/if}
-    {#if menu}<Menu {...menu} {send} pick={pickIcon} close={closeMenu} />{/if}
+    {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} close={closeMenu} />{/if}
     {#if picking && picked}<IconPicker {...picking} {...picked} {send} close={() => (picking = undefined)} />{/if}
     {#if shell.update}<Update update={shell.update} {send} />{/if}
     {#if shell.shareCra}<ShareCra share={shell.shareCra} {send} />{/if}

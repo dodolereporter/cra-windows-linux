@@ -257,11 +257,11 @@ describe("the window", () => {
       tell(folder());
       const open = () => { header().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); };
       open();
-      expect([...document.querySelectorAll(".menu > button, .menu > .sub > button")].map((e) => e.textContent!.trim())).toEqual(
+      expect([...document.querySelectorAll(".veil > .menu > .rows > button, .veil > .menu > .rows > .sub > button")].map((e) => e.textContent!.trim())).toEqual(
         ["RSS Feed", "Move to", "Icon Color", "Rename…", "Copy All Links as Markdown", "Delete Live Folder"]);
       expect(document.querySelector(".menu [data-plugin='cra.rss']")).not.toBeNull();
       choose("RSS Feed");
-      expect(document.querySelector(".menu .menu p")!.textContent).toBe("Updated just now");
+      expect(document.querySelector(".menu .under p")!.textContent).toBe("Updated just now");
       choose("Fetch Interval");
       expect(marked()).toEqual(["15 minutes"]);
       choose("5 minutes");
@@ -279,7 +279,7 @@ describe("the window", () => {
     it("is made from the space's menu, where one there asks to go", () => {
       tell(folder());
       menuOn("h1");
-      expect([...document.querySelectorAll(".menu > button, .menu > .sub > button")].map((e) => e.textContent!.trim()).slice(5, 8)).toEqual(["New Folder", "Live Folders", "Export “Studio” into Folder"]);
+      expect([...document.querySelectorAll(".veil > .menu > .rows > button, .veil > .menu > .rows > .sub > button")].map((e) => e.textContent!.trim()).slice(5, 8)).toEqual(["New Folder", "Live Folders", "Export “Studio” into Folder"]);
       choose("Live Folders");
       expect(marked()).toEqual(["The News"]);
       choose("RSS Feed…");
@@ -361,7 +361,7 @@ describe("the window", () => {
     it("opens another tab, or a file", () => {
       const chip = home().querySelector<HTMLElement>(".chip")!;
       chip.click(); flushSync();
-      const rows = () => [...document.querySelectorAll<HTMLElement>("[role=menu] > *")];
+      const rows = () => [...document.querySelectorAll<HTMLElement>(".menu > .rows > *")];
       expect(rows().slice(-2).map((r) => r.textContent)).toEqual(["", "Open File…"]);
       expect(rows().length).toBeGreaterThan(2);
       expect(rows().at(-1)!.querySelector("svg")).not.toBeNull();
@@ -1586,7 +1586,7 @@ describe("the window", () => {
     const shelf = () => document.querySelector<HTMLElement>("aside[aria-label=Library]")!, tiles = () => [...shelf().querySelectorAll<HTMLElement>(".tile[title]:not([role])")];
     const over = () => document.querySelector<HTMLElement>("[role=dialog]"), name = () => over()?.querySelector("strong")!.textContent;
     const closed = () => vi.waitFor(() => { flushSync(); expect(over()).toBeNull(); });
-    const menu = (on: Element) => { on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); return [...document.querySelectorAll("[role=menu] > *")].map((e) => e.tagName === "HR" ? "—" : e.textContent!.trim()); };
+    const menu = (on: Element) => { on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); return [...document.querySelectorAll(".menu > .rows > *")].map((e) => e.tagName === "HR" ? "—" : e.textContent!.trim()); };
     click("Library");
     const tab = shelf().querySelector<HTMLElement>("[role=tab][aria-label=Media]")!;
     expect(menu(tab)).toEqual(["Show media", "Documents✓", "Desktop✓", "Screenshots✓", "Downloads✓"]);
@@ -1689,7 +1689,7 @@ describe("the window", () => {
     cards()[0]!.querySelector<HTMLElement>("[aria-label='Clear Today']")!.click();
     expect(sent).toContainEqual({ do: "act", id: expect.any(String), title: "clearToday" });
   });
-  const boostMenuOn = (on: Element) => { on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); return [...document.querySelectorAll("[role=menu] > *")].map((e) => e.tagName === "HR" ? "—" : e.textContent!.trim()); };
+  const boostMenuOn = (on: Element) => { on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); return [...document.querySelectorAll(".menu > .rows > *")].map((e) => e.tagName === "HR" ? "—" : e.textContent!.trim()); };
   it("lists the Library's Boosts: visits, turns, renames, shares and deletes them", () => {
     const shelf = () => document.querySelector<HTMLElement>("aside[aria-label=Library]")!, rows = () => [...shelf().querySelectorAll<HTMLElement>(".row")];
     const part = (i: number, of: string) => rows()[i]!.querySelector<HTMLElement>(of)!;

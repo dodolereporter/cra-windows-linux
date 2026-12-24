@@ -5,7 +5,7 @@ import { chooseIcon } from "./extensionIcons.svelte";
 import type { IconName } from "./Icon.svelte";
 import type { AppMenuRow, Command, Download, IconOf, LiveMenuRow, PaneMenuRow, PaneState, Row, ShellState, Space, Swatch, Tile, TileMenuRow } from "./host";
 
-export type MenuItem = { title: string; /** Its shortcut. */ keys?: string; run?: Command; off?: boolean; on?: boolean; note?: true; /** Under the row before it. */ indent?: boolean; /** Folders deep. */ depth?: number; /** The interface's own. */ pick?: () => void; /** A page, its icon before the title. */ page?: string; /** One of Cra's. */ glyph?: IconName; /** A 12 px dot of that colour, hollow without one [TileColor.swatch]. */ dot?: string; /** Opens the system's colours: what is picked goes to `act`. */ colour?: { id: string; act: string; value?: string }; /** Opens the icon picker at what shows this one's icon: in the dock, a card or the sidebar. */ icon?: { id: string; at: "sidebar" | "dock" | "card" }; /** A space's own, before its name. */ space?: IconOf; /** All of a name cut short. */ tip?: string; under?: MenuItem[]; /** A row of colours for the tab or group `id`: `drawn` is ringed, and a click on its `own` takes it off. */ colours?: { id: string; swatches: Swatch[]; drawn?: string; own?: boolean }; /** A live folder plugin, whose icon it has. */ mark?: string } | "line";
+export type MenuItem = { title: string; /** Its shortcut. */ keys?: string; run?: Command; off?: boolean; on?: boolean; note?: true; /** Under the row before it. */ indent?: boolean; /** Folders deep. */ depth?: number; /** The interface's own. */ pick?: () => void; /** A page, its icon before the title. */ page?: string; /** One of Cra's. */ glyph?: IconName; /** A 12 px dot of that colour, hollow without one [TileColor.swatch]. */ dot?: string; /** A container's: 9 px, with no edge. */ disc?: true; /** Opens the system's colours: what is picked goes to `act`. */ colour?: { id: string; act: string; value?: string }; /** Opens the icon picker at what shows this one's icon: in the dock, a card or the sidebar. */ icon?: { id: string; at: "sidebar" | "dock" | "card" }; /** A space's own, before its name. */ space?: IconOf; /** All of a name cut short. */ tip?: string; under?: MenuItem[]; /** A row of colours for the tab or group `id`: `drawn` is ringed, and a click on its `own` takes it off. */ colours?: { id: string; swatches: Swatch[]; drawn?: string; own?: boolean }; /** A live folder plugin, whose icon it has. */ mark?: string } | "line";
 
 const act = (id: string, title: string, url?: string): Command => ({ do: "act", id, title, ...(url ? { url } : {}) });
 /** SpaceMenuTitle: a space's name keeps 24 characters in a menu, whatever is around it. */
@@ -56,7 +56,7 @@ function containers(row: Row, space: Space): MenuItem[] {
   const own = row.container?.id;
   if (!space.containers || (space.containers.off && !own)) return [];
   return [{ title: t("Move to Container"), under: [{ title: t("No Container"), on: !own, run: act(row.id, "moveToContainer") }, "line",
-    ...space.containers.list.map((c): MenuItem => ({ title: c.name, dot: c.color, on: c.id === own, run: act(row.id, "moveToContainer", c.id) })), ...(space.containers.list.length ? ["line" as const] : []),
+    ...space.containers.list.map((c): MenuItem => ({ title: c.name, dot: c.color, disc: true, on: c.id === own, run: act(row.id, "moveToContainer", c.id) })), ...(space.containers.list.length ? ["line" as const] : []),
     { title: t("New Container"), run: act(row.id, "newContainer") }] }];
 }
 
@@ -238,7 +238,7 @@ export function spaceMenu(space: Space, shell: Pick<ShellState, "spaces" | "prof
     setProfile: () => ({ title: t("Set Profile"), under: [...(shell.profiles ?? []).map((p): MenuItem => ({ title: p.name, on: p.id === space.profile, run: { do: "setProfile", id: space.id, ...(p.id ? { title: p.id } : {}) } })), "line",
       { title: t("New Profile…"), run: { do: "profileDialog", on: true, id: space.id } }] }),
     defaultContainer: () => ({ title: t("Default Container"), under: [{ title: t("No Container"), on: !space.containers?.usual, run: press("defaultContainer") }, "line",
-      ...(space.containers?.list ?? []).map((c): MenuItem => ({ title: c.name, dot: c.color, on: c.id === space.containers?.usual, run: press("defaultContainer", c.id) }))] }),
+      ...(space.containers?.list ?? []).map((c): MenuItem => ({ title: c.name, dot: c.color, disc: true, on: c.id === space.containers?.usual, run: press("defaultContainer", c.id) }))] }),
     searchEngine: () => ({ title: t("Search Engine"), under: [{ title: menu.usual, on: !menu.engine, run: { do: "spaceEngine", id: space.id } }, "line",
       ...menu.engines.map((e): MenuItem => ({ title: e.name, on: e.keyword === menu.engine, run: { do: "spaceEngine", id: space.id, title: e.keyword } }))] }),
     newFolder: () => ({ title: shell.cards ? t("New Group") : t("New Folder"), off: !!shell.cards && shell.standalone, run: press("newFolder") }),
