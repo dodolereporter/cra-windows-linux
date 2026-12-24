@@ -481,7 +481,8 @@
         { do: "pageBounds", x: r.x, y: r.y, width: r.width, height: r.height, corner: round },
         // The button's place in the address field, drawn or not.
         { do: "sites", at: shell?.little ? rects("[data-sites]") : inBar ? [inBar] : beside && !reveal ? [[right ? around - off - 40 : off + width - 40, off + 50 + (buttoned && right && !shell?.navigationInBar && width < 290 ? 32 : 0), 28, 28]] : [] },
-        { do: "drag", at: rects(over && stripFree && !shell?.panel && (busy || !shell?.home?.searching) ? ".strip, main [data-drag]" : "[data-drag]"), but: rects("[data-control]"), over: stripFree || !!shell?.panel },
+        // Held out over the page, the sidebar covers the bar that moves the window: its favorites take the clicks there.
+        { do: "drag", at: rects(over && stripFree && !shell?.panel && (busy || !shell?.home?.searching) ? ".strip, main [data-drag]" : "[data-drag]"), but: rects("[data-control], aside.floating > .column"), over: stripFree || !!shell?.panel },
         { do: "windowButtons", at: rects("[data-caption]") },
         { do: "sidePanelPlace", at: panelled && panelPage ? [(({ x, y, width, height }) => [x, y, width, height])(panelPage.getBoundingClientRect())] : [], corners: shell?.extensionLook?.headerAbove ? [round, round, round, round] : [0, 0, round, round] },
       ];

@@ -2410,6 +2410,10 @@ describe("Windows' own buttons, and one address", () => {
     expect([has("aside header.headless"), has("aside header .toggle")]).toEqual([0, 1]);
     alter({ caption: true, sidebar: false, floating });
     expect([has("aside header.headless"), has("aside header .toggle")]).toEqual([1, 0]);
+    // Its favorites are over that bar, which moves the window: they are not part of what does.
+    expect(has("aside.floating > .column .favorites")).toBeGreaterThan(0);
+    const spares = (sent.filter((c) => c.do === "drag").at(-1) as { but: number[][] }).but.length;
+    expect(spares).toBe(document.querySelectorAll("[data-control]").length + 1);
     // Without that bar the row has them.
     alter({ caption: true, sidebar: false, floating, addressInBar: false, navigationInBar: false });
     expect([has("aside header.headless"), has("aside header .toggle")]).toEqual([0, 1]);
