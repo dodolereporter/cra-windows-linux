@@ -120,6 +120,9 @@ export function begin(event: DragEvent, row: Row, list: string, index: number, f
 
 /** Ctrl, as everywhere on Windows and Linux, or Alt as on the Mac: a copy of the tab goes there [SidebarOptionDrop]. */
 const copies = (event: DragEvent) => event.ctrlKey || event.altKey;
+/** Let go here it would be a copy of the one tab, which also goes beside it. */
+let copying = false;
+const stays = (list: string, index: number) => !copying && drag.rows.length === 1 && drag.from === list && (index === drag.at || index === drag.at! + 1);
 /** A drag over the sidebar that did not begin in it: a row of another window, or something from outside. */
 export function arrives(event: DragEvent, find: (id: string) => Row | undefined) {
   const data = event.dataTransfer;
@@ -148,6 +151,7 @@ export function overRow(event: DragEvent, row: Row, list: string, index: number,
   if (!drag.id && !drag.outside || gaps()) return;
   event.stopPropagation();
   drag.listed = true;
+  copying = copies(event) && !!drag.tab && drag.rows.length === 1;
   const node = event.currentTarget as HTMLElement, nav = node.closest("nav"), box = node.getBoundingClientRect();
   if (nav) scrollNear(event, nav);
   onto({ row, list, index, live }, (event.clientY - box.y) / box.height, event.clientX < box.x + box.width / 2);
@@ -157,7 +161,7 @@ export function overRow(event: DragEvent, row: Row, list: string, index: number,
 function onto({ row, list, index, live }: Listed, share: number, leading: boolean) {
   const carried: Carried = {
     what: drag.outside ? "link" : drag.tab && drag.rows.every((r) => !r.folder && !r.split) ? "tabs" : "rows", count: drag.rows.length || 1,
-    at: drag.from === list ? drag.at : undefined, folder: drag.rows.some((r) => r.folder), tidy: drag.rows.some((r) => r.kind === "tabs"),
+    at: drag.from === list && !copying ? drag.at : undefined, folder: drag.rows.some((r) => r.folder), tidy: drag.rows.some((r) => r.kind === "tabs"),
   };
   const under = { kind: row.folder ? "folder" as const : row.split ? "split" as const : "tab" as const, index, open: !!row.expanded, panes: row.children.length || 1,
                   live: live || !!row.live, tidy: row.kind === "tabs", own: drag.own.has(row.id), first: !!drag.id && row.children[0]?.id === drag.id };
@@ -189,7 +193,7 @@ function onCards(event: DragEvent, nav: HTMLElement): boolean {
   const goes = (list: string, index: number, row: string, at: Place, into?: Listed) => {
     hold();
     drag.combine = undefined;
-    const no = drag.own.has(list) || drag.rows.length === 1 && drag.from === list && (index === drag.at || index === drag.at! + 1) || into && ((into.live || into.row.live) && drag.from !== list || tidy || into.row.kind === "tabs" && folder);
+    const no = drag.own.has(list) || stays(list, index) || into && ((into.live || into.row.live) && drag.from !== list || tidy || into.row.kind === "tabs" && folder);
     if (no) drag.over = undefined;
     else if (drag.over?.row !== row || drag.over.at !== at || drag.over.index !== index) drag.over = { list, index, row, at };
     return true;
@@ -213,6 +217,7 @@ export function overLists(event: DragEvent, of: (id: string) => { pinnedList: st
   if (drag.id || to) event.preventDefault();
   if (!nav || !to) { nowhere(); drag.listed = undefined; return; }
   drag.listed = true;
+  copying = copies(event) && !!drag.tab && drag.rows.length === 1;
   scrollNear(event, nav);
   if (gaps() && onCards(event, nav)) return;
   hold();
@@ -225,7 +230,7 @@ export function overLists(event: DragEvent, of: (id: string) => { pinnedList: st
   const pinned = !blank && !!line && y < line.y + line.height / 2, list = pinned ? to.pinnedList : to.todayList, first = rows(list);
   const index = first && y < first.y ? 0 : (pinned ? to.pinned : to.today).length;
   // Beside itself it goes nowhere.
-  const still = drag.rows.length === 1 && drag.from === list && (index === drag.at || index === drag.at! + 1);
+  const still = stays(list, index);
   const next = still ? undefined : { list, index, row: "end" }, was = drag.over;
   if (was?.list !== next?.list || was?.index !== next?.index || was?.row !== next?.row) drag.over = next;
 }
