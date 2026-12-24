@@ -175,8 +175,11 @@ test("agents_test", async () => {
   await until("the settings again", () => has(".status input"));
   await ui.click(".status input");
   await send({ do: "closeSettings" });
-  await Promise.race([second.gone, sleep(10000).then(() => { throw new Error("the agent is still connected"); })]);
-  is("off, every agent is out", !existsSync(place) || wine);
+  // Its bridge may outlive the connection, for a Yor that restarts (#2567), but nothing answers it any more.
+  await until("off, every agent is out", () => !existsSync(place) || wine);
+  const told = await Promise.race([second.gone.then(() => "gone"), second.call("tabs_list", {}, true)]);
+  is("and is refused", told === "gone" || !told.includes("http"), told);
+  console.log(`# told: ${told}`);
   is("nobody opened a window for it", !opened.some((o) => o.includes("popup")) && asked.length > 0);
   await quit();
 });

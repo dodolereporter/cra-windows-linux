@@ -13,7 +13,12 @@ test("icon_test", async () => {
     await until("the picker opens", () => ui.eval(`!!document.querySelector("[aria-label='Space icon']")`));
   };
   const tab = (name) => ui.eval(`[...document.querySelectorAll("[aria-label='Space icon'] [role=radio]")].find((e) => e.textContent === "${name}").click()`);
-  const shut = () => until("it closes", async () => !(await ui.eval(`!!document.querySelector("[aria-label='Space icon']")`)));
+  // It stays open after a pick, to try another; Esc clears a search first, then closes it.
+  const shut = async () => {
+    await sleep(400);
+    if (!(await ui.eval(`!!document.querySelector("[aria-label='Space icon']")`))) throw new Error("a pick closed the picker");
+    await until("Escape closes it", async () => { await ui.key("Escape", 27); await sleep(300); return !(await ui.eval(`!!document.querySelector("[aria-label='Space icon']")`)); });
+  };
   await open();
   await sleep(400);
   picture("emoji");
@@ -56,7 +61,6 @@ test("icon_test", async () => {
   await sleep(300);
   picture("image-chosen");
   await until("tinting is a switch", () => ui.eval(`(() => { const c = document.querySelector("[aria-label='Space icon'] input[type=checkbox]"); if (c?.checked) c.click(); return !!c && !document.querySelector("h1 .emoji i.tinted") && !!document.querySelector("h1 .emoji i"); })()`));
-  await ui.key("Escape", 27);
   await shut();
   await sleep(700);
   await quit();
