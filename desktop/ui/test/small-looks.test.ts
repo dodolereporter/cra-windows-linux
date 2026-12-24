@@ -12,6 +12,12 @@ describe("Settings ▸ Shortcuts [ShortcutKeyCap]", () => {
     expect(of(".line + .line::before")).toContain("left: 24px; right: 24px;");
     expect(of(".basics")).toContain("height: 36px;");
   });
+  it("a chip being recorded sends out Arc's ring [ShortcutChipRipple]", () => {
+    const m = core("ShortcutChipRipple"), file = readFileSync("src/Settings.svelte", "utf8"), n = (name: string) => number(m, name);
+    expect(file).toContain(`animation: ring ${n("period")}s ${n("wait")}s infinite;`);
+    expect(file).toContain(`opacity: ${n("strength")}; animation-timing-function`);
+    expect(file).toContain(`${Math.round((n("duration") / n("period")) * 1e5) / 1e3}%, 100% { inset: ${-1 - n("reach")}px;`);
+  });
 });
 
 describe("under the pointer, as the Mac measured Arc", () => {

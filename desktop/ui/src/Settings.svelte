@@ -432,7 +432,13 @@
   .command span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chip { flex: none; min-width: 64px; height: 24px; padding: 0 8px; border-radius: 5.5px; font: 500 12px/24px var(--font); text-align: center; white-space: nowrap; color: light-dark(rgb(0 0 0 / 0.6), rgb(255 255 255 / 0.85)); background: light-dark(#fff, rgb(255 255 255 / 0.08)); box-shadow: inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / 0.035)); }
   .chip:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
-  .chip.on { color: var(--accent); background: rgb(255 255 255 / 0.8); box-shadow: inset 0 0 0 1px var(--accent); outline: 0; }
+  .chip.on { position: relative; color: var(--accent); background: rgb(255 255 255 / 0.8); box-shadow: inset 0 0 0 1px var(--accent); outline: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .chip { transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out; }
+    /* [ShortcutChipRipple] a ring leaves it half a second in, then every 1.2 s: 4 out in 0.7 s, slower and fainter as it goes. */
+    .chip.on::after { content: ""; position: absolute; inset: -1px; border: 1px solid var(--accent); border-radius: 6.5px; opacity: 0; pointer-events: none; animation: ring 1.2s 0.5s infinite; }
+  }
+  @keyframes ring { 0% { inset: -1px; border-radius: 6.5px; opacity: 0.7; animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); } 58.333%, 100% { inset: -5px; border-radius: 10.5px; opacity: 0; } }
   .detail { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; }
   .caps { display: flex; flex-wrap: wrap; gap: 6px; }
   /* [ShortcutKeyCap, ShortcutKeyCapColors] The accent's rim, and a cap from it 85 to 67 % of the way to white. */
