@@ -92,7 +92,8 @@ export interface SettingRow { id: string; title: string; detail: string; value: 
   ticks?: boolean;
   buttons?: { value: string; title: string }[]; busy?: boolean;
   /** A row that only tells something, and in red. */
-  note?: string; failed?: boolean }
+  note?: string; failed?: boolean;
+  /** A white glyph on a colour before its name. */ tile?: { symbol: string; colour: "blue" | "purple" } }
 /** "adaway", "anudeep" or a list's address. */
 export interface BlockListRow { id: string; name: string; detail: string; on: boolean; count?: string; fetching: boolean; failure?: string; removable: boolean }
 export interface BlockListsState {
@@ -245,7 +246,7 @@ export interface SettingsState { agents?: AgentSettings;
   asksDefault?: boolean;
   engines?: EnginesState; profiles?: ProfilesState;
   page: string; tab: string; tabs: { id: string; title: string; first: string; pages: { id: string; title: string }[] }[];
-  sections: { title?: string; rows: SettingRow[]; footnote?: string; buttons?: { value: string; title: string }[] }[];
+  sections: { title?: string; rows: SettingRow[]; footnote?: string; buttons?: { value: string; title: string }[]; /** What it is about, in place of its title. */ intro?: string; /** Boxes to tick, without lines. */ checks?: boolean }[];
   shortcuts?: ShortcutRow[]; /** `current`: the tab in front, when it is one of them. */ pinShortcuts?: { groups: { title: string; rows: PinShortcut[] }[]; current?: string };
   /** Why the keys recorded for `id` weren't taken. */ shortcutNote?: { id: string; text: string }; priorities?: { id: string; title: string; subtitle: string }[];
 }

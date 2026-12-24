@@ -75,10 +75,10 @@ import Testing
 
     @Test func thePlayersColourNeedsThePlayer() {
         var settings = AppSettings()
-        func ids() -> [String] { DesktopSettings.sections(.sidebar, settings)[0].rows.map(\.id) }
-        #expect(ids().suffix(3) == ["sidebarPlayer", "nowPlayingTint", "nowPlayingStyle"])
+        func ids() -> [String] { DesktopSettings.sections(.sidebar, settings).last?.title == "Player" ? DesktopSettings.sections(.sidebar, settings).last!.rows.map(\.id) : [] }
+        #expect(ids() == ["sidebarPlayer", "nowPlayingTint", "nowPlayingStyle"])
         settings.sidebarPlayer = false
-        #expect(ids().last == "sidebarPlayer")
+        #expect(ids() == ["sidebarPlayer"])
     }
 
     /// KeepActiveSitesView: the sites of open tabs no entry covers, those with most tabs first.
@@ -139,8 +139,8 @@ import Testing
     /// DesignPages.swift and TabsLinksPages.swift: the rows, and the one that hangs on another.
     @Test func designAndTabsHaveTheMacsRows() throws {
         func ids(_ page: DesktopSettings.Page, _ settings: AppSettings = AppSettings()) -> [String] { DesktopSettings.sections(page, settings).flatMap(\.rows).map(\.id) }
-        #expect(ids(.sidebar) == ["spaceHeader", "translucentSidebar", "sidebarFollowsPage", "sidebarSide", "floatingSidebarOutline", "libraryClickBesideCloses", "sidebarPlayer", "nowPlayingTint", "nowPlayingStyle", "tabSize", "tabColors", "selectedTabGlow", "tabHoverCard", "swipeBetweenSpaces", "favoriteLogoOutline", "favoritesPerRow", "stretchLastFavoritesRow", "narrowSidebar",
-                                  "folderCards", "showLoadedTabsInClosedFolders", "moreFolderIcons"])
+        #expect(ids(.sidebar) == ["spaceHeader", "translucentSidebar", "sidebarFollowsPage", "sidebarSide", "floatingSidebarOutline", "libraryClickBesideCloses", "tabSize", "tabColors", "selectedTabGlow", "tabHoverCard", "favoriteLogoOutline", "favoritesPerRow", "stretchLastFavoritesRow", "narrowSidebar",
+                                  "folderCards", "showLoadedTabsInClosedFolders", "moreFolderIcons", "sidebarPlayer", "nowPlayingTint", "nowPlayingStyle"])
         let never = try #require(DesktopSettings.setting("spaceHeader", to: "never", in: AppSettings()))
         #expect(!never.showSpaceHeader && SpaceHeaderChoice(never) == .never && DesktopSettings.setting("spaceHeader", to: "sometimes", in: never) == nil)
         let row = try #require(DesktopSettings.sections(.sidebar, AppSettings())[2].rows.first { $0.id == "favoritesPerRow" })
@@ -181,6 +181,17 @@ import Testing
         let row = try #require(DesktopSettings.sections(.behavior, two).flatMap(\.rows).first { $0.id == "fadeUnloadedTabs" })
         #expect(row.value == "favorites,today" && row.ticks == true && row.options?.map(\.title) == ["Off", "Favorites", "Pinned tabs", "Today tabs"])
         #expect(DesktopSettings.setting("fadeUnloadedTabs", to: "favorites,nonsense", in: two) == nil)
+    }
+
+    /// PreviewsPage, LinksPane and SettingsTileRow: what a page says first, its boxes to tick, and the coloured tiles.
+    @Test func pagesAreIntroducedAsOnTheMac() {
+        let views = DesktopSettings.sections(.views, AppSettings()), previews = DesktopSettings.sections(.previews, AppSettings())
+        #expect(views.map { $0.intro?.prefix(16) } == ["Little Window is", "Peek is a way to", nil] && views.map(\.title) == ["Little Window", "Peek", "Split View"])
+        #expect(previews.count == 1 && previews[0].intro?.hasPrefix("Save a click!") == true && previews[0].checks == true && views.allSatisfy { $0.checks == nil })
+        func tiles(_ page: DesktopSettings.Page) -> [String] { DesktopSettings.sections(page, AppSettings()).flatMap(\.rows).compactMap { row in row.tile.map { "\(row.id) \($0.symbol) \($0.colour)" } } }
+        #expect(tiles(.environment) == ["soundEffects speaker.wave.2.fill blue", "showLaunchAnimation sparkles blue", "swipeBetweenSpaces hand.draw.fill blue"])
+        #expect(tiles(.pages) == ["shareThemeWithWebsites paintpalette.fill purple", "boostsEnabled paintbrush.fill purple"])
+        #expect(tiles(.behavior).first == "autoPictureInPicture play.square purple" && tiles(.sidebar).isEmpty)
     }
 
     /// #1089's search over these rows; a hidden one lights the one it hangs on.

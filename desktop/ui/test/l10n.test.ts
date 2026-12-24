@@ -119,7 +119,7 @@ function plain(file: string): string[] {
     if (node.type === "Attribute" && !["title", "aria-label", "placeholder", "alt", "label", "tip"].includes(node.name as string) && (node.name === "class" || Array.isArray(node.value))) return;
     const text = node.type === "Text" ? node.data as string : node.type === "Literal" && typeof node.value === "string" ? node.value
       : node.type === "TemplateLiteral" ? (node.quasis as { value: { cooked: string } }[]).map((q) => q.value.cooked).join("%@") : undefined;
-    if (text !== undefined && !compared && reads(text) && !same.has(text.trim()) && !/px|var\(--|rgb|svg|url\(|ms linear|^M\s?\d/.test(text)) out.push(`${file}: ${text.trim()}`);
+    if (text !== undefined && !compared && reads(text) && !same.has(text.trim()) && !/px|var\(--|rgb|svg|url\(|ms linear|^M\s?\d|^<[a-z]|^mask:/.test(text)) out.push(`${file}: ${text.trim()}`);
     const compares = node.type === "BinaryExpression" && /[=!]==?/.test(node.operator as string);
     for (const [key, value] of Object.entries(node)) {
       if (["type", "start", "end", "loc", "parent", "metadata", "leadingComments", "trailingComments"].includes(key) || (node.type === "Property" && key === "key")) continue;

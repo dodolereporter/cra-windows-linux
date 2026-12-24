@@ -886,6 +886,13 @@
 /* DesktopPageAsk.swift */
 "Off" = "Désactivé";
 
+/* Settings' introductions and bands (DesktopSettings.swift, SettingsBand.svelte) */
+"Save a click! Hover your mouse over a Folder, Pinned, or Favorited tab to quickly preview what you need from that site!" = "Un clic de moins ! Survolez un dossier, un onglet épinglé ou un favori pour voir d’un coup d’œil ce qu’il vous faut de ce site.";
+"Little Window is a smaller, simpler window. It’s perfect for quick lookups and reading funny tweets your friends send you." = "La petite fenêtre est plus réduite et plus simple. Parfaite pour une recherche rapide ou pour lire les tweets amusants que vos amis vous envoient.";
+"Peek is a way to preview a link without opening a new tab. It’s perfect for quickly looking at a link from an email, news article, or tweet." = "Un Peek montre un lien sans ouvrir de nouvel onglet. Parfait pour jeter un œil à un lien d’un e-mail, d’un article ou d’un tweet.";
+"Player" = "Lecteur";
+"Open in Work ⌘O" = "Ouvrir dans Travail ⌘O";
+
 /* Settings.svelte */
 "Clear" = "Purger";
 
