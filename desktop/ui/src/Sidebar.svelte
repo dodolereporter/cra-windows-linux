@@ -28,6 +28,8 @@
   import AgentFace from "./AgentFace.svelte";
   import { marks as atWork } from "./agentPages.svelte";
   import JumpButton from "./JumpButton.svelte";
+  import DownloadBin from "./DownloadBin.svelte";
+  import { bin, tray } from "./flight";
   import LibraryButton from "./LibraryButton.svelte";
   import Lights from "./Lights.svelte";
   import BoostSparks from "./BoostSparks.svelte";
@@ -44,6 +46,7 @@
   import PermissionGlyph from "./PermissionGlyph.svelte";
   import Rename from "./Rename.svelte";
   import ScrollEdge from "./ScrollEdge.svelte";
+  import SplitTile from "./SplitTile.svelte";
   import SidePin from "./SidePin.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
   import TabRow, { arrives, departs, drag, endDrag, land, overEnd } from "./TabRow.svelte";
@@ -77,13 +80,15 @@
   /** CollapsedPinnedDrop: the name takes a tab of Today while its pinned tabs are folded. */
   const takes = (s: Space) => !!s.folded && !drag.outside && !!drag.id && s.today.some((r) => r.id === drag.id);
 
+  /** The open favorite, or the one with the open pane. */
+  const chosen = (f: Row, space: Space) => f.id === space.selectedTab || !!f.split && f.children.some((p) => p.id === space.selectedTab);
   function menu(event: MouseEvent, row: Row, pinned: boolean) {
     event.preventDefault();
     const picked = (shell.picks?.ids.length ?? 0) > 1 && shell.picks!.ids.includes(row.id);
     open(picked ? pickedMenu(row, pinned, space, shell) : row.folder ? folderMenu(row, pinned, space, shell) : row.split ? splitMenu(row, pinned, space, shell) : tabMenu(row, pinned, space, shell), event.clientX, event.clientY);
   }
-  // SidebarUIState.downloadsHoverChanged: the list opens 0.2 s into a hover of the Library button, and goes 0.07 s after the
-  // pointer leaves the button, the list and the way between them. The rows stay drawn while they leave.
+  // SidebarUIState.downloadsHoverChanged: the list opens 0.125 s into a hover of the Library button, at once with a download on it, and
+  // goes 0.07 s after the pointer leaves the button, the list and the way between them, or half a second in the bar beside the button. The rows stay drawn while they leave.
   let listed = $state<Download[]>([]);
   let library = $state<HTMLElement>();
   let list = $state<HTMLElement>();
@@ -91,20 +96,41 @@
   const under = $derived(shell.player ? restHeight(shell.player.cards.length, shell.player.island) : 0);
   let hover: ReturnType<typeof setTimeout> | undefined;
   const listOpen = $derived(!!shell.downloads.rows?.length);
-  $effect(() => { if (shell.downloads.rows?.length) listed = shell.downloads.rows; });
+  // Gone once they have fallen back, so that they fan out of the button again.
+  $effect(() => {
+    if (shell.downloads.rows?.length) { listed = shell.downloads.rows; return; }
+    const gone = setTimeout(() => (listed = []), tray.closeMs + 3 * tray.apart + 80);
+    return () => clearTimeout(gone);
+  });
+  /** Where the download on the button stands from its row's place at the bottom of the list. */
+  let from = $state<{ row: string; x: number; y: number }>();
+  $effect.pre(() => {
+    if (!shell.downloads.rows?.length) return;
+    from = undefined;
+    const row = shell.bin?.row, column = list?.getBoundingClientRect(), button = library?.getBoundingClientRect();
+    if (row && column && button) from = { row, x: button.x + button.width / 2 + bin.x - (column.x + 28), y: button.y + button.height / 2 + bin.y - (column.bottom + 6 - 24) };
+  });
   $effect(() => () => clearTimeout(hover));
   function near(event: PointerEvent) {
     const over = (e?: HTMLElement) => { const r = e?.getBoundingClientRect(); return !!r && event.clientX >= r.x && event.clientX < r.right && event.clientY >= r.y && event.clientY < r.bottom; };
     const at = list?.querySelector("ul")?.getBoundingClientRect(), side = list?.getBoundingClientRect(), button = library?.getBoundingClientRect();
     const way = listOpen && !!at && !!side && !!button && event.clientX >= side.x && event.clientX < side.right && event.clientY >= at.y && event.clientY < button.y;
+    const bar = over(foot);
+    if (docked && !bar) { docked = false; if (!wanted) again(); }
+    docked = bar;
     hovers(over(library) || way);
   }
-  let wanted = false;
+  let wanted = false, docked = false;
+  let foot = $state<HTMLElement>();
   function hovers(on: boolean) {
     if (on === wanted) return;
     wanted = on;
+    again();
+  }
+  function again() {
     clearTimeout(hover);
-    hover = setTimeout(() => send({ do: "downloadsOpen", on }), on ? 200 : 70);
+    const on = wanted;
+    hover = setTimeout(() => send({ do: "downloadsOpen", on }), on ? (shell.bin ? 0 : tray.openWait) : docked ? tray.dockWait : tray.closeWait);
   }
   // Out over the page, then docked: it grows into place while the page makes room [SidebarMotion].
   const floats = $derived(!!shell.floating && !shell.sidebar);
@@ -215,7 +241,7 @@
   onclick={(e) => (shell.newTabPaste && e.ctrlKey ? send({ do: "newTabPaste" }) : perform("newTab"))}>{#if shell.newTabPaste}<PermissionGlyph name="doc.on.clipboard" /><span>{shell.newTabPaste.title}<small>{shell.newTabPaste.text}</small></span>{:else}<Icon name="plus" line={1.5} />{t("New Tab")}{/if}</button>{/snippet}
 
 <aside data-pages class={{ floating: floats, docking, right, creating, held: creating && pager.tracking }} style:--pull={creating ? pager.out : undefined} style:width="{width}px" bind:this={node} in:enter|global out:leave|global onintrostart={() => (landed = false)} onintroend={() => { landed = true; settled(false); }} onoutrostart={() => (landed = false)} {@attach blursPage(() => clear, () => shell.floating?.corner ?? 12, send)} onoutroend={gone}
-  style:--edge={space.palette.floatingDark ? (shell.floating?.edge ?? 0) : 0} style:--rest="{shell.floating?.margin ?? 5}px" style:--corner="{shell.floating?.corner ?? 12}px" onpointermove={near} onpointerleave={() => hovers(false)}>
+  style:--edge={space.palette.floatingDark ? (shell.floating?.edge ?? 0) : 0} style:--rest="{shell.floating?.margin ?? 5}px" style:--corner="{shell.floating?.corner ?? 12}px" onpointermove={near} onpointerleave={() => { const was = docked && !wanted; docked = false; if (was) again(); hovers(false); }}>
   {#if glassy && floats}<div class="ground glass" style:background={space.palette.glass!.blurred}></div>{/if}
   {#if floats || docking}<div class={["ground", { clear }]} style:background={(away && (space.palette.glass?.resting ?? space.palette.resting)) || space.palette.ground}>
     {#if space.palette.grain}<i style:background-image="url(./grain/{space.palette.grain.texture}.png)" style:opacity={space.palette.grain.opacity} style:mix-blend-mode={space.palette.grain.blend}></i>{/if}
@@ -232,7 +258,7 @@
   {#if !shell.addressInBar}<Address {shell} {tab} {send} {open} />{/if}
 
   <div class={["column", { listing: listOpen }]} bind:this={list} bind:clientHeight={room}>
-  <div class={["spaces", { under: listOpen, moving: pager.moving }]} style:--list="{listed.length * 56 - 16}px" style:margin-bottom={shell.player || shell.agents?.cards.length ? `${under + (shell.agents?.cards.length ?? 0) * 38}px` : undefined} role="presentation" ondrop={(e) => land(e, send)} ondragovercapture={(e) => arrives(e, findRow)} ondragover={(e) => { if (drag.id) e.preventDefault(); }} ondragleave={departs}>
+  <div class={["spaces", { under: listed.length > 0, shaded: listOpen, moving: pager.moving }]} style:--list="{listed.length * 56 - 16}px" style:margin-bottom={shell.player || shell.agents?.cards.length ? `${under + (shell.agents?.cards.length ?? 0) * 38}px` : undefined} role="presentation" ondrop={(e) => land(e, send)} ondragovercapture={(e) => arrives(e, findRow)} ondragover={(e) => { if (drag.id) e.preventDefault(); }} ondragleave={departs}>
     {#each strip as { s: space, by } (space.id)}
       <section class={{ glows: shell.look?.glow }} style:color-scheme={space.palette.dark ? "dark" : "light"} style={[colours(space), glow(shell.look, space.palette.dark)].filter(Boolean).join("; ")} style:translate={by - pager.at ? `${(by - pager.at) * width}px` : undefined} inert={!!by}>
         {#if shell.sidePins?.grid}{const grid = $derived(shell.sidePins.grid)}
@@ -245,10 +271,10 @@
             ondragleave={(e) => { if (!(e.currentTarget as Element).contains(e.relatedTarget as Node | null) && !space.favorites.some((f) => f.id === drag.id)) slot = drag.over = undefined; }}
             style={tiles(space)}>
             {#each space.favorites as f, i (f.id)}
-              <button style={tile(f, space)} class={{ selected: f.id === space.selectedTab, painted: f.tile, faded: f.faded, waits: slot?.of === space.id && f.id === drag.id, ringed: (shell.ring ?? shell.switcherRing) === f.id }} {@attach tip(() => (f.previews && f.id !== space.selectedTab ? { text: "", site: f.id } : { text: f.title, at: "pointer" }))} data-tile={f.id} aria-label={f.title} draggable="true" style:order={slot ? placed(space, f, i) : undefined} style:grid-column={spans(space, placed(space, f, i))}
+              <button style={tile(f, space)} class={{ selected: chosen(f, space), painted: f.tile, faded: f.faded, waits: slot?.of === space.id && f.id === drag.id, ringed: (shell.ring ?? shell.switcherRing) === f.id }} {@attach tip(() => (f.previews && !chosen(f, space) ? { text: "", site: f.id } : { text: f.title, at: "pointer" }))} data-tile={f.id} aria-label={f.title} draggable="true" style:order={slot ? placed(space, f, i) : undefined} style:grid-column={spans(space, placed(space, f, i))}
                 ondragstart={(e) => { if (e.dataTransfer) { markRow(e.dataTransfer, f.id); e.dataTransfer.effectAllowed = "copyMove"; } drag.id = f.id; drag.from = space.favoritesList; drag.tab = f; }} ondragend={endDrag}
                 oncontextmenu={(e) => menu(e, f, true)} onclick={(e) => clickFavorite(e, f, send)}
-                onauxclick={(e) => { if (e.button === 1) send({ do: "act", id: f.id, title: "middleClick" }); }}><Favicon url={f.url} row={f} />{#if f.badge}<i class="dot" transition:fade={{ duration: moves() ? 300 : 0, easing: quadOut }} style:--day={f.badge[0]} style:--night={f.badge[1]}></i>{/if}{#if f.countdown}<small>{f.countdown}</small>{:else if f.unread && f.id !== space.selectedTab}<i class="unread"></i>{/if}{#if atWork.faces.has(f.id) || f.split && f.children.some((p) => atWork.faces.has(p.id))}<i class={["agent", atWork.mark]} role="img" aria-label={t("Agent working")}><AgentFace side={11} eyes={space.palette.dark ? "#000" : "#fff"} /></i>{/if}</button>
+                onauxclick={(e) => { if (e.button === 1) send({ do: "act", id: f.id, title: "middleClick" }); }}>{#if f.split && f.children.length > 1}<SplitTile row={f} />{:else}<Favicon url={f.url} row={f} />{/if}{#if f.badge}<i class="dot" transition:fade={{ duration: moves() ? 300 : 0, easing: quadOut }} style:--day={f.badge[0]} style:--night={f.badge[1]}></i>{/if}{#if f.countdown}<small>{f.countdown}</small>{:else if f.unread && !chosen(f, space)}<i class="unread"></i>{/if}{#if atWork.faces.has(f.id) || f.split && f.children.some((p) => atWork.faces.has(p.id))}<i class={["agent", atWork.mark]} role="img" aria-label={t("Agent working")}><AgentFace side={11} eyes={space.palette.dark ? "#000" : "#fff"} /></i>{/if}</button>
             {/each}
             {#if slot?.of === space.id && !space.favorites.some((f) => f.id === drag.id)}<span class="slot" style:order={slot.at} style:grid-column={spans(space, slot.at)}></span>{/if}
           </div>
@@ -282,15 +308,15 @@
   </div>
   {#if shell.agents?.cards.length && !listOpen}<AgentCards cards={shell.agents.cards} bottom={under} {send} {open} />{/if}
   {#if shell.player?.island}<Island player={shell.player} {room} covered={listOpen} {send} />{:else if shell.player}<Player player={shell.player} {room} covered={listOpen} {send} />{/if}
-  <Downloads rows={listed} shown={listOpen} {send} {open} />
+  <Downloads rows={listed} shown={listOpen} {from} {send} {open} />
   {#if shell.downloads.renamed}{#key shell.downloads.renamed.n}<DownloadRenameCard card={shell.downloads.renamed} dark={space.palette.dark} {library} {send} />{/key}{/if}
   </div>
 
   {#if shell.updateCard}<UpdateCard card={shell.updateCard} dark={space.palette.dark} {send} />{/if}
   {#if pager.shown}<NewSpacePlus {pager} dark={space.palette.dark} />{/if}
 
-  <footer>
-    {#if !creating}<LibraryButton keys={shell.tipKeys?.openLibrary} bind:node={library} dark={space.palette.dark} press={() => shell.downloads.progress === undefined ? send({ do: "library", title: "open" }) : send({ do: "library", title: "show", url: "downloads" })}>{#if shell.downloads.progress !== undefined}<span class="bin" transition:fade={{ duration: 200 }}><DownloadBadge progress={shell.downloads.progress} /></span>{/if}</LibraryButton>{/if}
+  <footer bind:this={foot}>
+    {#if !creating}<LibraryButton keys={shell.tipKeys?.openLibrary} bind:node={library} dark={space.palette.dark} press={() => !shell.bin ? send({ do: "library", title: "open" }) : send({ do: "library", title: "show", url: "downloads" })}>{#if shell.bin}{#key shell.bin.n}<DownloadBin bin={shell.bin} progress={shell.downloads.progress} listed={listOpen && !!shell.bin.row} {away} />{/key}{/if}</LibraryButton>{/if}
     <Dock spaces={shell.standalone || shell.hidesDock ? [] : shell.spaces} {space} draft={shell.newSpace} swipe={pager.ground?.span === 1 ? pager.at : 0} narrow={shell.look?.narrow} find={findRow} keys={shell.tipKeys} profile={(s) => (shell.profiles?.length ? shell.profiles.find((p) => p.id === s.profile)?.name : undefined)} menu={(s, x, y) => open(spaceMenu(s, shell, "dock"), x, y, true)} {send} />
     {#if footed}<button class="side" aria-label={t("Show Sidebar")} title={t("Show Sidebar")} onclick={() => perform("toggleSidebar")}><Icon name="sidebar" /></button>{/if}
     {#if appMenuHere}<button class="side" aria-label={t("Cra menu")} title={t("Cra menu")} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); open(appMenu(shell), b.x, b.y - 6, true); }}><Icon name="more" /></button>{/if}
@@ -337,12 +363,13 @@
     transition-timing-function: linear(0, 0.157, 0.41, 0.622, 0.771, 0.865, 0.923, 0.957, 0.976, 0.987, 0.993, 0.996, 1); }
   .creating.held .column, .creating.held > :global([data-address]) { transition: none; }
   .column { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .spaces { display: grid; flex: 1; min-height: 0; overflow: hidden; }
+  .spaces { --shade: 0; transition: --shade 0.13s ease-in-out 0.11s; display: grid; flex: 1; min-height: 0; overflow: hidden; }
   /* The tabs go from 3 px above the first download, and come back over the 170 px above that. */
-  .spaces.under { pointer-events: none; mask-image: linear-gradient(to top, transparent calc(var(--list) + 1px), #000 calc(var(--list) + 171px)); }
+  .spaces.under { pointer-events: none; mask-image: linear-gradient(to top, rgb(0 0 0 / calc(1 - var(--shade))) calc(var(--list) + 1px), #000 calc(var(--list) + 171px)); }
+  /* [PagerMask.fade] The tabs come back once the rows have gone, never through them. */
+  .spaces.shaded { --shade: 1; transition: --shade 0.18s ease-in-out; }
   .spaces.moving { pointer-events: none; }
   .gone { visibility: hidden; }
-  .bin { position: absolute; right: -4px; top: -4px; pointer-events: none; }
   /* Its own colours: the space left keeps them while it slides away. */
   section { --lift: 0 1px 1.6px light-dark(rgb(0 0 0 / 0.16), transparent); position: relative; grid-area: 1 / 1; color: var(--ink); display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0 var(--rowInset); }
   .pins { display: grid; margin-bottom: 8px; }

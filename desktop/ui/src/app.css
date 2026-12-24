@@ -22,3 +22,5 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .turns svg { transform-origin: 51% 57.5%; transition: rotate 0.41s linear(0, 0.128, 0.388, 0.652, 0.857, 0.988, 1.054, 1.073, 1.065, 1.047, 1.027, 1.012, 1.002, 0.996, 0.995, 0.995, 1); }
 .turns:active svg { rotate: 90deg; }
 .presses:disabled { pointer-events: none; }
+/* The tabs under the open downloads list, for its fade to ease. */
+@property --shade { syntax: "<number>"; inherits: false; initial-value: 0; }

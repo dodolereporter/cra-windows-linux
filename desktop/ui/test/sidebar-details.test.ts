@@ -2,6 +2,7 @@
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Row, ShellState } from "../src/host";
+import { cells, cut, cutMask } from "../src/favorites";
 import { comes } from "../src/motion";
 import { core, css, mac, number } from "./mac";
 import { inSpace, row, theWindow } from "./window";
@@ -60,6 +61,36 @@ describe("a favorite", () => {
     expect(one(".favorites .unread")).toBeNull();
     tell(inSpace(mail({ unread: true, countdown: "3m" })(w.now), { selectedTab: undefined }));
     expect(one(".favorites .unread")).toBeNull();
+  });
+});
+
+describe("a split kept as a favorite", () => {
+  it("is cut into its panes' cells, as the Mac's tile", () => {
+    expect(core("FavoriteTileCells")).toContain(`cut: CGFloat = ${cut}`);
+    expect(cells(100, 3)).toEqual([[0, 32], [34, 66], [68, 100]]);
+    expect(cells(47, 2)).toEqual([[0, 23], [25, 47]]);
+    expect(cutMask(cells(47, 2), true)).toBe("linear-gradient(180deg, #000 0px 23px, transparent 23px 25px, #000 25px)");
+  });
+  it("shows each page's icon, opens the pane pressed, and is lit with either", () => {
+    w.retell((s) => inSpace(s, { selectedTab: "p2", favorites: [{ ...row("s", "Two"), url: undefined, split: { vertical: false, named: false, full: false }, children: [row("p1", "One"), row("p2", "Other")] }] }));
+    const tile = one("[data-tile=s]")!;
+    expect(tile.classList.contains("selected")).toBe(true);
+    expect([...tile.querySelectorAll<HTMLElement>("[data-pane]")].map((e) => e.dataset.pane)).toEqual(["p1", "p2"]);
+    w.fire(tile.querySelector("[data-pane=p1]")!, "click");
+    expect(w.last("selectTab")).toEqual({ do: "selectTab", id: "p1" });
+  });
+});
+
+describe("the address", () => {
+  it("slides its words as the magnifier comes or goes", () => {
+    moving();
+    expect(core("SidebarAddressField")).toContain("slideDuration = 0.11");
+    const tell = w.retell((s) => inSpace(s, { selectedTab: "a", today: [row("a", "A")] })), ran: unknown[] = [];
+    const animate = vi.spyOn(Element.prototype, "animate").mockImplementation((frames, how) => { ran.push([frames, how]); return {} as Animation; });
+    try {
+      tell(inSpace(w.now, { selectedTab: undefined }));
+      expect(ran).toContainEqual([[{ translate: "-21px 0" }, { translate: "0 0" }], { duration: 110, easing: "ease-out" }]);
+    } finally { animate.mockRestore(); }
   });
 });
 

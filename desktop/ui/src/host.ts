@@ -295,6 +295,7 @@ export interface ShellState {
   reveals: number;
   /** With no tab, the pinned extensions: for the window's top, no page's bar being there. */
   loosePins?: Tile[];
+  bin?: DownloadStanding;
   /** With the address in the sidebar: in its field, or in a `grid` over the favorites [PinnedExtensionGrid]. */
   sidePins?: { tiles: Tile[]; grid?: { columns: number; gap: number; icon: number } };
   /** The extension's side panel on screen (Shell+SidePanel.swift); and how the engine draws what is an extension's. */
@@ -464,6 +465,8 @@ export interface CaptureState { page: string; n: number; shot: number; size: [nu
 export interface PortraitState { page: string; n: number; shot: number; size: [number, number]; look: { website: boolean; position: number; mark: boolean; leading: string; trailing: string; site: string; light: boolean } }
 /** Thrown from (`x`, `y`) at the Library button. */
 export interface DownloadFlight { n: number; x: number; y: number }
+/** On the Library button: the file, or the badge in its place while it runs; `row`: its own in the open list. */
+export interface DownloadStanding { n: number; name: string; running: boolean; row?: string }
 export interface DownloadRenamed { n: number; old: string; new: string }
 /** `stamp`: its picture is its file's. */
 export interface Download { id: string; name: string; line: string; picture: "file" | "badge" | "none"; progress?: number; path?: string; cloud?: boolean; stamp?: number; menu: { action: string; title: string }[][] }

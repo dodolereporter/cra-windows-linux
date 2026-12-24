@@ -510,6 +510,7 @@ void Downloads() {
     return Send(R"({"do":"download","n":3,"title":"cra.zip","url":"https://a.example/cra.zip","path":")" + folder + R"(/cra.zip","state":")" + state + R"(","x":)" + received + R"(,"y":2000})");
   };
   Expect(report("running", "500") && Has("\"downloads\":{\"progress\":0.25}"), "a download runs, its list closed");
+  Expect(Has(R"("bin":{"n":3,"name":"cra.zip","running":true})"), "and stands on the Library button");
   Expect(Send(R"({"do":"downloadsOpen","on":true})") && Has("\"line\":\"0.5/2.0 KB\"") && Has("\"picture\":\"badge\""), "the list opens");
   Until([] { return Has("\"name\":\"other.txt\""); }, "with the folder's other files");
   Until([] { return Has("\"cloud\":true") && Has("\"name\":\"in the cloud.exe\""); }, "one of a cloud's is not to be opened");
@@ -518,9 +519,10 @@ void Downloads() {
   Expect(!Send(R"({"do":"downloadAct","title":"open","url":"live-3"})"), "nothing to open yet");
   std::ofstream(folder + "/cra.zip") << "cra";
   Expect(report("complete", "2000") && !Has("\"progress\"") && Has("\"line\":\"1 second ago\""), "lands");
+  Expect(Has(R"("bin":{"n":3,"name":"cra.zip","row":")") && Has("\"running\":false"), "on the button too, its row known while the list is open");
   std::ofstream(folder + "/Site.url") << "[InternetShortcut]\r\nURL=https://from-a-link.example/\r\n";
   std::ofstream(folder + "/page.html") << "<p>page";
-  Expect(Send(R"({"do":"downloadsOpen","on":false})") && Has("\"downloads\":{}"), "closes");
+  Expect(Send(R"({"do":"downloadsOpen","on":false})") && Has("\"downloads\":{}") && !Has("\"bin\":{"), "closes, and what was seen there is off the button");
   Expect(Send(R"({"do":"downloadsOpen","on":true})"), "opens again");
   Until([] { return Has("\"name\":\"Site.url\"") && Has("\"name\":\"page.html\""); }, "with what came since");
   const auto open = [](const std::string& name) {
