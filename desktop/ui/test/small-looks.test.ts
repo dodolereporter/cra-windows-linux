@@ -20,6 +20,10 @@ describe("Settings ▸ Shortcuts [ShortcutKeyCap]", () => {
   });
 });
 
+describe("Reader's menu [ReaderSettingsController]", () => {
+  it("each choice's name is in its middle", () => expect(css("Reader.svelte", ".segments button")).toContain("text-align: center;"));
+});
+
 describe("under the pointer, as the Mac measured Arc", () => {
   it("site controls: the row's circle grows, the foot's buttons give, the badge lets through [SiteControlCenterMotion]", () => {
     const m = core("SiteControlCenterMotion"), of = (selector: string) => css("SiteControls.svelte", selector);
