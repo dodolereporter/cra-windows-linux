@@ -59,7 +59,8 @@
   .translate i { margin-top: 1.5px; color: var(--secondary); }
   .line { width: fit-content; max-width: 100%; font-size: 12px; color: color-mix(in srgb, var(--ink, currentColor) 80%, transparent); }
   .line:hover { text-decoration: underline; text-underline-offset: 1px; }
-  .link, .sites { display: none; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--secondary); }
-  :global(aside:hover) .link, :global(aside:hover) .sites, .address:hover .link, .asking .link, .asking .sites { display: grid; }
+  /* They fade both ways, the address under them until they have gone. */
+  .link, .sites { display: none; opacity: 0; transition: opacity 0.15s, display 0.15s allow-discrete; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--secondary); }
+  :global(aside:hover) .link, :global(aside:hover) .sites, .address:hover .link, .asking .link, .asking .sites { display: grid; opacity: 1; @starting-style { opacity: 0; } }
   .link:hover, .sites:hover { background: var(--hover); }
 </style>

@@ -660,13 +660,13 @@
     {/if}
     </div>
     {#if reveal && library}
-      <Library {library} {shell} dark={space.palette.dark} lines={space.palette.railLines} inside={space.palette.railInside} width={wide} x={(reveal - 1) * wide} {right} capped={capped} {send} open={(items, x, y, up) => (menu = { items, x, y, up })} show={(path, from) => (media = { path, from })} />
+      <Library {library} {shell} dark={space.palette.dark} lines={space.palette.railLines} inside={space.palette.railInside} width={wide} x={(reveal - 1) * wide} {right} capped={capped} landed={!swiped} {send} open={(items, x, y, up) => (menu = { items, x, y, up })} show={(path, from) => (media = { path, from })} />
       {#if !shell.caption}<div class="lights"><Lights {send} /></div>{/if}
     {/if}
     {#if !full && !reveal}<LoadingBar since={shell.loadingSince} still={shell.loadingStill} tab={tab?.id} dark={space.palette.dark} left={shell.sidebar && !right ? column : inset} right={shell.sidebar && right ? column : inset} />{/if}
     {#if buttoned}<div class="strip" data-drag style:height="{pageTop}px" style:left="{(shell.sidebar || reveal) && !right && !shell.importing?.onboarding ? column : 0}px" style:right="{capped && !shell.importing?.onboarding ? column : 0}px"></div>{/if}
     {#snippet tops()}
-    {#if hiddenTops}<Navigation toggle keys={shell!.tipKeys} back={shell!.back} forward={shell!.forward} {send} />{/if}
+    {#if hiddenTops}<Navigation toggle keys={shell!.tipKeys} back={shell!.back} forward={shell!.forward} loading={shell!.loading} {send} />{/if}
     {#if loose.length}<div class="loose" data-control style:right={capped ? `${column + 6}px` : buttoned ? "calc(6px + 3 * var(--captionWidth))" : "6px"}>
       {#each loose as pin, i (pin.id)}<button data-bar-sites={i === loose.length - 1 || undefined} aria-label={pin.name} title={pin.name} onclick={(e) => pressPin(e.currentTarget, { do: "extensionAct", url: pin.id, title: "run" }, send)}>
         {#if pin.icon}<ExtensionIcon id={pin.id} icon={pin.icon} />{:else}<span>{pin.name.slice(0, 1)}</span>{/if}</button>{/each}
@@ -767,7 +767,7 @@
   .loose button { display: grid; place-items: center; width: 32px; height: 26px; border-radius: 7px; color: var(--secondary); transition: background 0.15s; }
   .loose button:hover { background: var(--hover); }
   .loose button > :global(:not(span)) { margin: -1px 0; }
-  main { position: relative; flex: 1; min-width: 0; margin: var(--pageTop) var(--contentInset) var(--contentInset) 0; border-radius: var(--contentCornerRadius); box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); }
+  main { position: relative; flex: 1; min-width: 0; margin: var(--pageTop) var(--contentInset) var(--contentInset) 0; border-radius: var(--contentCornerRadius); box-shadow: 0 0.8px 7.2px rgb(0 0 0 / 0.26); }
   main.alone { margin-left: var(--contentInset); }
   .right main { order: 1; margin-inline: var(--contentInset) 0; }
   .right > :global(.panel) { margin-right: 0; }

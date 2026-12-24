@@ -33,7 +33,7 @@
   import BoostSparks from "./BoostSparks.svelte";
   import Address from "./Address.svelte";
   import { appMenu, folderMenu, pickedMenu, refreshMenu, spaceMenu, splitMenu, tabMenu, type MenuItem } from "./menus";
-  import { moves, reveal, sidebar as sidebarSlide, sidebarCurve, sidebarMs, tuck } from "./motion";
+  import { comes, moves, reveal, sidebar as sidebarSlide, sidebarCurve, sidebarMs, tuck } from "./motion";
   import NewSpacePage from "./NewSpacePage.svelte";
   import NewSpacePlus from "./NewSpacePlus.svelte";
   import type { Pager } from "./pager.svelte";
@@ -142,7 +142,8 @@
   $effect(() => {
     void shell.reveals;
     const on = shell.ring;
-    (node?.querySelector("section:not([inert]) .ringed") ?? (on ? null : node?.querySelector("section:not([inert]) nav .row.selected")))?.scrollIntoView?.({ block: "nearest" });
+    const row = node?.querySelector<HTMLElement>("section:not([inert]) .ringed") ?? (on ? null : node?.querySelector<HTMLElement>("section:not([inert]) nav .row.selected"));
+    if (row) return comes(row);
   });
   const lists = $state<Record<string, HTMLElement>>({});
   const findRow = (id: string) => { const all = (rows: Row[]): Row[] => rows.flatMap((r) => [r, ...all(r.children)]); return all(shell.spaces.flatMap((s) => [...s.favorites, ...s.pinned, ...s.today])).find((r) => r.id === id); };
@@ -221,7 +222,7 @@
     {#if !shell.caption}<Lights {send} />{/if}
     {#if !narrow && !headless}<button class="toggle presses" data-control aria-label={t("Hide Sidebar")} title={t("Hide Sidebar") + (shell.tipKeys?.toggleSidebar ? ` (${shell.tipKeys.toggleSidebar})` : "")} onclick={() => perform("toggleSidebar")}><BarGlyph name="sidebar" /></button>{/if}
     <span class="fill"></span>
-    {#if !shell.navigationInBar}<Navigation keys={shell.tipKeys} back={shell.back} forward={shell.forward} {send} />
+    {#if !shell.navigationInBar}<Navigation keys={shell.tipKeys} back={shell.back} forward={shell.forward} loading={shell.loading} {send} />
       {#if shell.refreshMenu}<button class="refreshes" data-control aria-label={t("Refresh Options")} title={t("Refresh Options")} onclick={(e) => { const at = e.currentTarget.getBoundingClientRect(); open(refreshMenu(shell), e.detail ? e.clientX : at.x, e.detail ? e.clientY : at.bottom + 4); }}><Icon name="chevron" size={9} line={2.2} /></button>{/if}{/if}
   </header>
   {#if !shell.addressInBar}<Address {shell} {tab} {send} {open} />{/if}
@@ -240,7 +241,7 @@
               <button style={tile(f, space)} class={{ selected: f.id === space.selectedTab, painted: f.tile, faded: f.faded, waits: slot?.of === space.id && f.id === drag.id, ringed: (shell.ring ?? shell.switcherRing) === f.id }} {@attach tip(() => (f.previews && f.id !== space.selectedTab ? { text: "", site: f.id } : { text: f.title, at: "pointer" }))} data-tile={f.id} aria-label={f.title} draggable="true" style:order={slot ? placed(space, f, i) : undefined} style:grid-column={spans(space, placed(space, f, i))}
                 ondragstart={(e) => { if (e.dataTransfer) { markRow(e.dataTransfer, f.id); e.dataTransfer.effectAllowed = "copyMove"; } drag.id = f.id; drag.from = space.favoritesList; drag.tab = f; }} ondragend={endDrag}
                 oncontextmenu={(e) => menu(e, f, true)} onclick={(e) => clickFavorite(e, f, send)}
-                onauxclick={(e) => { if (e.button === 1) send({ do: "act", id: f.id, title: "middleClick" }); }}><Favicon url={f.url} row={f} />{#if f.badge}<i class="dot" transition:fade={{ duration: moves() ? 300 : 0, easing: quadOut }} style:--day={f.badge[0]} style:--night={f.badge[1]}></i>{/if}{#if f.countdown}<small>{f.countdown}</small>{/if}{#if atWork.faces.has(f.id) || f.split && f.children.some((p) => atWork.faces.has(p.id))}<i class={["agent", atWork.mark]} role="img" aria-label={t("Agent working")}><AgentFace side={11} eyes={space.palette.dark ? "#000" : "#fff"} /></i>{/if}</button>
+                onauxclick={(e) => { if (e.button === 1) send({ do: "act", id: f.id, title: "middleClick" }); }}><Favicon url={f.url} row={f} />{#if f.badge}<i class="dot" transition:fade={{ duration: moves() ? 300 : 0, easing: quadOut }} style:--day={f.badge[0]} style:--night={f.badge[1]}></i>{/if}{#if f.countdown}<small>{f.countdown}</small>{:else if f.unread && f.id !== space.selectedTab}<i class="unread"></i>{/if}{#if atWork.faces.has(f.id) || f.split && f.children.some((p) => atWork.faces.has(p.id))}<i class={["agent", atWork.mark]} role="img" aria-label={t("Agent working")}><AgentFace side={11} eyes={space.palette.dark ? "#000" : "#fff"} /></i>{/if}</button>
             {/each}
             {#if slot?.of === space.id && !space.favorites.some((f) => f.id === drag.id)}<span class="slot" style:order={slot.at} style:grid-column={spans(space, slot.at)}></span>{/if}
           </div>
@@ -253,7 +254,7 @@
           {#if pins(space)}<svg class="chevron" width="20" height="20" viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M-4.800-2.400 0 2.400 4.800-2.400" /></svg>{/if}
           {#if shell.renaming === space.id}<Rename id={space.id} title={space.title} {send} /><span class="done">{t("Done")}</span>{:else}
             <button class="name" onclick={() => clickHeader(space, send)}>{space.title}</button>
-            <button class="more" aria-label={t("Space menu")} onclick={(e) => menuFor(space, e.clientX, e.clientY)}><Icon name="more" /></button>{/if}
+            <button class="more presses" aria-label={t("Space menu")} onclick={(e) => menuFor(space, e.clientX, e.clientY)}><Icon name="more" /></button>{/if}
         </h1>{/if}
         <nav bind:this={lists[space.id]} class={{ bare: space.headerHidden && !space.favorites.length, headless: space.headerHidden && !!space.favorites.length, pins: space.pinned.length > 0, noToday: !space.today.length && !drag.id }} aria-label={space.title}>
           {#each [band(space)] as b (b?.part)}{#if b}<i class="band" data-part={b.part} style:top="{b.top}px" style:bottom={b.bottom} transition:fade={{ duration: 200 }}></i>{/if}{/each}
@@ -282,7 +283,7 @@
 
   <footer>
     {#if !creating}<LibraryButton keys={shell.tipKeys?.openLibrary} bind:node={library} dark={space.palette.dark} press={() => shell.downloads.progress === undefined ? send({ do: "library", title: "open" }) : send({ do: "library", title: "show", url: "downloads" })}>{#if shell.downloads.progress !== undefined}<span class="bin" transition:fade={{ duration: 200 }}><DownloadBadge progress={shell.downloads.progress} /></span>{/if}</LibraryButton>{/if}
-    <Dock spaces={shell.standalone || shell.hidesDock ? [] : shell.spaces} {space} draft={shell.newSpace} narrow={shell.look?.narrow} find={findRow} keys={shell.tipKeys} profile={(s) => (shell.profiles?.length ? shell.profiles.find((p) => p.id === s.profile)?.name : undefined)} menu={(s, x, y) => open(spaceMenu(s, shell, "dock"), x, y, true)} {send} />
+    <Dock spaces={shell.standalone || shell.hidesDock ? [] : shell.spaces} {space} draft={shell.newSpace} swipe={pager.ground?.span === 1 ? pager.at : 0} narrow={shell.look?.narrow} find={findRow} keys={shell.tipKeys} profile={(s) => (shell.profiles?.length ? shell.profiles.find((p) => p.id === s.profile)?.name : undefined)} menu={(s, x, y) => open(spaceMenu(s, shell, "dock"), x, y, true)} {send} />
     {#if footed}<button class="side" aria-label={t("Show Sidebar")} title={t("Show Sidebar")} onclick={() => perform("toggleSidebar")}><Icon name="sidebar" /></button>{/if}
     {#if appMenuHere}<button class="side" aria-label={t("Cra menu")} title={t("Cra menu")} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); open(appMenu(shell), b.x, b.y - 6, true); }}><Icon name="more" /></button>{/if}
     {#if shell.incognito}<span class="side"></span>{:else if !creating}<button class={["side add", { making }]} aria-label={t("Create")} aria-expanded={making} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); create?.(b.x + b.width / 2, b.y); }}><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 7h12M7 1v12" /></svg></button>{/if}
@@ -314,7 +315,7 @@
   header.headless.topped { height: calc(var(--captionHeight) + 4px); padding: 0; }
   .right .toggle :global(svg) { scale: -1 1; }
   header .toggle, .refreshes { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; transition: background 0.15s; }
-  header .toggle:not(:active), .refreshes { color: var(--secondary); }
+  header .toggle:not(:active), .refreshes { color: var(--topInk, var(--secondary)); }
   header .refreshes { width: 14px; margin-left: -4px; border-radius: 5px; }
   .toggle { position: absolute; left: 77px; }
   /* Without the circles the row starts where they did. */
@@ -350,6 +351,8 @@
   .favorites button.selected::before { content: ""; position: absolute; inset: 0; padding: 2px; border-radius: inherit; background: var(--rim); opacity: var(--rimAlpha); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
   /* [FavoriteBadge] 5 px, its middle 10.5 from the corner. */
   .dot { position: absolute; right: 8px; bottom: 8px; width: 5px; height: 5px; border-radius: 50%; background: light-dark(var(--day), var(--night)); }
+  /* [FavoriteTileView.unreadDot] */
+  .unread { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: 0.6; }
   .favorites small { position: absolute; top: 3px; right: 5px; font-size: 9px; font-weight: 600; line-height: 12px; }
   .favorites button.painted { background: var(--tile); }
   .favorites button.painted:hover, .favorites button.painted.selected { background: linear-gradient(var(--shade), var(--shade)) var(--tile); }
@@ -384,7 +387,6 @@
   h1:not(.blank) .name::before { content: ""; position: absolute; inset: 0; }
   .more { position: relative; top: 0.5px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; opacity: 0; color: var(--secondary); }
   h1:is(:hover, .lit) .more, .more:focus-visible { opacity: 1; }
-  .more:hover { background: var(--hover); }
   /* [SpaceListView.layoutRows] 3 pt on top and 1 over the first pinned row. It reaches the sidebar's sides, for the open row's shadow. */
   nav { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--rowInset)); padding: 3px var(--rowInset) 0; }
   nav.pins, nav.noToday { padding-top: 4px; }
@@ -409,6 +411,8 @@
   .new small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 13px; font-weight: 400; color: var(--tertiary); }
   .new :global([data-name]) { margin: 0 1px; }
   .new span { flex: 1; min-width: 0; text-align: left; line-height: 16px; }
+  .new { transition: scale 0.2s cubic-bezier(0.34, 1.7, 0.64, 1); }
+  .new:active { scale: 0.992; }
   .new:hover { background-color: var(--hover); }
   .new.active { background-color: var(--selected); color: var(--ink); }
   .new.active::before { content: ""; position: absolute; inset: 0; border-radius: var(--tabFillCorner); box-shadow: var(--lift); pointer-events: none; }
