@@ -4299,3 +4299,13 @@
 "Point %@" = "Point %@";  // Packages/CraCore/Sources/CraCore/LinkSummary.swift:460
 "%@, was %@" = "%@ (auparavant %@)";  // Packages/CraCore/Sources/CraCore/PageWatchJudging.swift:333
 "%@ - %@ Search" = "%@ — Recherche sur %@";  // Packages/CraCore/Sources/CraCore/SidebarLinkDrop.swift:63
+
+/* Settings, Air Traffic Control and the Library, 1.0.0 */
+"Language" = "Langue";
+"Same as Mac" = "Comme sur le Mac";
+"Same as computer" = "Comme sur l’ordinateur";
+"Websites keep their own language." = "Les sites web gardent leur propre langue.";
+"Drag to change the order. The first route that matches is used." = "Glissez pour changer l’ordre. La première règle qui correspond s’applique.";
+"Edit Boost…" = "Modifier le Boost…";
+"Show Favorites in dragged-out windows" = "Afficher les favoris dans les fenêtres détachées";
+"Drag a tab out and its window has your Favorites too." = "Faites glisser un onglet hors de la fenêtre et la nouvelle a aussi vos favoris.";
