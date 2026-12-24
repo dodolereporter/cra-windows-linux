@@ -424,10 +424,10 @@
   $effect(() => { const s = `${back.x} ${back.y}`; if (s !== toldScale) { toldScale = s; send({ do: "pageScale", x: back.x, y: back.y }); } });
   /** Where a page is in the window, as it stands. */
   const spot = (id: string) => {
-    if (id === peek?.id) return peekHole;
+    if (id === peek?.id) return peekHole && { ...peekHole, barred: !!peekBar };
     const pane = panes?.panes.find((p) => p.id === id), bar = pane ? barOf(pane) : 0;
     if (!hole || (panes && !pane)) return undefined;
-    return pane ? { x: hole.x + pane.frame.x, y: hole.y + pane.frame.y + bar, w: pane.frame.width, h: pane.frame.height - bar } : { x: hole.x, y: hole.y, w: hole.width, h: hole.height };
+    return pane ? { x: hole.x + pane.frame.x, y: hole.y + pane.frame.y + bar, w: pane.frame.width, h: pane.frame.height - bar, barred: bar > 0 } : { x: hole.x, y: hole.y, w: hole.width, h: hole.height };
   };
   /** Where the pages are, all of them. */
   const whole = $derived(hole && { x: hole.x, y: hole.y, w: hole.width, h: hole.height });

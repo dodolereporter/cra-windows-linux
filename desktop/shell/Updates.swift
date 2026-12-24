@@ -19,7 +19,7 @@ final class Updates {
     /// nil: a build with no version, which never updates.
     let version: DesktopVersion?
     let install: DesktopUpdate.Install
-    @ObservationIgnored private let source: DesktopUpdate.Source
+    @ObservationIgnored let source: DesktopUpdate.Source
     @ObservationIgnored private let key: Data?
     /// What is replaced: Cra's folder, or its AppImage.
     @ObservationIgnored private let target: String
@@ -37,6 +37,8 @@ final class Updates {
     private(set) var shownIn: UUID?
     private(set) var dismissed = false
     private(set) var updatedTo: DesktopVersion?
+    /// Its card's rows, as when it came: one that was clicked stays until it closes.
+    @ObservationIgnored var updatedRows = UpdatedCardRow.allCases
     @ObservationIgnored var told: UpdateNotice?
     /// The file that is ready, or the folder.
     @ObservationIgnored private var staged: String?
@@ -123,7 +125,7 @@ final class Updates {
         guard shownIn == shell, let version else { return nil }
         return DesktopUpdate.window(phase, version: version, install: install)
     }
-    var banner: DesktopUpdate.Banner? { DesktopUpdate.banner(phase, dismissed: dismissed, updatedTo: updatedTo) }
+    var banner: DesktopUpdate.Banner? { DesktopUpdate.banner(phase, dismissed: dismissed, updatedTo: updatedTo, rows: updatedRows) }
     var notice: UpdateNotice? { .current(ready: phase.readyVersion, found: phase.foundVersion, dismissed: dismissed) }
     /// This version's own page.
     var notes: String { version.map(source.page) ?? "https://github.com/\(DesktopUpdate.repository)/releases" }
@@ -571,6 +573,15 @@ extension Shell {
     var updateWindow: DesktopUpdate.Window? { shared.updates.window(in: window) }
 
     func run(update command: ShellCommand) -> Bool {
+        // A row of "Yor updated!": the card stays, for the others.
+        if command.title == "row" {
+            guard let version = shared.updates.updatedTo, let row = command.url.flatMap(UpdatedCardRow.init) else { return false }
+            if row == .star { store.settings.answerStarRow() }
+            let url = row.desktopURL(version: shared.updates.source.page(version))
+            // Where Air Traffic Control sends it, as an address typed in the bar (#1334).
+            if let space = store.settings.space(forTypedURL: url), store.space(space) != nil, !store.isStandalone(space: space) { store.createTab(url: url, in: space, select: true) } else { open(page: url, inProfile: nil) }
+            return true
+        }
         guard let action = command.title.flatMap(DesktopUpdate.Action.init) else { return false }
         return shared.updates.run(action, in: self)
     }

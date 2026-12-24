@@ -20,6 +20,10 @@ export const panelLook = { come: 120, go: 90, from: 0.98 };
 export const appear = (_: Element, kind: "bar" | "address" | "window"): TransitionConfig => kind === "window" ? { duration: 0 } : timed(panelLook.come, (t) => `opacity: ${t}${kind === "bar" ? `; scale: ${panelLook.from + (1 - panelLook.from) * t}` : ""}`);
 export const vanish = (_: Element, kind: "bar" | "address" | "window"): TransitionConfig => { if (kind === "window") return { duration: 0 }; last(panelLook.go); return timed(panelLook.go, (t) => `opacity: ${t}`); };
 
+/** A window of its own on the Mac, over this one here (Essential Keyboard Shortcuts): the bar's look and times. */
+export const settle = (_: Element): TransitionConfig => timed(panelLook.come, (t) => `opacity: ${t}; scale: ${panelLook.from + (1 - panelLook.from) * t}`);
+export const unsettle = (_: Element): TransitionConfig => { last(panelLook.go); return timed(panelLook.go, (t) => `opacity: ${t}`); };
+
 /** SwiftUI's .spring(response:dampingFraction:), to where it rests. */
 export function spring(response: number, damping: number, css: (t: number) => string): TransitionConfig {
   const stiffness = ((2 * Math.PI) / response) ** 2, drag = (4 * Math.PI * damping) / response, ms = Math.round((14 / drag) * 1000);

@@ -60,7 +60,7 @@
     <button class="plain" onclick={() => act("addFolder")}>{t("Add Unpacked Extension…")}</button>
     <button class="plain" onclick={() => act("addFile")}>{t("Install from .crx File…")}</button>
   </div>
-  <button class="plain" onclick={() => act("manager")}>{t("Open Chrome’s Extension Manager")}</button>
+  <button class="plain manager" onclick={() => act("manager")}>{t("Open Chrome’s Extension Manager")}</button>
   {#if list.problem}<p class="foot failed" role="alert">{list.problem}</p>{/if}
   {@render cards?.()}
   <!-- PluginsPane.swift. -->
@@ -110,6 +110,7 @@
   small { display: block; margin-top: 2px; font-size: 11px; color: var(--dim); }
   .two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .none { margin: 0; padding: 10px; color: var(--dim); }
+  .manager { margin-bottom: 20px; }
   .ways { display: flex; gap: 8px; margin: -12.5px 0 7.5px; }
   .foot { margin: 8px 10px 0; font-size: 11px; }
   .failed { color: light-dark(#ff3b30, #ff453a); }
