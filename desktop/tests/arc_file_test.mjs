@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { go, out, pages, picture, quit, site, sleep, start, test, titles, until } from "./browser.mjs";
 
+const wine = process.argv[2].endsWith("yor-in-wine");
 const port = new URL(site).port, hosts = "--host-resolver-rules=MAP *.example.com 127.0.0.1, MAP example.com 127.0.0.1";
 const at = (host, path) => `http://${host}:${port}${path}`;
 Object.assign(pages, { "/mine": "<title>Mine</title><h1>Mine</h1>", "/tides": "<title>Tide tables</title><h1>Tides</h1>" });
@@ -41,23 +42,31 @@ test("arc_file_test", async () => {
   const choose = async (name) => {
     const { result } = await ui.send("Runtime.evaluate", { expression: `${box}.querySelector("input[type=file]")` });
     const file = `${out}/${name}`;
-    await ui.send("DOM.setFileInputFiles", { files: [process.argv[2].endsWith("yor-in-wine") ? `Z:${file.replaceAll("/", "\\")}` : file], objectId: result.objectId });
+    await ui.send("DOM.setFileInputFiles", { files: [wine ? `Z:${file.replaceAll("/", "\\")}` : file], objectId: result.objectId });
   };
+
+  /** The card's words, the heading and the two lines under it, each in its place. */
+  const fits = async () => { const cut = await ui.eval(`[...document.querySelectorAll("[role=radio][aria-label='Arc Data Export'] *, [role=dialog] h1, .subtitle")]
+    .filter((e) => e.clientWidth && (e.scrollWidth > e.clientWidth + 1 || (e.matches(".subtitle") && e.offsetHeight > 45))).map((e) => e.textContent).join("|")`); if (cut) throw new Error(`doesn't fit: ${cut}`); };
 
   await ui.key(",", 188, { ctrl: true });
   await until("Settings opens", () => ui.eval(`(() => { const tab = document.querySelector("[role=tab]"); tab?.click(); return !!tab; })()`));
   await button("Import from another browser: Import…", "document");
   await heading("Import now to get connected");
-  await ui.eval(`${box}.querySelector("[aria-label='Arc Data Export']").scrollIntoView({ block: "center" })`);
+  const cards = JSON.parse(await ui.eval(`JSON.stringify([...${box}.querySelectorAll("[role=radio]")].map((e) => e.getAttribute("aria-label")))`));
+  if (cards[0] !== "Arc Data Export" || cards.at(-1) !== "Bookmarks File") throw new Error(`the cards: ${cards}`);
+  console.log(`ok: Arc's file first, the bookmarks last of ${cards.length}`);
   await sleep(500);
   picture("source");
   await button("Arc Data Export");
   await until("it is picked", () => ui.eval(`${box}.querySelector("[aria-label='Arc Data Export']").getAttribute("aria-checked") === "true"`));
   await sleep(300);
   picture("picked");
+  await fits();
   await button("Continue");
   await heading("Import Arc's exported file");
   await sleep(400);
+  await fits();
   await choose("README.md");
   await until("another file is refused", () => ui.eval(`${box}.querySelector("[role=alert]")?.textContent.includes("This isn't the file Arc exports.")`));
   picture("refused");
@@ -95,4 +104,19 @@ test("arc_file_test", async () => {
   const saved = JSON.parse(readFileSync(`${out}/data/sidebar.json`, "utf8")), names = saved.spaces.map((s) => s.title);
   if (names.length !== 3 || !["Harbour", "Quay"].every((e) => names.includes(e)) || !JSON.stringify(saved.items).includes("/mine")) throw new Error(`spaces: ${names}`);
   console.log("ok: beside the space there was, with its tab");
+
+  // In French, all of it in sight. Wine speaks what the computer does (french_test).
+  if (wine) return;
+  Object.assign(process.env, { LANG: "fr_FR.UTF-8", LANGUAGE: "fr" }); delete process.env.LC_ALL;
+  ui = await start(hosts);
+  await ui.key(",", 188, { ctrl: true });
+  await until("les Réglages", () => ui.eval(`(() => { const tab = document.querySelector("[role=tab]"); tab?.click(); return !!tab; })()`));
+  await until("Importer", () => ui.eval(`(() => { const b = [...document.querySelectorAll("button")].find((e) => /^Importer depuis un autre navigateur/.test(e.getAttribute("aria-label") ?? "")); b?.click(); return !!b; })()`));
+  await until("la fenêtre", () => ui.eval(`!!document.querySelector("[role=radio][aria-label='Arc Data Export']")`));
+  await ui.eval(`document.querySelector("[role=radio][aria-label='Arc Data Export']").click()`);
+  await sleep(500); picture("french-source"); await fits();
+  await until("Continuer", () => ui.eval(`(() => { const b = [...document.querySelectorAll("[role=dialog] button")].find((e) => e.textContent.trim() === "Continuer" && !e.disabled); b?.click(); return !!b; })()`));
+  await until("le fichier", () => ui.eval(`document.querySelector("[role=dialog] h1")?.textContent === "Importer le fichier d’Arc"`));
+  await sleep(500); picture("french-file"); await fits();
+  await quit();
 });

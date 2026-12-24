@@ -176,7 +176,7 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
   });
   const importing = (first = false): ImportState => ({
     ...(first ? { onboarding: onboarding() } : {}), step: first ? "cover" : "source", name: "", ready: first, busy: false, finished: false, succeeded: true, takes: "csv", profiles: [{ id: "Default", name: "Ada", on: true }],
-    browsers: ["Zen", "Chrome", "Firefox", "Brave", "Vivaldi", "Opera"].map((name, i) => ({ id: name.toLowerCase(), name, here: i < 3 })).concat({ id: "arc-file", name: "Arc Data Export", here: true }, { id: "bookmarks-file", name: "Bookmarks File", here: true }),
+    browsers: [{ id: "arc-file", name: "Arc Data Export", here: true }].concat(["Zen", "Chrome", "Firefox", "Brave", "Vivaldi", "Opera"].map((name, i) => ({ id: name.toLowerCase(), name, here: i < 3 })), { id: "bookmarks-file", name: "Bookmarks File", here: true }),
     spaces: [{ id: 0, title: "Personal", emoji: "🌱", tabs: 12, on: true }, { id: 1, title: "Work", emoji: "💼", tabs: 1, on: true }],
     extras: [{ id: "archive", title: "Archived tabs", detail: "34 tabs", on: true }, { id: "settings", title: "Settings", detail: "Search engine", on: true }],
     preview: { title: "Personal", emoji: "🌱", on: true, palette: state.spaces[0]!.palette, favorites: [{ title: "Mail" }, { title: "Music" }], pinned: [{ title: "Reading", folder: 3, at: "0.0", open: false }, { title: "Docs", at: "0.1" }], today: [{ title: "News", at: "1.0" }, { title: "Mail + Calendar", split: true, at: "1.1" }] },

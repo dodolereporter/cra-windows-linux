@@ -43,7 +43,7 @@
   const subtitle = $derived(s.step === "source" ? t("Import once and stay in your flow. Your spaces, tabs, folders and passwords come with you.")
     : s.step === "unlock" ? (windows ? t("Some data is encrypted. Windows opens it for you, and it goes straight into Cra.") : s.profiles.length > 1 ? t("Some data is encrypted, so your keyring may ask for your password to open the selected profiles.")
       : t("Some data is encrypted, so your keyring may ask for your password to bring it securely into Cra."))
-    : s.step === "file" ? (s.takes === "md" ? t("Drop the file that Arc's Settings ▸ Advanced ▸ Export Data made. It doesn't say which tabs were favorites, so they all come as pinned tabs.")
+    : s.step === "file" ? (s.takes === "md" ? t("Drop what Arc's Settings ▸ Advanced ▸ Export Data saved. It doesn't set favorites apart, so all tabs come pinned.")
       : s.takes === "html" ? t("Export your bookmarks as an HTML file from any browser, then drop the file here. Only bookmarks come over.")
       : s.kept ? t("%@ To bring its passwords, in %@, open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here.", s.kept, s.name)
       : t("In %@, open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here.", s.name))
@@ -277,7 +277,7 @@
   .card:disabled .logo { filter: saturate(0.2); opacity: 0.45; }
   .name { position: absolute; left: 82px; top: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 80px; height: 80px; }
   .card:disabled .name { width: 124px; }
-  .name b { font-size: 16px; font-weight: 500; white-space: nowrap; }
+  .name b { font-size: 16px; line-height: 18px; font-weight: 500; }
   .card:disabled b { opacity: 0.45; }
   small { font-size: 12px; color: var(--caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .name small { font-size: 11px; }

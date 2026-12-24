@@ -22,11 +22,17 @@ struct ImportSourceListTests {
                 "a browser the order doesn't know yet goes after the known ones, still before the file")
     }
 
-    /// Arc's exported file, on Windows and Linux: beside the bookmarks file, after every browser, known or not.
-    @Test func arcsFileComesWithTheOtherFile() {
-        #expect(ImportSourceList.ordered(["bookmarks-file", "arc-file", "newbrowser", "chrome"], importable: ["bookmarks-file", "arc-file"])
-                == ["chrome", "newbrowser", "arc-file", "bookmarks-file"])
+    /// Arc's exported file, on Windows and Linux, is for whoever comes from Arc: right after Arc, or first where Arc isn't, never
+    /// below the dimmed browsers.
+    @Test func arcsFileComesRightAfterArc() {
+        let listed = ["bookmarks-file", "arc-file", "newbrowser", "firefox", "chrome", "dia", "arc"], files: Set = ["arc-file", "bookmarks-file"]
         #expect(ImportSourceList.arcFile == "arc-file")
+        #expect(ImportSourceList.ordered(listed) == ["arc", "arc-file", "dia", "chrome", "firefox", "newbrowser", "bookmarks-file"])
+        #expect(ImportSourceList.ordered(listed, importable: files.union(["arc", "firefox"]))
+                == ["arc", "arc-file", "firefox", "dia", "chrome", "newbrowser", "bookmarks-file"])
+        #expect(ImportSourceList.ordered(listed, importable: files.union(["firefox"]))
+                == ["arc-file", "firefox", "arc", "dia", "chrome", "newbrowser", "bookmarks-file"])
+        #expect(ImportSourceList.ordered(listed, importable: files) == ["arc-file", "arc", "dia", "chrome", "firefox", "newbrowser", "bookmarks-file"])
     }
 
     /// What this Mac can import from comes first, in the same order, then the rest dimmed, the file last (#1917):

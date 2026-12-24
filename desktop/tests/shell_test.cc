@@ -12,6 +12,7 @@ using useconds_t = double;
 #include <unistd.h>
 #endif
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <ctime>
@@ -1915,7 +1916,8 @@ void Import() {
   const std::string arcs = "# Harbour\\r\\n\\r\\n## Favorites\\r\\n- https://mail.example.com/\\r\\n- blob:https://example.com/1\\r\\n\\r\\n## Boats\\r\\n- https://boats.example.com/\\r\\n\\r\\n### Sails\\r\\n- https://sails.example.com/\\r\\n\\r\\n# Quay\\r\\n\\r\\n## Favorites\\r\\n- https://quay.example.com/\\r\\n";
   for (int time = 0; time < 2; ++time) {
     open();
-    Expect(Has("\"id\":\"arc-file\",\"name\":\"Arc Data Export\"},{\"here\":true,\"id\":\"bookmarks-file\""), "beside the bookmarks file");
+    Expect(Has("\"browsers\":[{\"here\":true,\"id\":\"arc-file\",\"name\":\"Arc Data Export\"}"), "first of all, where Arc is not");
+    Expect(Has("\"id\":\"bookmarks-file\",\"name\":\"Bookmarks File\"}]"), "and the bookmarks file last");
     Expect(act("pick", ",\"url\":\"arc-file\"") && act("next") && Has("\"takes\":\"md\"") && Has("\"ready\":false"), "asks for it");
     Expect(act("file", ",\"name\":\"README.md\",\"url\":\"# Read me\\n\\nWords.\\n\""), "another Markdown file");
     Until([] { return Has("This isn't the file Arc exports."); }, "is refused");
@@ -1961,6 +1963,9 @@ void Places(const std::vector<std::string>& ids, const std::string& home) {
       size_t found = 0;
       for (size_t at = state.find("{\"here\":true,"); at != std::string::npos; at = state.find("{\"here\":true,", at + 1)) ++found;
       Expect(found == ids.size() + 2, "with the others there, two files, and no more");
+      const bool arc = std::find(ids.begin(), ids.end(), "arc") != ids.end();
+      const std::string file = "{\"here\":true,\"id\":\"arc-file\"";
+      Expect(Has(arc ? "\"browsers\":[{\"here\":true,\"id\":\"arc\",\"name\":\"Arc\"}," + file : "\"browsers\":[" + file), "Arc's file right after Arc, or first");
     }
     orders.clear();
     Expect(act("pick", ",\"url\":\"" + id + "\""), "picked");
