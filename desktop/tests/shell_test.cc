@@ -2325,6 +2325,11 @@ void Texts(bool french) {
 void Update(const std::string& what) {
   if (what == "after") {
     Expect(Has("\"title\":\"Yor updated!\""), "the new version says so");
+    // Its rows open their pages, and it stays for the others.
+    const auto row = [](const std::string& id) { return Send("{\"do\":\"update\",\"title\":\"row\",\"url\":\"" + id + "\"}"); };
+    Expect(Has("{\"id\":\"whatsNew\",\"title\":\"What\u2019s new\"},{\"id\":\"sponsor\",\"title\":\"Sponsor Yor\"},{\"id\":\"star\""), "with what there is to do");
+    Expect(row("sponsor") && Has("yorbrowser.com/support") && row("star") && Has("\"https://github.com/yorbrowser/yor\"") && !row("none"), "each opens its page");
+    Expect(Has("\"title\":\"Yor updated!\"") && Has("\"id\":\"star\""), "and it is still there");
     Expect(Send("{\"do\":\"update\",\"title\":\"banner\"}") && Has("/tag/desktop-v0.1.0-alpha.3"), "and its card opens its page");
     Expect(!Has("Yor updated!"), "once");
     Expect(Send("{\"do\":\"perform\",\"title\":\"checkForUpdates\"}") && Has("Checking for updates"), "Check for Updates… shows its window at once");

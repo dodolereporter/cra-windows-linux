@@ -37,7 +37,7 @@ export interface Row {
 export interface LiveMenuRow { title: string; action?: string; name?: string; value?: string; id?: string; on?: boolean; off?: boolean; note?: boolean; under?: LiveMenuRow[][] }
 export interface Palette {
   dark: boolean; ground: string; grain?: { texture: string; opacity: number; blend: "multiply" | "screen" | "hard-light" }; /** Where the desktop shows through [DesktopGlass]. */ glass?: { blurred: string; sharp?: string; resting: string }; ink: string; secondaryInk: string; hover: string; selected: string; separator: string; pill: string;
-  pillHover: string; address: string; placeholder: string; sectionTitle: string; /** [ArcMenuTones] the + menu's, light or dark as the window. */ menu?: { fill: string; hover: string; separator: string; shortcut: string; disabled: string; ink: string }; /** [ToastTones] */ toast?: { fill: string; top: string; bottom: string; ink: string }; clear: string; rowGlyph: string; rowClose: string; badge: string; emptyCard: string; cardInk: string; cardStar: string; cardEdge: string; tipFill: string; tipEdge: string; tipTitle: string; tipCap: string; tipGlyph: string; tipCapEdge: string; addFill: string; addInk: string; railLines: string; railInside: string; folderTint: string; folderFill: string; folderBack: string; floatingDark: boolean;
+  pillHover: string; address: string; placeholder: string; sectionTitle: string; /** [ArcMenuTones] the + menu's, light or dark as the window. */ menu?: { fill: string; hover: string; separator: string; shortcut: string; disabled: string; ink: string }; /** [BannerTones] the cards above its foot. */ banner?: { title: string; secondary: string; tertiary: string; accent: string; icon: string; hoverIcon: string; heart: string; tile: string }; /** [ToastTones] */ toast?: { fill: string; top: string; bottom: string; ink: string }; clear: string; rowGlyph: string; rowClose: string; badge: string; emptyCard: string; cardInk: string; cardStar: string; cardEdge: string; tipFill: string; tipEdge: string; tipTitle: string; tipCap: string; tipGlyph: string; tipCapEdge: string; addFill: string; addInk: string; railLines: string; railInside: string; folderTint: string; folderFill: string; folderBack: string; floatingDark: boolean;
 }
 /** SpaceIcon: `symbol` is an SF Symbol's name, `image` a PNG in base64, `tinted` in the theme's ink. */
 export interface IconOf { emoji: string; symbol?: string; image?: string; tinted?: boolean }
@@ -320,7 +320,7 @@ export interface ShellState {
   icons?: Record<string, number>;
   slide?: { n: number; curve: number[] };
   peek?: PeekState;
-  update?: UpdateState; updateCard?: { title: string; subtitle: string };
+  update?: UpdateState; updateCard?: { title: string; subtitle: string; /** "Yor updated!" has them in the place of a subtitle. */ rows?: { id: "whatsNew" | "sponsor" | "star"; title: string }[] };
   page?: PageExtras;
   /** The Boost editor (Shell+Boosts.swift), and whether the page has one on. */
   boost?: BoostState; boosted?: boolean;

@@ -248,6 +248,8 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
     if (location.hash === "#loading") state.loadingSince = Date.now() - 4000;
     if (location.hash === "#waiting") state.loadingSince = Date.now() + 60000;
     if (location.hash === "#essentials") state.essentials = [{ title: "Open a New Tab", detail: "Open the Command Bar", keys: ["Ctrl", "T"] }, { title: "Switch Between Recent Tabs", detail: "Hold Ctrl and press Tab", keys: ["Ctrl", "Tab"] }, { title: "Copy the Current URL", detail: "Copy a link in one stroke", keys: ["Ctrl", "Shift", "C"] }];
+    if (location.hash === "#updated") state.updateCard ??= { title: "Yor updated!", subtitle: "", rows: [{ id: "whatsNew", title: "What’s new" }, { id: "sponsor", title: "Sponsor Yor" }, { id: "star", title: "Star on GitHub" }] };
+    if (location.hash === "#spaces" || location.hash === "#extensions") state.importing ??= { ...importing(), browser: "chrome", name: "Chrome", ready: true, step: location.hash === "#spaces" ? "spaces" : "extensions" };
     if (location.hash === "#routes" && state.settings) state.settings.routes = { routes: [{ id: "r1", match: "contains", text: "mail.example", to: { opens: "s1" } }, { id: "r2", match: "equals", text: "news.example/today", to: { opens: "recent" } }], usual: { opens: "little", little: "recent" } };
     if (location.hash === "#quick" && state.settings) state.settings.quickActions = { rows: [{ alias: "team", url: "https://team.example/board" }, { alias: "hop", script: "return 'https://a.example/' + input" }], template: "return null", taken: 0 };
     // With a picture of the page at capture/1.png.
