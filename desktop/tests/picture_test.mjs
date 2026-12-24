@@ -178,7 +178,7 @@ test("picture_test", async () => {
   // Chromium has it for https and files alone.
   writeFileSync(`${out}/call.html`, pages["/call"]);
   await ui.key("t", 84, { ctrl: true });
-  await go(ui, `file://${out}/call.html`);
+  await go(ui, `file:///${process.argv[2].endsWith("yor-in-wine") ? "Z:" : ""}${out.slice(process.argv[2].endsWith("yor-in-wine") ? 0 : 1)}/call.html`);
   const call = await until("the call is loaded", () => target((url) => url.endsWith("/call.html")));
   await until("asks for the camera", () => ui.eval(`!!document.querySelector("[role=dialog] .allow")`));
   await ui.click("[role=dialog] .allow");
