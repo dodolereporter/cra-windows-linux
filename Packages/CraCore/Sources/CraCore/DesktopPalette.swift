@@ -7,6 +7,8 @@ public struct DesktopPalette: Codable, Equatable, Sendable {
     public var dark: Bool
     /// The window's ground, as a CSS background: Arc's 45° gradient, a third colour over it from the top down.
     public var ground: String
+    /// The same in a window that isn't in front [OpaqueThemeInactive]; nil for a theme that has `glass`, which has its own.
+    public var resting: String?
     /// The same with the desktop showing through; nil for a theme the Mac draws opaque.
     public var glass: DesktopGlass?
     public struct Grain: Codable, Equatable, Sendable {
@@ -91,6 +93,7 @@ public struct DesktopPalette: Codable, Equatable, Sendable {
         let shown = Ground(theme: theme, dark: dark, lightMaterial: lightMaterial, systemDark: systemDark, arcGround: arcGround, translucent: translucent)
         glass = shown.glass(theme, dark: dark, lightMaterial: lightMaterial, systemDark: systemDark, translucent: translucent, fades: fades)
         ground = translucent ? glass?.resting ?? shown.css : shown.css
+        resting = glass == nil ? shown.resting(dark: dark, intensity: theme.intensity) : nil
         let texture = theme.texture, laid = theme.noise * ThemeGrain.strength(texture, isDark: dark)
         grain = theme.noise > 0 && ThemeOverlay.isVisible(opacity: laid)
             ? Grain(texture: texture, opacity: laid, blend: ThemeGrain.blend(texture, isDark: dark)) : nil
@@ -239,6 +242,12 @@ private struct Ground {
     /// CSS's 135° line runs from the window's top left at 45° in points, as Arc's axis does, to the far corner; Arc's
     /// last colour is `SpaceGradient.reach` of the way.
     var css: String { css(base) }
+
+    /// Each colour as far lighter or darker as the Mac's in a window that isn't in front.
+    func resting(dark: Bool, intensity: Double) -> String {
+        let shift = OpaqueThemeInactive.shift(opaque: true, dark: dark, windowActive: false, intensity: intensity)
+        return css(base.map { .init(r: OpaqueThemeInactive.apply($0.r, shift: shift), g: OpaqueThemeInactive.apply($0.g, shift: shift), b: OpaqueThemeInactive.apply($0.b, shift: shift)) })
+    }
 
     func glass(_ theme: SpaceTheme, dark: Bool, lightMaterial: Bool, systemDark: Bool, translucent: Bool, fades: Bool) -> DesktopGlass? {
         guard translucent || theme.vibrant || theme.solid else { return nil }

@@ -46,13 +46,15 @@
   import SpaceIcon from "./SpaceIcon.svelte";
   import TabRow, { arrives, departs, drag, endDrag, land, overEnd } from "./TabRow.svelte";
 
-  let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, pick, settled, gone, glassy = false }: {
+  let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, pick, settled, gone, glassy = false, away = false }: {
     shell: ShellState; /** A menu is open: what it came from stays lit. */ menuOpen?: boolean; /** The + menu is. */ making?: boolean; create?: (middle: number, top: number) => void; /** Not at the end of a page's bar. */ appMenuHere: boolean; space: Space; tab?: Row; width: number; pager: Pager; /** The Library uncovers it: it is there at once. */ still: boolean; send: (c: Command) => void;
     open: (items: MenuItem[], x: number, y: number, up?: boolean) => void; /** The icon picker, on what has `data-icon`. */ pick: (icon: { id: string; at: string }) => void;
     /** It stopped moving; `docked` when it came from over the page. */
     settled: (docked: boolean) => void;
     /** Held out, it is a glass over the page [SidebarGlass]. */
     glassy?: boolean;
+    /** Its window isn't in front. */
+    away?: boolean;
     /** It is out of sight. */
     gone: () => void;
   } = $props();
@@ -213,7 +215,7 @@
 <aside data-pages class={{ floating: floats, docking, right, creating, held: creating && pager.tracking }} style:--pull={creating ? pager.out : undefined} style:width="{width}px" bind:this={node} in:enter|global out:leave|global onintrostart={() => (landed = false)} onintroend={() => { landed = true; settled(false); }} onoutrostart={() => (landed = false)} {@attach blursPage(() => clear, () => shell.floating?.corner ?? 12, send)} onoutroend={gone}
   style:--edge={space.palette.floatingDark ? (shell.floating?.edge ?? 0) : 0} style:--rest="{shell.floating?.margin ?? 5}px" style:--corner="{shell.floating?.corner ?? 12}px" onpointermove={near} onpointerleave={() => hovers(false)}>
   {#if glassy && floats}<div class="ground glass" style:background={space.palette.glass!.blurred}></div>{/if}
-  {#if floats || docking}<div class={["ground", { clear }]} style:background={space.palette.ground}>
+  {#if floats || docking}<div class={["ground", { clear }]} style:background={(away && (space.palette.glass?.resting ?? space.palette.resting)) || space.palette.ground}>
     {#if space.palette.grain}<i style:background-image="url(./grain/{space.palette.grain.texture}.png)" style:opacity={space.palette.grain.opacity} style:mix-blend-mode={space.palette.grain.blend}></i>{/if}
   </div>{/if}
   {#if shell.newSpace}<NewSpacePage page={shell.newSpace} {space} profiles={shell.profiles ?? []} {width} pull={pager.out} held={pager.tracking} theming={!!shell.theme} {send} {open} {pick}
