@@ -729,6 +729,7 @@ final class Shell {
     @ObservationIgnored var toastHide: Task<Void, Never>?
     @ObservationIgnored var toastStays = Shell.toastTime
     @ObservationIgnored private var toasts = 0
+    var engineProblemHost: String?
     /// This window shows what another has open.
     var panel: PanelWindow?
     /// This is a Little Window; its page, and those of its pages (or a Blank Window's) other windows are about to take.

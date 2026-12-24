@@ -207,7 +207,7 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
     ...(page === "environment" && keepActive ? { keepActive } : {}),
     ...(page === "profiles" ? { profiles: { intro: "Profiles help keep your data separate across Spaces.", list: [{ name: "Default", count: "2 Spaces" }, { id: "P1", name: "Studio", count: "0 Spaces" }],
       chosen: "P1", canDelete: true, pages: [{ title: "Passwords", symbol: "key.fill", colour: "rgb(77 184 89)", url: "chrome://password-manager/passwords" }] },
-      engines: { list: [{ id: "dict", name: "Dictionary", keyword: "dict", address: "https://dict.example/?q=%s" }], hint: "Put %s where the search words go", taken: 0 } } : {}),
+      engines: { list: [{ id: "dict", name: "Dictionary", keyword: "dict", address: "https://dict.example/?q=%s" }], sites: [{ name: "Amazon", host: "amazon.com", address: "https://www.amazon.com/s?k=%s" }, { name: "YouTube", host: "youtube.com", address: "https://tube.example/?q=%s", changed: true }], hint: "Put %s where the search words go", taken: 0 } } : {}),
     ...(page === "shortcuts" ? {
       shortcuts: [["closeTab", "Close Tab", "Ctrl+W"], ["newTab", "New Tab…", "Ctrl+T"], ["pinTab", "Pin Tab", "Ctrl+D"], ["reopenClosedTab", "Reopen Closed Tab", "Ctrl+Shift+T"]]
         .map(([id, name, key]) => ({ id: id!, name: name!, detail: `${name}.`, keys: [key!], custom: false, priority: "preferCra" })),

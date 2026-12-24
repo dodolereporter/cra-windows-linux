@@ -1086,6 +1086,18 @@ describe("the window", () => {
     expect(document.querySelector("[role=dialog]")).toBeTruthy();
     click("Remove Dictionary");
     expect(sent.at(-1)).toEqual({ do: "engine", title: "remove", id: "dict" });
+    // The sites Tab searches, each at an address of one's own (Discussion #2190).
+    expect(document.querySelector("[aria-label='Edit Amazon']")).toBeNull();
+    button("Site shortcuts").click(); flushSync();
+    expect(document.querySelector("[aria-label='Reset Amazon to default']")).toBeNull();
+    click("Reset YouTube to default");
+    expect(sent.at(-1)).toEqual({ do: "engine", title: "siteReset", keyword: "youtube.com" });
+    click("Edit Amazon");
+    const place = [...document.querySelectorAll<HTMLInputElement>("input[aria-label=Address]")].at(-1)!;
+    expect(place.value).toBe("https://www.amazon.com/s?k=%s");
+    type("https://www.amazon.de/s?k=%s", place);
+    button("Save").click();
+    expect(sent.at(-1)).toEqual({ do: "engine", title: "site", url: "https://www.amazon.de/s?k=%s", keyword: "amazon.com" });
   });
   it("Ctrl+, opens Settings: a menu, a switch, a recorded shortcut", () => {
     press(",", 188, { ctrlKey: true });

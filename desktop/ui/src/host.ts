@@ -162,6 +162,10 @@ export interface LibraryState {
 }
 export interface EnginesState {
   list: { id: string; name: string; keyword: string; address: string }[];
+  /** What Tab searches by itself; `changed`: at another address than Cra's. */
+  sites: { name: string; host: string; address: string; changed?: boolean }[];
+  /** The site `problem` is about. */
+  problemHost?: string;
   problem?: string;
   /** For an address with no %s. */
   hint: string;
@@ -669,7 +673,7 @@ export type Command =
   /** Its edge: "begin", "drag" `x` from there at `y` px/s, "end", or "reset" to its default. */
   | { do: "sidebarResize"; title: string; x?: number; y?: number }
   /** A key with the ring on a row, and what ends it. */
-  | { do: "engine"; title: "add" | "edit" | "remove" | "clear" | "turnOff" | "cancel"; id?: string; url?: string; name?: string; keyword?: string }
+  | { do: "engine"; title: "add" | "edit" | "remove" | "clear" | "turnOff" | "cancel" | "site" | "siteReset"; id?: string; url?: string; name?: string; keyword?: string }
   | { do: "library"; title: LibraryAct; id?: string; url?: string; on?: boolean; n?: number }
   /** `title` done to the Boost `id`, or to the open editor. */
   | { do: "boost"; title: string; id?: string; url?: string; n?: number; x?: number; y?: number; on?: boolean }
