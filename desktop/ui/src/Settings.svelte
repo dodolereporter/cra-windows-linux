@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { t } from "./l10n";
   import type { Command, PinShortcut, SettingRow, SettingsState, ShortcutRow } from "./host";
   import AgentSettings from "./AgentSettings.svelte";
@@ -143,7 +144,7 @@
   <!-- [SettingsPointsSlider] -->
   <input type="range" min={r.range![0]} max={r.range![1]} step={r.step ?? 1} value={r.value} aria-label={r.title} oninput={(e) => send({ do: "setSetting", title: r.id, url: e.currentTarget.value })} /><output class={{ unit: r.unit }}>{r.value}{r.unit}</output>
 {/snippet}
-{#snippet cards()}
+{#snippet cards(second?: Snippet)}
     {#if settings.appIcon}<AppIcons icons={settings.appIcon} {send} />{/if}
     {#each settings.sections as section, i}
       {#if section.intro}{#if i}<hr class="rule" />{/if}<p class="intro">{section.intro}</p>
@@ -161,11 +162,11 @@
           {:else}
           <svelte:element this={r.button || r.buttons || r.key || r.lines || r.ticks || r.note !== undefined ? "div" : "label"} class={["setting", { lit: lit === r.id, pictured: pictured(r.id) }]} data-row={r.id}>
             {#if pictured(r.id)}<SettingsArt name={r.id} framed {value} />{:else if r.tile}<SettingsTile {...r.tile} />{/if}
-            <span><b class={{ dim: r.note !== undefined, failed: r.failed }}>{r.title}</b>{#if r.detail}<small>{r.detail}</small>{/if}</span>
+            <span><b class={{ dim: r.note !== undefined && r.id !== "defaultBrowser", failed: r.failed }}>{r.title}</b>{#if r.detail}<small>{r.detail}</small>{/if}</span>
             {#if r.key}<button class="plain key" aria-label={r.key.title} title={r.key.title} aria-pressed={r.key.on} onclick={() => send({ do: "setSetting", title: r.key!.value, url: "" })}><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width={r.key.on ? 2.2 : 1.3} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.800" cy="8" r="2.900" /><path d="M7.700 8h6.600v2.700M11.400 8v2.200" /></svg></button>{/if}
             {#if r.button}<button class="plain" aria-label="{r.title}: {r.button}" disabled={r.busy} onclick={() => send({ do: "setSetting", title: r.id, url: "" })}>{r.button}</button>
             {:else if r.buttons}{#each r.buttons as b (b.value)}<button class="plain" aria-label="{r.title}: {b.title}" disabled={r.busy} onclick={() => send({ do: "setSetting", title: b.value, url: "" })}>{b.title}</button>{/each}
-            {:else if r.note !== undefined}<em>{r.note}</em>
+            {:else if r.note !== undefined}<em>{#if r.id === "defaultBrowser"}<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M8 .8a7.200 7.200 0 1 1 0 14.400A7.200 7.200 0 0 1 8 .8Zm3.200 4.600-4 4.500-2-2-1 1 3.100 3 5-5.500Z" /></svg>{/if}{r.note}</em>
             {:else if r.id === "adBlockingLevel"}
               <!-- A segmented picker, as on the Mac. -->
               <span class="segments" role="radiogroup" aria-label={r.title}>{#each r.options as o (o.value)}<button role="radio" aria-checked={o.value === r.value} onclick={() => send({ do: "setSetting", title: r.id, url: o.value })}>{o.title}</button>{/each}</span>
@@ -189,7 +190,13 @@
       </div>
       {#if section.footnote}<p class="foot">{section.footnote}</p>{/if}
       {#each section.buttons ?? [] as b (b.value)}<button class="plain more" onclick={() => send({ do: "setSetting", title: b.value, url: "" })}>{b.title}</button>{/each}
-    {/each}
+      {#if !i}{@render second?.()}{/if}
+    {:else}{@render second?.()}{/each}
+{/snippet}
+{#snippet share()}
+  <!-- Between sync and "Your data" [MemberCardView]. -->
+  <div class="card share"><div class="setting"><span><b>{t("Share Cra with a Friend")}</b></span><button class="plain" onclick={() => send({ do: "shareCra", title: "open" })}><Icon name="gift" size={14} line={1.4} />{t("Share Cra")}</button></div>
+    <p class="word">{t("Cra is free and open source, and it grows by word of mouth. Know someone who’d like it? Send them the link.")}</p></div>
 {/snippet}
 
 <!-- On the window: a field that goes leaves the keyboard to nothing. -->
@@ -305,9 +312,7 @@
         {#if settings.card}
           {#if settings.asksDefault}<div class="default">{t("Cra isn’t your default browser.")}<button onclick={() => send({ do: "memberCard", title: "default" })}><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 14C3.500 10.600 1.500 8.300 1.500 5.700A3.300 3.300 0 0 1 8 4.300a3.300 3.300 0 0 1 6.500 1.400C14.500 8.300 12.500 10.600 8 14Z" /></svg>{t("Make Cra your default")}</button></div>{/if}
           <MemberCard card={settings.card} {send} />
-          <div>{@render cards()}
-            <div class="card"><div class="setting"><span><b>{t("Share Cra with a Friend")}</b></span><button class="plain" onclick={() => send({ do: "shareCra", title: "open" })}>{t("Share Cra")}</button></div>
-              <p class="word">{t("Cra is free and open source, and it grows by word of mouth. Know someone who’d like it? Send them the link.")}</p></div></div>
+          <div>{@render cards(share)}</div>
         {:else}{@render cards()}{/if}
       </div>
     {/if}
@@ -411,6 +416,8 @@
   .segments button { height: 22px; padding: 0 10px; border-radius: 5px; }
   .segments [aria-checked=true] { background: light-dark(#fff, rgb(255 255 255 / 0.25)); box-shadow: 0 0 0 0.5px var(--line), 0 1px 1px rgb(0 0 0 / 0.1); }
   b { display: block; font-weight: 400; }
+  em svg { margin: 0 5px -2px 0; }
+  .share .plain { display: flex; align-items: center; gap: 5px; }
   b.dim, em { color: var(--dim); font-style: normal; opacity: 1; }
   b.failed { color: light-dark(#ff3b30, #ff453a); }
   small { display: block; margin-top: 2px; font-size: 11px; color: var(--dim); }
@@ -480,7 +487,7 @@
   .pictures [aria-checked=true] b { font-weight: 600; }
   .setting .field { box-sizing: border-box; width: 200px; height: 24px; padding: 0 7px; border: 0; border-radius: 5.5px; outline: 0; font: 13px var(--font); color: inherit; background: light-dark(#fff, rgb(255 255 255 / 0.08)); box-shadow: inset 0 0 0 1px var(--line); user-select: text; }
   .setting .field:focus { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
-  .more { margin: -6px 0 20px; }
+  .more { margin: -6px 8px 20px 0; }
   .key { display: grid; place-items: center; width: 28px; padding: 0; }
   .plain:disabled { opacity: 0.45; }
 </style>

@@ -1,7 +1,8 @@
 // The windows and panels over the page, next to the Mac's.
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
-import { panelLook, sheetLook } from "../src/sheets";
+import { cutMiddle } from "../src/middle";
+import { panelLook, popIn, sheetLook } from "../src/sheets";
 import { css } from "./mac";
 import { theWindow } from "./window";
 
@@ -68,6 +69,75 @@ describe("what comes and goes over the page", () => {
       expect(w.last("notice")).toEqual({ do: "notice", at: [[0, 0, 0, 0]] });
       all.splice(0).forEach((a) => a.end());
       expect(veil.isConnected).toBe(false);
+    });
+  });
+});
+
+describe("the rest of the audit", () => {
+  const w = theWindow();
+  it("cuts a link's address in its middle, whichever part that is in", () => {
+    const wide = (text: string) => [...text].length;
+    expect(cutMiddle(["Open ", "a.example", " in Peek"], 40, wide)).toEqual(["Open ", "a.example", " in Peek"]);
+    const long = cutMiddle(["", "https://a.example", "/a/very/long/way/to/the/page.html"], 21, wide);
+    expect(long.join("")).toBe("https://a.…/page.html");
+    expect(long).toEqual(["", "https://a.…", "/page.html"]);
+    expect(cutMiddle(["abcdef"], 3, wide)).toEqual(["a…f"]);
+    // Never half a letter.
+    expect(cutMiddle(["🦀🦀🦀🦀"], 3, wide)).toEqual(["🦀…🦀"]);
+  });
+  it("rounds a crashed page's card as its page, square under a bar", () => {
+    const crash = (page: string) => ({ page, before: "Maybe ", link: "reload", after: "", code: "9" });
+    const here = w.now.spaces.find((s) => s.id === w.now.focusedSpace)!.selectedTab!;
+    w.retell((s) => ({ ...s, page: { crashes: [crash(here)] } }));
+    expect(document.querySelector<HTMLElement>(".crash")!.style.borderRadius).toContain("var(--contentCornerRadius)");
+  });
+  it("ticks the default browser", () => {
+    w.retell((s) => ({ ...s, settings: { page: "general", tab: "general", tabs: [{ id: "general", title: "General", first: "general", pages: [] }], sections: [{ rows: [{ id: "defaultBrowser", title: "Default browser", detail: "", value: "", note: "Default" }, { id: "syncStatus", title: "Synced", detail: "", value: "", note: "Also on Studio" }] }] } }));
+    const row = (id: string) => document.querySelector(`[data-row=${id}]`)!;
+    expect(row("defaultBrowser").querySelector("em")!.textContent).toBe("Default");
+    expect(row("defaultBrowser").querySelector("em svg")).not.toBeNull();
+    expect(row("defaultBrowser").querySelector("b.dim")).toBeNull();
+    expect(row("syncStatus").querySelector("em svg")).toBeNull();
+    w.retell((s) => ({ ...s, settings: undefined }));
+  });
+  it("moves Essential Keyboard Shortcuts by its ground, not out of the window", () => {
+    w.retell((s) => ({ ...s, essentials: [{ title: "New Tab", detail: "Opens", keys: ["Ctrl", "T"] }] }));
+    const panel = document.querySelector<HTMLElement>("[role=dialog][aria-label='Essential Keyboard Shortcuts']")!;
+    panel.setPointerCapture = () => {};
+    panel.getBoundingClientRect = () => ({ left: 500, right: 975, top: 42, bottom: 504 }) as DOMRect;
+    const point = (kind: string, clientX: number, clientY: number, on: Element = panel) => { on.dispatchEvent(new MouseEvent(kind, { clientX, clientY, button: 0, bubbles: true })); flushSync(); };
+    point("pointerdown", 600, 100);
+    point("pointermove", 550, 130);
+    expect(panel.style.translate).toBe("-50px 30px");
+    point("pointermove", -5000, -5000);
+    expect(panel.style.translate).toBe("-500px -42px");
+    point("pointerup", 0, 0);
+    point("pointermove", 700, 100);
+    expect(panel.style.translate).toBe("-500px -42px");
+    point("pointerdown", 0, 0, panel.querySelector(".close")!);
+    point("pointermove", 90, 90);
+    expect(panel.style.translate).toBe("-500px -42px");
+  });
+  it("fades Essential Keyboard Shortcuts in and out", () => {
+    const tell = w.retell((s) => s);
+    moving((all) => {
+      tell({ ...w.now, essentials: [{ title: "New Tab", detail: "Opens", keys: ["T"] }] });
+      const panel = document.querySelector("[role=dialog][aria-label='Essential Keyboard Shortcuts']")!;
+      expect(all.some((a) => a.on === panel)).toBe(true);
+      all.find((a) => a.on === panel)!.end();
+      tell({ ...w.now, essentials: undefined });
+      expect(panel.isConnected).toBe(true);
+      all.findLast((a) => a.on === panel)!.end();
+      expect(panel.isConnected).toBe(false);
+    });
+  });
+  it("a badge of the import springs in, past its size and back", () => {
+    moving(() => {
+      const how = popIn(document.body);
+      const seen = Array.from({ length: 41 }, (_, i) => how.easing!(i / 40));
+      expect(Math.max(...seen)).toBeGreaterThan(1.02);
+      expect(how.easing!(1)).toBe(1);
+      expect(how.css!(0, 1)).toContain("scale: 0;");
     });
   });
 });
