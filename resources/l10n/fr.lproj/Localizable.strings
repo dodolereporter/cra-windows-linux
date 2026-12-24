@@ -1489,6 +1489,7 @@
 "Import now to get connected" = "Importez vos données";
 "Unlock your data for import" = "Déverrouillez vos données";
 "Import a bookmarks file" = "Importer des marque-pages";
+"Import Arc's exported file" = "Importer le fichier exporté par Arc";
 "Import %@ passwords" = "Mots de passe de %@";
 "Select spaces to import" = "Choisissez vos espaces";
 "Keep your favorites handy" = "Vos favoris à portée de main";
@@ -1500,16 +1501,20 @@
 "Some data is encrypted, so your keyring may ask for your password to open the selected profiles." = "Certaines données sont chiffrées : votre trousseau peut demander votre mot de passe pour ouvrir ces profils.";
 "Some data is encrypted, so your keyring may ask for your password to bring it securely into Cra." = "Certaines données sont chiffrées : votre trousseau peut demander votre mot de passe pour les importer dans Cra.";
 "Export your bookmarks as an HTML file from any browser, then drop the file here. Only bookmarks come over." = "Exportez vos marque-pages en HTML depuis un navigateur, puis déposez le fichier ici. Rien d’autre n’est importé.";
+"Drop the file that Arc's Settings ▸ Advanced ▸ Export Data made. It doesn't say which tabs were favorites, so they all come as pinned tabs." = "Déposez le fichier créé par Arc dans Settings ▸ Advanced ▸ Export Data. Il ne dit pas quels onglets étaient favoris : ils arrivent tous épinglés.";
 "%@ To bring its passwords, in %@, open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here." = "%@ Dans %@, Paramètres ▸ Mots de passe ▸ ⋯ ▸ Exporter les mots de passe, puis déposez le fichier ici.";
 "In %@, open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here." = "Dans %@, ouvrez Paramètres ▸ Mots de passe ▸ ⋯ ▸ Exporter les mots de passe, puis déposez le fichier ici.";
 "Pin the apps you use most so they're always a click away in Cra." = "Épinglez les applications que vous utilisez le plus pour les garder à portée de clic dans Cra.";
 "Pick the theme color and layout that feel right for you." = "Choisissez la couleur et la disposition qui vous plaisent.";
 "Your bookmarks come over as one space, with their folders." = "Vos marque-pages forment un espace, avec leurs dossiers.";
+"Each space comes as a new one, with its folders. A tab gets its title and icon once you open it." = "Chaque espace arrive en plus des vôtres, avec ses dossiers. Un onglet reprend son titre et son icône quand vous l’ouvrez.";
 "We'll import your %@ spaces, tabs, and folders to Cra." = "Les espaces, onglets et dossiers de %@ arrivent.";
 "Skip" = "Passer";
 "Browser" = "Navigateur";
 "Bookmarks" = "Marque-pages";
 "An HTML file" = "Un fichier HTML";
+"Arc's file" = "Fichier d’Arc";
+"An .md file" = "Un fichier .md";
 "Not on this computer" = "Pas sur cet ordinateur";
 "Continue" = "Continuer";
 "A calmer way" = "Naviguez";
@@ -1995,6 +2000,9 @@
 
 /* BookmarksFileImporter.swift */
 "Please select a bookmarks .html file." = "Sélectionnez un fichier de marque-pages .html.";
+"This isn't the file Arc exports. Please select Arc Data Export.md." = "Ce n’est pas le fichier exporté par Arc. Sélectionnez Arc Data Export.md.";
+"The file has no tabs in it. Please try another one." = "Ce fichier ne contient aucun onglet. Essayez-en un autre.";
+"Space %@" = "Espace %@";
 
 /* CredentialImport.swift */
 "macOS did not unlock %@'s data." = "macOS n’a pas déverrouillé les données de %@.";
