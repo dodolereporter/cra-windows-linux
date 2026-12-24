@@ -2,6 +2,8 @@
 // a new one fades in, and one that goes fades where it stood while the others slide over it.
 import type { TransitionConfig } from "svelte/transition";
 import type { Row } from "./host";
+import { drag } from "./drag.svelte";
+import { settled } from "./gapList";
 import { moves, rowMotion } from "./motion";
 
 /** What makes the rows move: which there are, in what order, and the folders that are open. */
@@ -44,6 +46,9 @@ export class Slides {
   after(list: HTMLElement | undefined) {
     const slide = now;
     now = undefined;
+    // What was dragged on cards shows where it landed at once: the gap was there.
+    const landed = list && settled(list) ? drag.settles : undefined;
+    if (landed) drag.settles = undefined;
     if (!list || !slide) return;
     for (const a of this.#running) a.cancel();
     this.#running = [];
@@ -52,7 +57,7 @@ export class Slides {
     const slides: [HTMLElement, Keyframe][] = [], fresh: [HTMLElement, boolean][] = [];
     for (const [id, [node, is]] of all) {
       const was = slide.stood.get(id);
-      if (id.startsWith("in ")) continue;
+      if (id.startsWith("in ") || landed?.has(id)) continue;
       if (!was) { if (seen(is)) fresh.push([node, id.startsWith("box ") ? false : Number(node.dataset.depth) > 0]); }
       else if (!seen(was) && !seen(is)) continue;
       // A card grows and shrinks; a row never.

@@ -51,7 +51,7 @@ import Testing
             if ProcessInfo.processInfo.environment["CRA_UPDATE_LOOK"] != nil { try text.write(to: file, atomically: true, encoding: .utf8) }
             #expect(try String(contentsOf: file, encoding: .utf8) == text, "\(path)")
         }
-        for (path, value) in [("desktop/ui/src/drag.json", D.numbers), ("desktop/ui/test/drag-samples.json", D.samples)] {
+        for (path, value) in [("desktop/ui/src/drag.json", D.numbers), ("desktop/ui/test/drag-samples.json", D.samples), ("desktop/ui/test/gap-samples.json", D.gaps)] {
             try check(path, String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]), as: UTF8.self) + "\n")
         }
     }
