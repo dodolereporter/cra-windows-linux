@@ -21,7 +21,7 @@ export const cookies = {};
 /** The last headers each path was asked for with. */
 export const headers = {};
 /** A video, by ranges as a player asks for it. */
-function film(q, r, data) {
+function video(q, r, data) {
   const [, from, to] = /bytes=(\d+)-(\d*)/.exec(q.headers.range ?? "") ?? [];
   const start = Number(from ?? 0), end = to ? Number(to) : data.length - 1;
   r.writeHead(from ? 206 : 200, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": end - start + 1, ...(from ? { "content-range": `bytes ${start}-${end}/${data.length}` } : {}) });
@@ -39,7 +39,7 @@ const server = createServer((q, r) => {
     opened.push(asked.at(-1));
     visits[asked.at(-1)] = q.headers.cookie ?? "";
   }
-  if (Buffer.isBuffer(page)) return film(q, r, page);
+  if (Buffer.isBuffer(page)) return video(q, r, page);
   if (page?.to) { r.writeHead(302, { location: page.to }); return r.end(); }
   if (page?.type) { r.writeHead(200, { "content-type": page.type }); return r.end(page.body); }
   r.writeHead(page ? 200 : 404, { "content-type": q.url.endsWith(".js") ? "text/javascript" : "text/html" });
