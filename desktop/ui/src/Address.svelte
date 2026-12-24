@@ -10,6 +10,7 @@
   import Icon from "./Icon.svelte";
   import { addressMenu, type MenuItem } from "./menus";
   import Popups from "./Popups.svelte";
+  import SidePin from "./SidePin.svelte";
   let { shell, tab, send, open }: { shell: ShellState; tab?: Row; send: (c: Command) => void; open: (items: MenuItem[], x: number, y: number) => void } = $props();
   const perform = (title: string) => send({ do: "perform", title });
   /** The line under the address while the page can be translated, or is. */
@@ -35,6 +36,7 @@
   {:else}{tab?.url && !shell.ring ? shownAddress(tab.url) : t("Search...")}{/if}</span>
   {#if tab?.url && !shell.ring}
     <Popups id={shell.peek?.id ?? tab.id} {open} />
+    {#if shell.sidePins && !shell.sidePins.grid}{#each shell.sidePins.tiles as pin (pin.id)}<span class="sites"><SidePin {pin} {send} {open} /></span>{/each}{/if}
     <span class="link" role="button" tabindex="-1" aria-label={t("Copy Link")} title={t("Copy Link")} onkeydown={() => {}}
       onclick={(e) => { e.stopPropagation(); copied++; perform("copyURL"); }}><CopyLink n={copied} drawn={16.3} /></span>
     <span class="sites" data-sites role="button" tabindex="-1" aria-label={t("Site Control Center")} title={t("Site Control Center")} onkeydown={() => {}}

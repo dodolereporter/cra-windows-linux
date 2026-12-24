@@ -768,6 +768,7 @@ void SiteControls() {
   Expect(NewWindow(false) == 2 && !Has("\"selectedTab\":\""), "a window with no tab");
   Expect(Send(R"({"do":"extensions","extensions":[{"id":"b","name":"Buoy","icon":"AAAA","options":false,"fromWebStore":true},{"id":"a","name":"Anchor","options":true,"fromWebStore":false}]})") && bar("sidebar") && !Has("\"loosePins\":["), "its address in the sidebar, as the extensions");
   Expect(bar("toolbar") && Has("\"loosePins\":[") && Has("\"name\":\"Buoy\"") && !Has("\"name\":\"Anchor\""), "above the page, the pinned are at the window's top");
+  Expect(!Has("\"sidePins\":{") && bar("sidebar") && Has("\"sidePins\":{\"tiles\":[{") && Send(R"({"do":"extensionAct","title":"pin","url":"b"})") && !Has("\"sidePins\":{") && Send(R"({"do":"extensionAct","title":"pin","url":"b"})"), "in the sidebar, the pinned are in its address");
   cra_shell_window_closed(window.c_str());
   Turn(first);
   Expect(bar("sidebar"), "as it was");

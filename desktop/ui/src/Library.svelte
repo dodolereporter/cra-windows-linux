@@ -15,6 +15,7 @@
   import { downloadMenu, type MenuItem } from "./menus";
   import { moves } from "./motion";
   import RailIcon from "./RailIcon.svelte";
+  import ScrollEdge from "./ScrollEdge.svelte";
   import SpaceCards from "./SpaceCards.svelte";
 
   let { library, shell, dark, lines, inside, width, x, right, capped, landed = true, send, open, show }: {
@@ -34,7 +35,7 @@
     });
   }
   /** [LibraryView.focusSearch] as it comes in, or once a swipe lands. The page may have the keys: they are asked for. */
-  let search = $state<HTMLInputElement>();
+  let search = $state<HTMLInputElement>(), list = $state<HTMLElement>();
   $effect(() => {
     if (!landed || !search) return;
     search.focus({ preventScroll: true });
@@ -106,9 +107,9 @@
       {/if}
       {#if library.page === "media" && library.media}{#key library.page}<Media {library} media={library.media} {dark} {send} {open} {show} {scrolled} />{/key}
       {:else}
-      {#if library.page === "easels" && library.easels}<EaselGrid easels={library.easels} {send} {open} />
+      {#if library.page === "easels" && library.easels}<EaselGrid easels={library.easels} {dark} {send} {open} />
       {:else if library.page === "boosts"}<BoostList boosts={library.boosts ?? []} {dark} {send} {open} />
-      {:else}<div class="list" onscroll={scrolled}>
+      {:else}<div class="list" bind:this={list} onscroll={scrolled}>
         {#each library.days as day (day.day)}
           <h4>{day.day}</h4>
           {#each day.rows as row (row.id)}
@@ -130,7 +131,7 @@
             </div>
           {/each}
         {/each}
-      </div>{/if}
+      </div><ScrollEdge {list} {dark} told={library.days} />{/if}
       {#if library.empty}{#key library.page}
         <div class="empty"><Icon name={library.page === "archive" ? "archive" : library.page === "easels" ? "scribble" : library.page === "boosts" ? "brush" : "downCircle"} size={56} line={2.6} /><strong>{library.empty.title}</strong>{#if library.empty.detail}<p>{library.empty.detail}</p>{/if}</div>
       {/key}{/if}

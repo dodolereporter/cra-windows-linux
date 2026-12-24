@@ -295,6 +295,8 @@ export interface ShellState {
   reveals: number;
   /** With no tab, the pinned extensions: for the window's top, no page's bar being there. */
   loosePins?: Tile[];
+  /** With the address in the sidebar: in its field, or in a `grid` over the favorites [PinnedExtensionGrid]. */
+  sidePins?: { tiles: Tile[]; grid?: { columns: number; gap: number; icon: number } };
   /** The extension's side panel on screen (Shell+SidePanel.swift); and how the engine draws what is an extension's. */
   sidePanel?: SidePanelState;
   extensionLook?: { popover?: boolean; headerAbove?: boolean; x?: number; y?: number };

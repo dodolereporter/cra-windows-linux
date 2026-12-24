@@ -63,7 +63,55 @@ describe("a favorite", () => {
   });
 });
 
+describe("pinned extensions, with the address in the sidebar", () => {
+  const tile = (id: string) => ({ id, name: id, icon: "AAAA", pinned: true, ringed: false, menu: [[{ action: "unpin", title: "Unpin" }]] });
+  it("are in its field while they fit, before its link", () => {
+    w.retell((s) => ({ ...s, sidePins: { tiles: [tile("Buoy"), tile("Anchor")] } }));
+    const field = one("[data-address]")!, pins = [...field.querySelectorAll<HTMLElement>(".pin")];
+    expect(pins.map((e) => e.getAttribute("aria-label"))).toEqual(["Buoy", "Anchor"]);
+    expect(pins[1]!.compareDocumentPosition(field.querySelector(".link")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    w.fire(pins[0]!, "click");
+    expect(w.last("extensionAct")).toEqual({ do: "extensionAct", url: "Buoy", title: "run" });
+    expect(w.last("address")).toBeUndefined();
+    expect(w.last("popupAt")).toBeTruthy();
+    expect(w.menu(pins[0]!)).toEqual(["Unpin"]);
+  });
+  it("are else a grid over the favorites", () => {
+    w.retell((s) => ({ ...s, sidePins: { tiles: [tile("Buoy"), tile("Anchor")], grid: { columns: 2, gap: 8, icon: 18 } } }));
+    expect(one("[data-address] .pin")).toBeNull();
+    const grid = one("section .pins")!;
+    expect(grid.style.gridTemplateColumns).toBe("repeat(2, 1fr)");
+    expect(grid.querySelectorAll(".pin.tiled")).toHaveLength(2);
+    expect(grid.parentElement!.firstElementChild).toBe(grid);
+  });
+});
+
 describe("the list", () => {
+  it("has a thin knob while it scrolls, and a line at each edge rows are hidden past", () => {
+    vi.useFakeTimers();
+    try {
+      w.retell((s) => inSpace(s, { palette: { ...s.spaces[0]!.palette, dark: false } }));
+      const list = one("section:not([inert]) nav")!, knob = () => list.parentElement!.querySelector<HTMLElement>(".knob")!, line = (edge: string) => list.parentElement!.querySelector(`[data-edge=${edge}]`)!.classList.contains("past");
+      Object.defineProperties(list, { clientHeight: { value: 100 }, scrollHeight: { value: 424 }, offsetTop: { value: 50 }, offsetWidth: { value: 240 } });
+      Object.defineProperty(list.querySelector(".rest")!, "offsetTop", { value: 400 });
+      const to = (y: number) => { list.scrollTop = y; list.dispatchEvent(new Event("scroll")); flushSync(); };
+      expect(knob().classList.contains("shown")).toBe(false);
+      to(150);
+      expect(knob().classList.contains("shown") && line("top") && line("bottom")).toBe(true);
+      expect(knob().style.left).toBe("233px");
+      to(300);
+      expect(line("top") && !line("bottom")).toBe(true);
+      to(0);
+      expect(!line("top") && line("bottom")).toBe(true);
+      vi.advanceTimersByTime(600);
+      flushSync();
+      expect(knob().classList.contains("shown")).toBe(false);
+      const scroller = mac("Sidebar/List/SpaceListView");
+      expect(scroller).toContain("x: bounds.maxX - 7, y: knob.minY + 2, width: 4");
+      expect(css("ScrollEdge.svelte", ".knob")).toContain("rgb(0 0 0 / 0.3)");
+      expect(css("ScrollEdge.svelte", ".knob.dark")).toContain("rgb(255 255 255 / 0.49)");
+    } finally { vi.useRealTimers(); }
+  });
   it("goes to a tab out of view in the rows' time, as little as it takes", () => {
     moving();
     const frames: FrameRequestCallback[] = [];

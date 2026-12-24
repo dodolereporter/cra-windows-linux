@@ -43,6 +43,8 @@
   import { marks } from "./PluginMark.svelte";
   import PermissionGlyph from "./PermissionGlyph.svelte";
   import Rename from "./Rename.svelte";
+  import ScrollEdge from "./ScrollEdge.svelte";
+  import SidePin from "./SidePin.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
   import TabRow, { arrives, departs, drag, endDrag, land, overEnd } from "./TabRow.svelte";
 
@@ -233,6 +235,9 @@
   <div class={["spaces", { under: listOpen, moving: pager.moving }]} style:--list="{listed.length * 56 - 16}px" style:margin-bottom={shell.player || shell.agents?.cards.length ? `${under + (shell.agents?.cards.length ?? 0) * 38}px` : undefined} role="presentation" ondrop={(e) => land(e, send)} ondragovercapture={(e) => arrives(e, findRow)} ondragover={(e) => { if (drag.id) e.preventDefault(); }} ondragleave={departs}>
     {#each strip as { s: space, by } (space.id)}
       <section class={{ glows: shell.look?.glow }} style:color-scheme={space.palette.dark ? "dark" : "light"} style={[colours(space), glow(shell.look, space.palette.dark)].filter(Boolean).join("; ")} style:translate={by - pager.at ? `${(by - pager.at) * width}px` : undefined} inert={!!by}>
+        {#if shell.sidePins?.grid}{const grid = $derived(shell.sidePins.grid)}
+          <div class="pins" style="grid-template-columns: repeat({grid.columns}, 1fr); gap: {grid.gap}px">{#each shell.sidePins.tiles as pin (pin.id)}<SidePin {pin} side={grid.icon} {send} {open} />{/each}</div>
+        {/if}
         {#if !space.favorites.length && (space.favoritesCard || !shell.standalone && (overName || space.headerHidden && canFavorite))}
           <FavoritesCard dragging={canFavorite} dark={space.palette.dark} width={width - 16} over={drag.over?.row === "favorites"} close={() => send({ do: "act", id: space.id, title: "closeFavoritesCard" })} drag={(e) => { if (canFavorite) overEnd(e, space.favoritesList, "favorites", 0); }} />
         {:else if space.favorites.length}
@@ -270,6 +275,7 @@
           <div class="rest" role="presentation" onpointerdown={blank} ondblclick={() => perform("newTab")} ondragover={(e) => overEnd(e, space.todayList, "rest", space.today.length)}
             oncontextmenu={(e) => { e.preventDefault(); open(spaceMenu(space, shell, "list"), e.clientX, e.clientY); }}></div>
         </nav>
+        <ScrollEdge list={lists[space.id]} dark={space.palette.dark} told={space} lines />
         {#if !by}<JumpButton list={lists[space.id]} title={(space.selectedTab && findRow(space.selectedTab)?.title) || ""} told={shell} />{/if}
       </section>
     {/each}
@@ -339,6 +345,7 @@
   .bin { position: absolute; right: -4px; top: -4px; pointer-events: none; }
   /* Its own colours: the space left keeps them while it slides away. */
   section { --lift: 0 1px 1.6px light-dark(rgb(0 0 0 / 0.16), transparent); position: relative; grid-area: 1 / 1; color: var(--ink); display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0 var(--rowInset); }
+  .pins { display: grid; margin-bottom: 8px; }
   .favorites { display: grid; gap: var(--tileGap); margin-bottom: 8px; }
   .agent { position: absolute; right: 4px; bottom: 4px; color: light-dark(#1c1c1f, #fff); }
   .favorites button:has(.agent.glow) { animation: agent 2.4s ease-in-out infinite alternate; }
