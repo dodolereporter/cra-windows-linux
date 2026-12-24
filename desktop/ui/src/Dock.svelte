@@ -9,6 +9,7 @@
   import { marks as atWork } from "./agentPages.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
   import { drag, endDrag } from "./drag.svelte";
+  import { moves } from "./motion";
 
   let { spaces, space, narrow = false, swipe = 0, draft, find, menu, keys, profile, send }: { keys?: Record<string, string>; /** Its profile's name. */ profile: (s: Space) => string | undefined; spaces: ShellState["spaces"]; space: Space; /** "Fit more in a narrow sidebar". */ narrow?: boolean; /** Where two fingers have the spaces, in spaces from the open one. */ swipe?: number; /** The one being made, lit after them. */ draft?: NewSpace; find: (id: string) => Row | undefined; menu: (s: Space, x: number, y: number) => void; send: (c: Command) => void } = $props();
 
@@ -33,7 +34,13 @@
       if (!held) return;
       const { to } = held;
       // Let go in its own cell it is a click, however shaky.
-      if (to === from) { held = undefined; return; }
+      if (to === from) {
+        if (!held.moved || !moves()) { held = undefined; return; }
+        // It slides back, and opens [SpaceDockView.release].
+        Object.assign(held, { x: 0, lands: true });
+        setTimeout(() => { held = undefined; }, 150);
+        return;
+      }
       just = true;
       Object.assign(held, { x: (to - from) * w, lands: true });
       setTimeout(() => { held = undefined; send({ do: "library", title: "moveSpace", id, n: to }); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150);

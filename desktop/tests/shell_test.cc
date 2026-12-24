@@ -630,6 +630,7 @@ void Media() {
   Expect(act("mediaOpen", of(picture)) && orders == "{\"run\":{\"do\":\"openFile\",\"text\":\"" + picture + "\"}}", "opens one in its app");
   orders.clear();
   Expect(act("mediaCopy", of(picture)) && act("mediaShow", of(film)) && orders.find("copyFile") != std::string::npos && orders.find("showFile") != std::string::npos, "copies, shows");
+  Expect(act("mediaDrag", of(film)) && orders.find("\"dragFile\",\"text\":\"" + film) != std::string::npos && !act("mediaDrag", of("/etc/passwd")), "takes one along with the pointer");
   Expect(!act("mediaOpen", of(folder + "/other.txt")) && !act("mediaHide", of("/etc/passwd")), "only what is there");
   Expect(act("mediaHide", of(film)) && !Has("film.mp4"), "hides one");
   Until([] { return Has("Sunset.PNG"); }, "alone");
@@ -1279,6 +1280,12 @@ void Split() {
   Expect(over("") && Selected() == two && !Has("\"region\":{") && Has("\"panes\":{"), "it leaves: it is open, and its page has a place to slide from");
   Expect(over(R"(,"x":1000,"y":300)") && Send(R"({"do":"paneDrop","id":")" + two + R"("})") && Selected() == two && In("today", "2 Tabs"), "let go, the two are a split");
   Expect(Send(R"({"do":"perform","title":"separateFromSplit"})") && !Has("2 Tabs"), "a tab again");
+  // A page's link: the page has it but at its edges [SplitDropProposal.linkEdgeBand].
+  const auto link = [&](const char* verb, const char* more) { return Send(std::string(R"({"do":")") + verb + R"(","url":"https://split.test/dropped")" + more + "}"); };
+  Expect(Send(R"({"do":"selectTab","id":")" + page + R"("})") && link("paneDrag", R"(,"x":600,"y":300)") && !Has("\"region\":{") && !link("paneDrop", ""), "a link is the page's");
+  Expect(link("paneDrag", R"(,"x":1000,"y":300)") && Has("\"region\":{"), "but not at its edge");
+  Expect(link("paneDrop", R"(,"name":"Dropped")") && In("today", "2 Tabs") && Has("split.test/dropped") && !Has("\"region\":{"), "let go there it is a pane");
+  Expect(Send(R"({"do":"perform","title":"closeSplitPane"})") && !Has("2 Tabs") && Selected() == page, "closed");
   Expect(Send(R"({"do":"selectTab","id":")" + page + R"("})") && Send(R"({"do":"openLinkInSplit","url":"https://split.test/four","id":")" + page + R"("})") &&
              Has("split.test/four") && Has("\"panes\":{"), "a link's Open Link in Split View");
   Expect(Send(R"({"do":"perform","title":"closeSplitPane"})") && !Has("\"panes\":{") && Selected() == page, "Close this Split Pane");

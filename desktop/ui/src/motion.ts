@@ -43,17 +43,6 @@ export function comes(row: HTMLElement): (() => void) | undefined {
 /** Nothing moves when the system asks for less motion. */
 export const moves = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** A row opening or closing its place in the list. */
-export function place(node: Element, { as = "row" }: { as?: keyof typeof rowMotion } = {}): TransitionConfig {
-  const height = node.getBoundingClientRect().height;
-  const gap = parseFloat(getComputedStyle(node).marginBottom) || 0;
-  return {
-    duration: moves() ? rowMotion[as].ms : 0,
-    easing: rowMotion[as].ease,
-    css: (t) => `height: ${t * height}px; min-height: 0; margin-bottom: ${t * gap}px; opacity: ${t}; overflow: hidden`,
-  };
-}
-
 /** The line under a tab's name coming in or going, the name making room [PinnedIconClick.hoverSubtitleSlide]. */
 export function line(node: Element): TransitionConfig {
   return { duration: moves() ? 100 : 0, easing: bezier(0, 0, 0.58, 1), css: (t) => `height: ${t * node.scrollHeight}px; opacity: ${t}` };

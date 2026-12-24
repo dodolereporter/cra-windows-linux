@@ -22,6 +22,7 @@ export function translated(host: Host): Promise<Host> {
         listen: (listener) => { told = listener; if (state) listener(state); },
         // Only what happens from now on.
         ...(host.wheel ? { wheel: host.wheel.bind(host) } : {}),
+        ...(host.drag ? { drag: host.drag.bind(host) } : {}),
         ...(host.captions ? { captions: (listener: (c: CaptionsTold) => void) => { drew = listener; if (drawn) listener(drawn); } } : {}),
         ...(host.window ? { window: (listener: (w: WindowTold) => void) => { placed = listener; if (place) listener(place); } } : {}),
       });

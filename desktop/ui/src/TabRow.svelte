@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "./l10n";
-  import { begin, drag, endDrag, ends as dragEnds, overRow } from "./drag.svelte";
+  import { begin, drag, ends as dragEnds, overRow } from "./drag.svelte";
   import AgentFace from "./AgentFace.svelte";
   import { marks as atWork } from "./agentPages.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
@@ -78,7 +78,7 @@
 </script>
 
 {#snippet folder()}
-  <div out:leaves|global={{ id: row.id }} data-row={row.id} data-list={list} data-depth={depth} data-flat={row.kind === "tabs" && !hand.cards || undefined} class={["row", "folder", { into, faded: row.faded, dim, dragged, ringed: ring === row.id, picked, cards: hand.cards, coloured: hand.cards && !row.expanded && row.tint && row.tint.id !== "neutral" }]} style:--box={row.tint?.box} style:margin-left={lead} role="presentation" draggable="true" ondragstart={start} ondragend={endDrag}
+  <div out:leaves|global={{ id: row.id }} data-row={row.id} data-list={list} data-depth={depth} data-flat={row.kind === "tabs" && !hand.cards || undefined} class={["row", "folder", { into, faded: row.faded, dim, dragged, ringed: ring === row.id, picked, cards: hand.cards, coloured: hand.cards && !row.expanded && row.tint && row.tint.id !== "neutral" }]} style:--box={row.tint?.box} style:margin-left={lead} role="presentation" draggable="true" ondragstart={start} ondragend={(e) => dragEnds(e, row, send)}
     ondragover={over} oncontextmenu={(e) => menu(e, row, pinned)}>
     <button class="open" style:color={row.tint?.title} aria-expanded={row.expanded === true} onclick={(e) => clickFolder(e, row, send)}
       {@attach tip(() => ({ text: "", folder: !row.expanded && renaming !== row.id && row.count ? row.id : undefined }))}>
@@ -120,7 +120,7 @@
   </div>
 {:else if row.split}
   <div out:leaves|global={{ id: row.id }} data-row={row.id} data-list={list} data-depth={depth} class={["row", "split", look, { dim, dragged, into, ringed: ring === row.id }]} style:margin-left={lead} role="presentation" draggable="true" ondragstart={start}
-    ondragend={endDrag} ondragover={over} oncontextmenu={(e) => menu(e, row, pinned)}>
+    ondragend={(e) => dragEnds(e, row, send)} ondragover={over} oncontextmenu={(e) => menu(e, row, pinned)}>
     {#if look.selected}<i class="lit"></i>{/if}
     <SplitRow {row} {selected} {pinned} {renaming} {send} />
     {#if into}<span class="drop"><b><SpaceIcon icon={{ emoji: "", symbol: "rectangle.split.3x1" }} size={10} />{t("Add to Split")}</b></span>{/if}

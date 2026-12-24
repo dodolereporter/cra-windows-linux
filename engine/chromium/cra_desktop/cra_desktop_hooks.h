@@ -47,6 +47,7 @@ namespace network::mojom {
 class URLLoaderFactory;
 }
 namespace ui {
+class OSExchangeData;
 class SimpleMenuModel;
 }
 namespace url {
@@ -240,6 +241,9 @@ inline constexpr int kMenuTranslateSelection = 56705;
 inline bool (*g_menu_comes_up)(content::WebContents* contents) = nullptr;
 inline void (*g_page_menu_built)(content::WebContents* contents, const content::ContextMenuParams& params, ui::SimpleMenuModel* model) = nullptr;
 inline bool (*g_page_menu_command)(content::WebContents* contents, const content::ContextMenuParams& params, int command) = nullptr;
+
+// Something is dragged over a page: a row of another of Yor's windows, or a link, is the interface's to take. Null: no longer.
+inline void (*g_page_dragged_over)(content::WebContents* page, const ui::OSExchangeData* data) = nullptr;
 
 }  // namespace cra_desktop
 
