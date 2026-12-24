@@ -39,7 +39,7 @@ test("icon_test", async () => {
   await ui.send("Input.insertText", { text: "bicycle" });
   await sleep(300);
   await ui.key("Enter", 13);
-  await shut();
+  await until("Return picks the first and closes it", async () => !(await ui.eval(`!!document.querySelector("[aria-label='Space icon']")`)));
   await until("a symbol is drawn", () => ui.eval(`!!document.querySelector("h1 .emoji svg path") && !!document.querySelector("footer .space svg path")`));
   await until("and kept by the Mac's name", () => saved().symbol === "bicycle" && !saved().emoji);
   picture("symbol");
