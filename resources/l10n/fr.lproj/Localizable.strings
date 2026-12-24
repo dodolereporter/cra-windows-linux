@@ -1594,8 +1594,6 @@
 "Open" = "Ouvrir";
 
 /* ColorPicker.svelte */
-"Saturation and brightness" = "Saturation et luminosité";
-"Hue" = "Teinte";
 "Hex value" = "Valeur hexadécimale";
 "Hex value, Display P3" = "Valeur hexadécimale, Display P3";
 "More Colors…" = "Plus de couleurs…";
