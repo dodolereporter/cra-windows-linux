@@ -26,7 +26,7 @@
   import MediaPreview from "./MediaPreview.svelte";
   import { createMenu, shareMenu, type MenuItem } from "./menus";
   import { fingers, lifted } from "./touch";
-  import { moves, sidebarEase, sidebarMs, spaceMs } from "./motion";
+  import { lingers, moves, sidebarEase, sidebarMs, spaceMs } from "./motion";
   import { Pager } from "./pager.svelte";
   import { colours as coloursOf } from "./palette";
   import { pressPin } from "./pins";
@@ -524,6 +524,13 @@
     send({ do: "notice", at: [...covers.values()] });
     // The next one's place is told with this one's going.
     return () => { covers.delete(mine); queueMicrotask(() => send({ do: "notice", at: [...covers.values()] })); };
+  };
+  // What closes over the page is seen to its end: the interface stays in front, with nowhere that takes a click, and the page has its keys at once.
+  lingers.over = (ms) => {
+    const mine = Symbol();
+    covers.set(mine, [0, 0, 0, 0]);
+    send({ do: "notice", at: [...covers.values()] });
+    setTimeout(() => { covers.delete(mine); send({ do: "notice", at: [...covers.values()] }); }, ms + 50);
   };
   /** Settings ▸ Click beside the Library closes it: the press goes no further, nor a second one while it leaves. */
   const leaveBeside = (e: PointerEvent) => { if (e.button === 0 && shell?.library) send({ do: "library", title: "leave" }); };
