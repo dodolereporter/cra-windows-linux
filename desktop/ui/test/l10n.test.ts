@@ -55,6 +55,17 @@ describe("the start", () => {
     expect(heard.length).toBe(2);
     expect(heard[1]!.loading).toBe(true);
   });
+  it("passes on what the engine tells of a touch pad's fingers and of the window", async () => {
+    for (const language of [undefined, "fr"]) {
+      const s = shell(language), told: unknown[] = [], tell: Record<string, (what: never) => void> = {};
+      const from = (name: string) => (listener: (what: never) => void) => { tell[name] = listener; };
+      const host = await translated({ ...s.host, wheel: from("wheel"), window: from("window") });
+      host.wheel?.((what) => told.push(what));
+      host.window!((what) => told.push(what));
+      for (const name of ["wheel", "window"]) tell[name]?.(name as never);
+      expect(told).toEqual(["wheel", "window"]);
+    }
+  });
   it("has the translations first in another language, and keeps them out of the state", async () => {
     const s = shell("fr"), host = await translated(s.host);
     expect(s.sent).toEqual([{ do: "texts" }]);
