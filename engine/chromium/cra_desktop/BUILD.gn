@@ -52,6 +52,8 @@ source_set("cra_desktop") {
     "downloads.h",
     "drag_file.cc",
     "drag_file.h",
+    "drag_picture.cc",
+    "drag_picture.h",
     "easel_live.cc",
     "easel_live.h",
     "extensions.cc",

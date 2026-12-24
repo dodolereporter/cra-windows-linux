@@ -16,6 +16,7 @@
 #include "base/process/kill.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/bind_post_task.h"
+#include "base/types/expected.h"
 #include "base/values.h"
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
@@ -63,6 +64,7 @@
 #include "cra_desktop/default_browser.h"
 #include "cra_desktop/devtools.h"
 #include "cra_desktop/drag_file.h"
+#include "cra_desktop/drag_picture.h"
 #include "cra_desktop/easel_live.h"
 #include "cra_desktop/fetch.h"
 #include "cra_desktop/global_keys.h"
@@ -129,6 +131,9 @@
 #include "ui/events/event_observer.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/geometry/transform.h"
+#include "ui/gfx/geometry/vector2d.h"
+#include "ui/gfx/image/image_skia.h"
+#include "ui/gfx/image/image_skia_operations.h"
 #include "ui/views/event_monitor.h"
 #include "ui/views/focus/focus_manager.h"
 #include "ui/views/view_utils.h"
@@ -371,6 +376,9 @@ std::string FolderOf(Profile* profile) {
 std::string FolderOf(content::WebContents* contents) {
   return FolderOf(Profile::FromBrowserContext(contents->GetBrowserContext()));
 }
+
+// The window whose interface draws what is dragged.
+const void* g_carrier = nullptr;
 
 std::string Json(const base::DictValue& value) {
   return base::WriteJson(value).value_or("{}");
@@ -887,6 +895,7 @@ CraView::~CraView() {
     model_->RemoveObserver(this);
   }
   std::erase(CraWindows(), this);
+  Carry(false);
   if (!browser_shutdown::IsTryingToQuit()) {
     ShellLibrary::Get().WindowClosed(window_);
   }
@@ -1424,6 +1433,7 @@ void CraView::TellWindow() {
                               .Set("maximized", GetWidget()->IsMaximized())
                               .Set("behind", glass_ ? glass_->Behind() : "opaque")
                               .Set("blurs", PageBlurs::Can())
+                              .Set("carries", CanHideDragPicture())
                               .Set("hovered", buttons_->Hovered())
                               .Set("pressed", buttons_->Pressed()));
   if (json != told_window_) {
@@ -1472,6 +1482,13 @@ void CraView::OnInterfaceMessage(const std::string& json) {
     SetOverlay(command->FindBool("on").value_or(false));
   } else if (*verb == "notice") {
     SetNotice(ReadRects(*command, "at"));
+  } else if (*verb == "carry") {
+    Carry(command->FindBool("on").value_or(false));
+  } else if (*verb == "dragFrom") {
+    // The card a file about to be dragged is on, which goes along with the pointer.
+    const std::vector<gfx::Rect> at = ReadRects(*command, "at");
+    drag_from_ = at.empty() ? gfx::Rect() : at.front();
+    drag_from_corner_ = command->FindInt("corner").value_or(0);
   } else if (*verb == "drag") {
     drags_ = ReadRects(*command, "at");
     controls_ = ReadRects(*command, "but");
@@ -1530,6 +1547,63 @@ void CraView::OnInterfaceMessage(const std::string& json) {
     chrome::ExecuteCommand(verb->ends_with("Window") ? browser_.get() : ShownBrowser(), chrome_command->second);
   } else if (!Send(json)) {
     LOG(WARNING) << "Cra: the shell refused " << *verb;
+  }
+}
+
+void CraView::TellDrag(const std::string& what) {
+  if (interface_) {
+    interface_.Run("onDrag", what);
+  }
+}
+
+void CraView::Carry(bool on) {
+  if (!CanHideDragPicture()) {
+    return;
+  }
+  if (on) {
+    g_carrier = this;
+    if (!ShowDragPicture(false)) {
+      // Else there would be two.
+      TellDrag(R"({"stays":true})");
+    }
+  } else if (g_carrier == this) {
+    // Another window of Yor's may be next, and says so in a moment.
+    g_carrier = nullptr;
+    const auto back = [] {
+      if (!g_carrier) {
+        ShowDragPicture(true);
+      }
+    };
+    base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(FROM_HERE, base::BindOnce(back), base::Milliseconds(30));
+  }
+}
+
+void CraView::DragFileFrom(const base::FilePath& file) {
+  content::WebContents* interface = web_contents();
+  content::RenderWidgetHostView* view = interface ? interface->GetRenderWidgetHostView() : nullptr;
+  if (!view) {
+    return;
+  }
+  const gfx::Rect from = std::exchange(drag_from_, gfx::Rect());
+  const gfx::Vector2d offset = display::Screen::Get()->GetCursorScreenPoint() - from.origin() - interface->GetContainerBounds().OffsetFromOrigin();
+  const auto drag = [](base::WeakPtr<content::WebContents> interface, const base::FilePath& file, const gfx::Vector2d& offset, int corner, float scale,
+                       const content::CopyFromSurfaceResult& result) {
+    // Let go meanwhile, there is no drag.
+    if (!interface || !aura::Env::GetInstance()->IsMouseButtonDown()) {
+      return;
+    }
+    gfx::ImageSkia picture;
+    if (result.has_value() && !result->bitmap.drawsNothing()) {
+      picture = gfx::ImageSkiaOperations::CreateImageWithRoundRectClip(corner, gfx::ImageSkia::CreateFromBitmap(result->bitmap, scale));
+    }
+    DragFile(interface->GetNativeView(), file, picture, offset);
+  };
+  auto then = base::BindPostTaskToCurrentDefault(base::BindOnce(drag, interface->GetWeakPtr(), file, offset, drag_from_corner_, view->GetDeviceScaleFactor()));
+  if (from.IsEmpty()) {
+    // Not inside the shell's answer: the drag runs until the file is let go.
+    std::move(then).Run(base::unexpected(content::CopyFromSurfaceError::kUnknown));
+  } else {
+    view->CopyFromSurface(from, gfx::Size(), base::Milliseconds(200), std::move(then));
   }
 }
 
@@ -1764,17 +1838,7 @@ void CraView::RunOrder(const std::string& json) {
       SaveFile(model_->profile(), GetWidget()->GetNativeWindow(), *name, std::move(bytes), how & 1);
     }
   } else if (*verb == "dragFile" && text) {
-    if (content::WebContents* interface = web_contents()) {
-      // Not inside the shell's answer: the drag runs until the file is let go.
-      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-          FROM_HERE, base::BindOnce(
-                         [](base::WeakPtr<content::WebContents> interface, const base::FilePath& file) {
-                           if (interface) {
-                             DragFile(interface->GetNativeView(), file);
-                           }
-                         },
-                         interface->GetWeakPtr(), PathFromShell(*text)));
-    }
+    DragFileFrom(PathFromShell(*text));
   } else if (*verb == "pickFile") {
     PickFile(model_->profile(), GetWidget()->GetNativeWindow(),
              base::BindOnce(
