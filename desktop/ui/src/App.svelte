@@ -24,7 +24,7 @@
   import { icons } from "./icons.svelte";
   import Menu from "./Menu.svelte";
   import MediaPreview from "./MediaPreview.svelte";
-  import { createMenu, shareMenu, type MenuItem } from "./menus";
+  import { createMenu, hexOf, rowMenu, shareMenu, type MenuItem } from "./menus";
   import { fingers, lifted } from "./touch";
   import { lingers, moves, sidebarEase, sidebarMs, spaceMs } from "./motion";
   import { Pager } from "./pager.svelte";
@@ -68,6 +68,7 @@
   import Update from "./Update.svelte";
   import DownloadFlight from "./DownloadFlight.svelte";
   import DownloadLanding from "./DownloadLanding.svelte";
+  import ColorPicker from "./ColorPicker.svelte";
   import CreateMenu from "./CreateMenu.svelte";
   import Toast from "./Toast.svelte";
   import Tips from "./Tips.svelte";
@@ -88,6 +89,21 @@
   function pickIcon({ id, at }: { id: string; at: string }) {
     const box = document.querySelector(`[data-icon="${at} ${id}"]`)?.getBoundingClientRect();
     if (box) picking = { id, x: box.x + box.width / 2, y: at === "dock" ? box.y : box.bottom, up: at === "dock" };
+  }
+  /** A colour of its own [showGroupColorPicker], and the menu it was asked from, which its Back opens again. */
+  let colouring = $state.raw<{ id: string; act: string; value?: string; row: { x: number; y: number; w: number; h: number }; from: { x: number; y: number } }>();
+  function pickColour({ id, act, value }: { id: string; act: string; value?: string }) {
+    const from = { x: menu?.x ?? 0, y: menu?.y ?? 0 }, box = document.querySelector(["sidebar", "card"].map((at) => `[data-icon="${at} ${id}"]`).join())?.closest(".row, .favorites button")?.getBoundingClientRect();
+    colouring = { id, act, value, from, row: box ? { x: box.x, y: box.y, w: box.width, h: box.height } : { ...from, w: 0, h: 0 } };
+  }
+  const coloured = $derived.by(() => {
+    for (const s of (colouring && shell?.spaces) || []) for (const [list, pinned] of [[s.favorites, true], [s.pinned, true], [s.today, false]] as const) { const row = find(list, colouring!.id); if (row) return { row, pinned, space: s }; }
+    return undefined;
+  });
+  function colourBack() {
+    const { from } = colouring!, { row, pinned, space } = coloured!;
+    colouring = undefined;
+    menu = { items: rowMenu(row, pinned, space, shell!), ...from };
   }
   const picked = $derived.by((): { icon: IconOf; kind: "space" | "split" | "folder" | "tab"; group?: "logo" | "folder" | "picked"; replaces?: boolean } | undefined => {
     const space = picking && shell?.spaces.find((s) => s.id === picking!.id);
@@ -332,14 +348,14 @@
   const peekEasel = $derived(shell?.easels?.find((e) => e.page === shell?.peek?.id));
   const away = (id: string) => shell?.elsewhere.includes(id) ?? false;
   const colours = $derived(space && coloursOf(space));
-  const busy = $derived(!!menu || !!making || !!shell?.page?.history || !!picking || !!media || !!shell?.makingSpace || !!shell?.settings || !!shell?.importing || !!shell?.update || !!shell?.dialog || !!shell?.essentials || !!shell?.shareCra || !!shell?.profileDialog || !!shell?.switcher || !!shell?.theme || !!shell?.siteControls || !!shell?.translate?.popover || !!shell?.translate?.selection || !!shell?.developerExtensions || !!shell?.notifyMe || !!shell?.ring || !!shell?.little?.menu || !!shell?.little?.extensionsOpen || !!shell?.portrait);
+  const busy = $derived(!!menu || !!making || !!shell?.page?.history || !!picking || !!colouring || !!media || !!shell?.makingSpace || !!shell?.settings || !!shell?.importing || !!shell?.update || !!shell?.dialog || !!shell?.essentials || !!shell?.shareCra || !!shell?.profileDialog || !!shell?.switcher || !!shell?.theme || !!shell?.siteControls || !!shell?.translate?.popover || !!shell?.translate?.selection || !!shell?.developerExtensions || !!shell?.notifyMe || !!shell?.ring || !!shell?.little?.menu || !!shell?.little?.extensionsOpen || !!shell?.portrait);
   const over = $derived(!!shell?.bar || busy);
   /** The page has the whole screen: the interface comes over it for a toast, and shows nothing else. */
   const full = $derived(!!shell?.page?.full && !over);
   /** The pinned extensions, in a window with no page's bar for them. */
   const loose = $derived(shell && !shell.little && !full && !shell.importing ? (shell.loosePins ?? []) : []);
   /** What is over the page is a panel in its middle, away from the strip: that still moves the window. */
-  const stripFree = $derived(!!shell?.caption && (!shell.bar || !!shell.home?.searching) && !menu && !picking && !media && !shell.theme && !shell.ring && !shell.switcher && !shell.little);
+  const stripFree = $derived(!!shell?.caption && (!shell.bar || !!shell.home?.searching) && !menu && !picking && !colouring && !media && !shell.theme && !shell.ring && !shell.switcher && !shell.little);
   /** The sidebar's own buttons stay at the window's top while it is hidden and no page's bar has them. */
   const hiddenTops = $derived(!!shell?.caption && !shell.sidebar && !corner && !full && !reveal && !shell.little && !shell.importing);
   /** Everything but the page's place: the page shows through when the interface is in front, and never blinks as it comes or goes. */
@@ -582,7 +598,7 @@
     return () => { if (menu?.items === items) menu = undefined; };
   });
   const closeMenu = (chosen = false) => { menu = undefined; if (!chosen && shell?.boost?.pick) send(boost("picked")); if (!chosen && shell?.shares) send({ do: "share", title: "close" }); };
-  $effect(() => { if (menu || making || picking) { send({ do: "sidebarHold", on: true }); return () => send({ do: "sidebarHold", on: false }); } });
+  $effect(() => { if (menu || making || picking || colouring) { send({ do: "sidebarHold", on: true }); return () => send({ do: "sidebarHold", on: false }); } });
   function key(event: KeyboardEvent) {
     altRight = rightAlt(event, altRight);
     if (event.defaultPrevented) return;
@@ -635,7 +651,7 @@
     {@render captures()}
     {#if shell.bar}<CommandBar bar={shell.bar} dark={shell.little.card} little={shell.little.card ? "card" : "window"} {send} />{/if}
     {#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}
-    {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} close={closeMenu} />{/if}
+    {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} colour={pickColour} close={closeMenu} />{/if}
     {#if shell.permission}<div class="under">{#key shell.permission.n}<Permission permission={shell.permission} sidebar={false} width={0} {cover} {send} />{/key}</div>{/if}
     {#if shell.caption && !shell.little.card && (!shell.little.floats || shell.floatBar?.out)}<WindowButtons dark={!shell.little.tones.light} {told} {send} />{/if}
     {#if shell.toast}<Toast bind:this={toastOver} toast={shell.toast} little menu={!!menu} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
@@ -726,8 +742,11 @@
     {#if shell.siteControls}<SiteControls controls={shell.siteControls} blurs={!!told.blurs} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
     {#if media}<MediaPreview library={shell.library} {...media} width={around} height={tall} still={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} close={() => (media = undefined)} />{/if}
     {#if making}<CreateMenu {...making} rows={createMenu(space, shell)} tones={space.palette.menu} keys={shell.tipKeys} width={around} {send} close={() => (making = undefined)} />{/if}
-    {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} close={closeMenu} />{/if}
+    {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} colour={pickColour} close={closeMenu} />{/if}
     {#if picking && picked}<IconPicker {...picking} {...picked} {send} close={() => (picking = undefined)} />{/if}
+    {#if colouring && coloured}{const { row } = $derived(coloured)}{const group = $derived(colouring.act === "colour")}{const { id, act } = $derived(colouring)}
+      <ColorPicker start={hexOf(group ? row.tint?.id : row.tile ?? "#FFFFFF", shell.groups?.swatches ?? [], space.palette.dark)} wide={group} own={group ? (row.tint?.own && row.tint.id.startsWith("#") ? row.tint.id : undefined) : undefined} recents={group ? shell.groups?.recents : []}
+        row={colouring.row} picks={(hex, again) => send({ do: "act", id, title: again ? "noColour" : `${act}:${hex}` })} back={colourBack} close={() => (colouring = undefined)} />{/if}
     {#if shell.update}<Update update={shell.update} {send} />{/if}
     {#if shell.shareCra}<ShareCra share={shell.shareCra} {send} />{/if}
     {#if shell.essentials}<Essentials rows={shell.essentials} {send} />{/if}

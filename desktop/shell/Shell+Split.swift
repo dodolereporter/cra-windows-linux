@@ -59,6 +59,10 @@ struct MenuRow: Encodable {
     var off: Bool?
     var under: [MenuRow]?
     var keys: String?
+    /// A layout's picture: how many panes each of its lines has, and whether they are side by side.
+    var layout: Layout?
+
+    struct Layout: Encodable { var lines: [Int]; var across: Bool }
 }
 
 /// What the engine says of a loaded page besides its address and title.
@@ -179,7 +183,9 @@ extension Shell {
         var menu: [[MenuRow]] = []
         if store.settings.splitStacks {
             let current = SplitLayoutPreset.current(ids: split.children, orientation: split.split?.orientation ?? .horizontal, stacks: split.split?.stacks)
-            menu.append(SplitLayoutPreset.presets(panes: n).map { .init(action: "layout:\($0.rawValue)", title: $0.title(panes: n), on: $0 == current) })
+            menu.append([MenuRow(action: "", title: L10n.tr("Layout"))] + SplitLayoutPreset.presets(panes: n).map {
+                .init(action: "layout:\($0.rawValue)", title: $0.title(panes: n), on: $0 == current, layout: .init(lines: $0.lineCounts(panes: n), across: $0.orientation == .horizontal))
+            })
         }
         var edits = [MenuRow(action: "separate", title: L10n.tr("Separate Tab from Split"))]
         switch SplitPaneSwap.menuEntry(pane: id, children: split.children) {

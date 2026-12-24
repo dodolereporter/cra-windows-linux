@@ -1,5 +1,6 @@
 // The shell behind the interface: desktop/shell/Shell.swift through the engine. `ShellState` and `Command` are its
 // ShellState and ShellCommand.
+import type { SplitPicture } from "./splitPicture";
 /** A tab container, its colour "#RRGGBB"; and those a space lists, `usual` its default one, `off` while Settings has them off. */
 export interface Container { id: string; name: string; color: string }
 export interface Containers { list: Container[]; usual?: string; off?: boolean }
@@ -308,6 +309,8 @@ export interface ShellState {
   translate?: TranslateState;
   /** The tabs' menus offer to watch a page. */
   watches?: boolean;
+  /** The system has a panel of its own to share a page. */
+  sharePanel?: boolean;
   /** The panes on screen, in the panes' area; none for a page alone with no bar. */
   panes?: PanesState;
   /** The panes just told go to their places over 0.2 s: `n` is new each time. */
@@ -419,7 +422,7 @@ export interface HomeState {
 export interface Place { x: number; y: number; width: number; height: number }
 export interface BarItem { kind: "back" | "forward" | "reload" | "extension" | "toggleSidebar" | "sites" | "translate" | "reader" | "addSplit" | "options" | "close" | "none" | "copyURL" | "divider" | "capturePortrait" | "capturePage" | "jsConsole" | "networkPanel" | "inspectElement" | "extensions"; enabled: boolean; id?: string; onHover: boolean; /** Reader is open; the page is translated. */ on?: boolean }
 export interface PaneBarState { left: BarItem[]; right: BarItem[]; lead: string; host: string; path: string; loading: boolean; fill?: string; ink?: string; dim?: string; hover?: string; /** Under the address. */ addressHover?: string; rule?: string; /** Arc's, over a Developer Mode site; `typed`: what it reads was typed there and left. */ developer?: { address: string; typed?: boolean; glyph: "lock" | "info" | "insecure"; divider: string; selection: string } }
-export interface PaneMenuRow { action: string; title: string; keys?: string; on?: boolean; under?: PaneMenuRow[] }
+export interface PaneMenuRow { action: string; title: string; /** Its picture. */ layout?: SplitPicture; keys?: string; on?: boolean; under?: PaneMenuRow[] }
 export interface PaneState { id: string; title: string; /** Its whole address, for its tip. */ url?: string; frame: Place; focused: boolean; empty: boolean; easel?: boolean; /** Its whole address, when a click edits it in place. */ edit?: string; /** Its address's own menu. */ addressMenu?: PaneMenuRow[][]; bar?: PaneBarState; /** Its bar hides until it is needed (`floatBar`), and the page has its room. */ floats?: boolean; options: PaneMenuRow[][] }
 export interface PanesState {
   panes: PaneState[]; pins: Tile[]; dividers: { frame: Place; sideways: boolean }[]; /** How far past its gap a divider is grabbed. */ grab?: number; pill: number; pillHover: number; ring?: string; ringed?: string; glow: boolean;

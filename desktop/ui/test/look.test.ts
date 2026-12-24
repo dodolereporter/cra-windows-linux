@@ -91,12 +91,15 @@ describe("Settings ▸ Design", () => {
     w.menu(tile);
     w.choose("Tile Color");
     expect(w.items(document.querySelector(".menu.under")!)).toContain("Custom✓");
-    const other = document.querySelector<HTMLInputElement>(".menu.under input[type=color]")!;
-    other.value = "#abcdef";
-    other.dispatchEvent(new Event("change", { bubbles: true }));
-    flushSync();
-    expect(w.last("act")).toEqual({ do: "act", id, title: "tile:#ABCDEF" });
+    w.choose("Other Color…");
     expect(document.querySelector(".menu")).toBeNull();
+    // Cra's picker, on the tile's colour.
+    const hex = document.querySelector<HTMLInputElement>("[aria-label='Hex value']")!;
+    expect(hex.value).toBe("#123456");
+    hex.value = "abcdef";
+    w.fire(hex, "input"); w.key("Enter", 13, {}, hex);
+    expect(w.last("act")).toEqual({ do: "act", id, title: "tile:#ABCDEF" });
+    expect(document.querySelector(".recent")).toBeNull();
   });
   it("has three sliders in a row, and a menu that takes several ticks", () => {
     const rows: SettingRow[] = [

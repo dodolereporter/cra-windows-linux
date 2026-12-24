@@ -108,7 +108,7 @@
 {#if shown}{#key shown.n}
   <div class={["tip", { by: shown.tip.at === "pointer", over: at.over, two: shown.hint }]} role="tooltip" {@attach place(shown)} out:fade={{ duration: fading }}>
     <span class="words"><b>{shown.tip.text}</b>{#if shown.hint}<small>{measures.tip.rename}</small>{/if}</span>
-    {#if shown.tip.badge}<span class="profile"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.900" /><path d="M5 5.300v.6M9 5.300v.6M4.500 8.400a2.900 2.900 0 0 0 5 0" /></svg>{shown.tip.badge}</span>{/if}
+    {#if shown.tip.badge}<span class="profile"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><circle cx="7" cy="7" r="7" fill-opacity="0.1" />{#each [4.5, 8] as x (x)}<rect {x} y="3" width="1.5" height="4" rx="0.75" />{/each}<path d="M4.100 9.600Q7 11.200 9.900 9.600" fill="none" stroke="currentColor" stroke-width="1.350" stroke-linecap="round" /></svg>{shown.tip.badge}</span>{/if}
     {#if shown.tip.keys}<span class="keys">{#each caps(shown.tip.keys) as key, i (i)}<kbd class={{ down: down[i] }}><i>{key}</i></kbd>{/each}</span>{/if}
   </div>
 {/key}{/if}

@@ -9,14 +9,19 @@
   import { blursPage } from "./glass";
   import { aimMs, aims, typedRow, type Point } from "./menuAim";
   import { away } from "./motion";
+  import { picturePath } from "./splitPicture";
   import { tick } from "svelte";
-  let { items, x, y, up = false, end = false, blurs = false, send, pick, close }: { items: MenuItem[]; x: number; y: number; up?: boolean; /** `x` is its right edge. */ end?: boolean; /** The page can be blurred behind it. */ blurs?: boolean; send: (c: Command) => void; pick: (icon: { id: string; at: string }) => void; /** `chosen`: by one of its rows. */ close: (chosen?: boolean) => void } = $props();
+  let { items, x, y, up = false, end = false, blurs = false, send, pick, colour, close }: { items: MenuItem[]; x: number; y: number; up?: boolean; /** `x` is its right edge. */ end?: boolean; /** The page can be blurred behind it. */ blurs?: boolean; send: (c: Command) => void; pick: (icon: { id: string; at: string }) => void; /** Opens the picker of a colour of its own for `id`. */ colour: (asked: { id: string; act: string; value?: string }) => void; /** `chosen`: by one of its rows. */ close: (chosen?: boolean) => void } = $props();
   type Item = Exclude<MenuItem, "line">;
   /** The open submenus, outermost first. */
   let open = $state.raw<Item[]>([]);
   /** It is on its way out: a click has nothing more to say. */
   let gone = false;
   let top = $state<HTMLElement>();
+  /** Alt is held: some rows are another then. The key opens nothing of the system's here. */
+  let alt = $state(false);
+  const held = (e: KeyboardEvent) => { if (e.key !== "Alt" || gone) return; alt = e.type === "keydown"; e.preventDefault(); };
+  const shownOf = (item: MenuItem): MenuItem => (alt && item !== "line" && item.alt) || item;
   function fit(node: HTMLElement): void {
     // Another one may take its place while it goes.
     void items;
@@ -45,7 +50,7 @@
     close(true); item.pick?.(); if (item.run) send(item.run); if (item.icon) pick(item.icon);
   }
   const paint = (id: string, name: string) => { close(true); send({ do: "act", id, title: `colour:${name}` }); };
-  const tinted = (c: { id: string; act: string }, value: string) => { close(true); send({ do: "act", id: c.id, title: `${c.act}:${value.toUpperCase()}` }); };
+  const custom = (c: { id: string; act: string; value?: string }) => { if (gone) return; close(true); colour(c); };
 
   /** Where the pointer was, the row it asks for on its way to the submenu that is open, and how long it may stop there. */
   let was: Point | undefined, wants: (() => void) | undefined, aimed = 0, waiting: ReturnType<typeof setTimeout> | undefined;
@@ -97,14 +102,15 @@
   <div class="colours" role="group" onpointerenter={(e) => over(e, depth)} aria-label={t("Color")}>
     {#each c.swatches as s (s.id)}<button class={["swatch", { ringed: s.id === c.drawn, removes: s.id === c.drawn && c.own }]} role="menuitemradio" aria-checked={s.id === c.drawn} aria-label={s.id.startsWith("#") ? t("Custom color %@", s.id) : s.id.replace(/^./, (a) => a.toUpperCase())}
       onclick={() => paint(c.id, s.id)}><i style:background={s.css}></i></button>{/each}
-    <label class="swatch wheel" title={t("Custom Color")}><i></i><input type="color" aria-label={t("Custom Color")} onchange={(e) => paint(c.id, e.currentTarget.value.toUpperCase())} /></label>
+    <button class="swatch wheel" role="menuitem" title={t("Custom Color")} aria-label={t("Custom Color")} onclick={() => custom({ id: c.id, act: "colour", value: c.drawn })}><i></i></button>
   </div>
 {/snippet}
 {#snippet rows(list: MenuItem[], depth: number)}
   <!-- NSMenu's ✓ are in a column of their own before the names, which is there with the first of them. -->
   {const ticks = $derived(list.some((i) => i !== "line" && i.on))}
   <div class={["rows", { ticks }]} role="presentation" onscroll={() => (open = open.slice(0, depth))}>
-  {#each list as item}
+  {#each list as told}
+    {const item = $derived(shownOf(told))}
     {#if item === "line"}<hr />
     {:else if item.under}
       <div class="sub" role="presentation" onpointerenter={(e) => over(e, depth, item)}>
@@ -113,13 +119,14 @@
       </div>
     {:else if item.note}<p onpointerenter={(e) => over(e, depth)}>{item.title}</p>
     {:else if item.colours}{@render swatches(item.colours, depth)}
-    {:else if item.colour}<label class="row" onpointerenter={(e) => over(e, depth)}><span class="name">{item.title}</span><input type="color" value={item.colour.value ?? "#FFFFFF"} aria-label={item.title} onchange={(e) => tinted(item.colour!, e.currentTarget.value)} /></label>
+    {:else if item.colour}<button class="dotted" role="menuitem" onpointerenter={(e) => over(e, depth, item)} onclick={() => custom(item.colour!)}><span class="name">{item.title}</span></button>
     {:else}<button style:padding-left={item.depth ? `calc(${9 + item.depth * 16}px + var(--tick))` : undefined} class={{ indent: item.indent }} role="menuitem" disabled={item.off} title={item.tip} onpointerenter={(e) => over(e, depth, item)} onclick={(e) => choose(item, e.currentTarget)}>{@render face(item)}<span class="name">{item.title}</span>{#if item.on}<span class="on">✓</span>{/if}{#if item.keys}<span class="keys">{item.keys}</span>{/if}</button>{/if}
   {/each}
   </div>
 {/snippet}
-{#snippet face(item: Item)}{#if item.dot !== undefined}<i class={["dot", { ringed: !item.disc }]} style:background={item.dot || undefined}></i>{/if}{#if item.page}<i class="space"><Favicon url={item.page} /></i>{:else if item.glyph}<i class="space"><Icon name={item.glyph} size={14} /></i>{/if}{@render mark(item.space)}{/snippet}
+{#snippet face(item: Item)}{#if item.layout}<svg class="layout" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d={picturePath(item.layout)} /></svg>{/if}{#if item.dot !== undefined}<i class={["dot", { ringed: !item.disc }]} style:background={item.dot || undefined}></i>{/if}{#if item.page}<i class="space"><Favicon url={item.page} /></i>{:else if item.glyph}<i class="space"><Icon name={item.glyph} size={14} /></i>{/if}{@render mark(item.space)}{/snippet}
 
+<svelte:window onkeydowncapture={held} onkeyupcapture={held} onblur={() => (alt = false)} onpointermove={(e) => { if (!gone && alt !== e.altKey) alt = e.altKey; }} />
 <div class="veil" role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) close(); }} oncontextmenu={(e) => { e.preventDefault(); if (e.target === e.currentTarget) close(); }}>
   <div class={["menu", { glass: blurs }]} role="menu" tabindex="-1" bind:this={top} {@attach fit} {@attach blur} out:leave|global onkeydown={step} onpointermove={move} onpointerleave={off}>
     {@render rows(items, 0)}
@@ -146,9 +153,9 @@
   .space { display: grid; place-items: center; flex: none; width: 16px; height: 16px; margin-right: 6px; font-style: normal; }
   /* [TileColor.swatch] */
   .dot.ringed { box-sizing: border-box; width: 12px; height: 12px; margin-right: 8px; border: 1px solid light-dark(rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.55)); border-radius: 50%; }
-  label.row { position: relative; display: flex; align-items: center; height: 24px; padding: 0 9px 0 calc(29px + var(--tick)); border-radius: 5px; white-space: nowrap; }
-  label.row input { position: absolute; inset: 0; opacity: 0; }
-  label.row:hover, label.row:focus-within { background: var(--blue); color: #fff; }
+  /* Under names with a dot before them. */
+  .dotted { padding-left: calc(29px + var(--tick)); }
+  .layout { flex: none; margin-right: 6px; }
   .indent { padding-left: calc(25px + var(--tick)); }
   /* Read after the name, drawn before it. */
   .on { order: -1; flex: none; width: var(--tick); margin-left: calc(-1 * var(--tick)); }
@@ -168,6 +175,5 @@
   .swatch.ringed::before { content: ""; position: absolute; inset: 0; border: 2px solid var(--blue); border-radius: 50%; box-sizing: border-box; width: 26px; height: 26px; }
   .swatch.removes:hover i { background-image: linear-gradient(45deg, transparent calc(50% - 0.75px), #fff 0 calc(50% + 0.75px), transparent 0), linear-gradient(-45deg, transparent calc(50% - 0.75px), #fff 0 calc(50% + 0.75px), transparent 0); background-size: 5px 5px; background-position: center; background-repeat: no-repeat; }
   .wheel i { background: conic-gradient(from 90deg, #f33, #fc3, #3c5, #3cc, #36f, #c3f, #f33); mask: radial-gradient(circle, transparent 5.5px, #000 6px); }
-  .wheel input { position: absolute; inset: 0; width: 26px; height: 26px; opacity: 0; }
   hr { height: 1px; margin: 5px 9px; border: 0; background: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.13)); }
 </style>
