@@ -772,6 +772,7 @@ final class MCPInput {
             return n.matches(':disabled') || n.closest('[inert],button:disabled,[aria-disabled="true"]');
           };
           \(MCPTargetVisibility.script)
+          \(MCPTargetVisibility.clearFieldScript)
           \(MCPTargetVisibility.labelProxyScript)
           \(MCPTargetVisibility.shadowTreeScript)
           \(MCPTargetVisibility.hitPointScript)
@@ -787,7 +788,8 @@ final class MCPInput {
           const active = deepActive(shadowRoots(n));
           if (disabled(n)) return refuse('disabled', 'Target is disabled or inert.');
           let boxNode = n;
-          let point = visible(n) ? hitPoint(n, !editing) : null;
+          const shown = visible(n) || clearField(n);
+          let point = shown ? hitPoint(n, !editing) : null;
           if (!editing && (!point || point.covered)) {
             const proxy = labelProxy(n);
             if (proxy) {
@@ -800,7 +802,7 @@ final class MCPInput {
               }
             }
           }
-          if (boxNode === n && !visible(n)) return refuse('not_visible', 'Target is not visible.');
+          if (boxNode === n && !shown) return refuse('not_visible', 'Target is not visible.');
           \(Self.fieldInspection)
           if (editing && kind === 'none') return refuse('not_editable', 'Nothing editable here. Click a field or editor first, or pass its ref or selector.');
           if (editing && n.readOnly) return refuse('read_only', 'Target is read-only.');
