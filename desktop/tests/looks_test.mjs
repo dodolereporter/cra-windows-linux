@@ -63,6 +63,8 @@ test("looks_test", async () => {
     await sleep(300);
     picture(`${scheme}-boost-code`);
     await ui.key("Escape", 27);
+    await ui.eval(`${panel}.querySelector(".back").click()`);
+    await until("back from its code", () => ui.eval(`!!${panel}.querySelector("[aria-label=Done]")`));
     await ui.eval(`${panel}.querySelector("[aria-label=Done]").click()`);
     await until("the editor closes", () => ui.eval(`!${panel}`));
   }

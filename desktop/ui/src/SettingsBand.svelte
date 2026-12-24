@@ -9,7 +9,7 @@
 
 <div class={["band", name]} aria-hidden="true">
   {#if name === "little"}
-    <div class="little"><div><i></i><i></i><i></i><em>{t("Work")}</em><span><svg width="5" height="6" viewBox="0 0 5 6"><path d="M1.300 2.500V1.700a1.200 1.200 0 0 1 2.400 0v.8M.5 2.500h4V6h-4Z" fill="currentColor" stroke="currentColor" stroke-width=".5" /></svg>yorbrowser.com</span><b>{t("Open in Work ⌘O").replace("⌘", `${t("Ctrl")}+`)}</b></div><p></p></div>
+    <div><div><i></i><i></i><i></i><em>{t("Work")}</em><span><svg width="5" height="6" viewBox="0 0 5 6"><path d="M1.300 2.500V1.700a1.200 1.200 0 0 1 2.400 0v.8M.5 2.500h4V6h-4Z" fill="currentColor" stroke="currentColor" stroke-width=".5" /></svg>yorbrowser.com</span><b>{t("Open in Work ⌘O").replace("⌘", `${t("Ctrl")}+`)}</b></div><p></p></div>
   {:else}
     {#each faces as [x, y, size, turn] (x)}<span class="face" style:translate="{x}px {y}px" style:rotate="{turn}deg"><AgentFace side={size} fill="#1c1c1f" outline="#fff" still /></span>{/each}
     <strong><AgentFace side={54} fill="#1c1c1f" outline="#fff" still />{t("Agents")}</strong>
