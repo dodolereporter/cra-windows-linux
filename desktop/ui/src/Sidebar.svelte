@@ -12,6 +12,7 @@
   import dragNumbers from "./drag.json";
   import { changes, edge } from "./drop";
   import { arrives, begin, departs, drag, ends, land, nowhere, overLists, overPlace } from "./drag.svelte";
+  import DropGap from "./DropGap.svelte";
   import DropLine from "./DropLine.svelte";
   import Slides from "./Slides.svelte";
   import { favoriteGrid, slotAt } from "./favorites";
@@ -224,7 +225,7 @@
   const canFavorite = $derived.by(() => { const row = drag.id ? drag.tab ?? findRow(drag.id) : undefined; return !!row && !row.folder; });
   let overName = $state(false);
   /** [PinPlaceholderRowView] Nothing is pinned: a drag over the lists has a place of its own for it. */
-  const pinHere = (s: Space) => !!drag.listed && !pins(s) && !shell.moveTo;
+  const pinHere = (s: Space) => (!!drag.listed || !!drag.settles) && !pins(s) && !shell.moveTo;
   /** [SidebarEdgePager] A row held at the sidebar's side brings the space next to it, and the next one after as long again. */
   let paging: { by: 1 | -1; timer: ReturnType<typeof setTimeout> } | undefined;
   function edges(e?: DragEvent) {
@@ -319,6 +320,7 @@
         <Slides list={lists[space.id]} pinned={space.pinned} today={space.today} more={pinHere(space) ? "pin" : ""} />
         <nav bind:this={lists[space.id]} data-space={space.id} class={{ carrying: !!drag.id || !!drag.outside, bare: space.headerHidden && !space.favorites.length, headless: space.headerHidden && !!space.favorites.length, pins: space.pinned.length > 0, noToday: !space.today.length && !drag.id && !drag.outside }} aria-label={space.title}>
           {#each [band(space)] as b (b?.part)}{#if b}<i class="band" data-part={b.part} style:top="{b.top}px" style:bottom={b.bottom} transition:fade={{ duration: 200 }}></i>{/if}{/each}
+          {#if hand.cards}<DropGap list={lists[space.id]} />{/if}
           <DropLine list={lists[space.id]} />
           {#each space.pinned as row, i (row.id)}<TabRow {row} selected={space.selectedTab} pinned list={space.pinnedList} index={i} renaming={shell.renaming} ring={shell.ring ?? shell.switcherRing} {send} {menu} find={findRow} />{/each}
           {#if pinHere(space)}<div class={["toPin", { aimed: drag.over?.list === space.pinnedList }]} role="presentation" ondragover={(e) => overPlace(e, space.pinnedList, 0, "pin")}><svg aria-hidden="true"><rect x="0.5" y="0.5" rx="9.5" /></svg><SpaceIcon icon={{ emoji: "", symbol: "pin" }} size={11} />{t("Drop to Pin")}</div>{/if}
@@ -460,6 +462,10 @@
   /* [SpaceListView.layoutRows] 3 pt on top and 1 over the first pinned row. It reaches the sidebar's sides, for the open row's shadow. */
   nav { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--rowInset)); padding: 3px var(--rowInset) 0; }
   nav.pins, nav.noToday { padding-top: 4px; }
+  /* [SidebarDragGap] the rows go apart in 0.125 s. */
+  nav:global(.gaps) :global(:is([data-row], .line, .new, .toPin, .status)) { transition: translate 0.125s ease-out; }
+  nav:global(.gaps) :global([data-box]) { transition: top 0.125s ease-out, bottom 0.125s ease-out; }
+  @media (prefers-reduced-motion: reduce) { nav:global(.gaps) :global(:is([data-row], .line, .new, .toPin, .status, [data-box])) { transition: none; } }
   /* [SpaceColumnView.place] with no header, and with no favorites either. */
   nav.headless { margin-top: -1px; }
   nav.bare { margin-top: -4px; }

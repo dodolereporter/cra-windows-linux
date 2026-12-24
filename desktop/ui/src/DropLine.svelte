@@ -24,10 +24,11 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { drag, type Over } from "./drag.svelte";
+  import { hand } from "./hand.svelte";
   let { list }: { list?: HTMLElement } = $props();
   let place = $state.raw<{ x: number; y: number; right: number }>(), shown = $state(false), first = $state(true);
   $effect(() => {
-    const next = drag.over && list && lineAt(list, drag.over);
+    const next = !(hand.cards && drag.id) && drag.over && list && lineAt(list, drag.over);
     untrack(() => {
       if (next) [first, place] = [!shown, next];
       shown = !!next;

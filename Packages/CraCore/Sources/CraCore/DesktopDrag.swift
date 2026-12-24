@@ -96,6 +96,8 @@ public enum DesktopDrag {
             "float": ["lift": Double(SidebarDragGap.lift), "opacity": Double(SidebarDragGap.opacity), "less": Double(40 - SidebarDragGap.floatingHeight(row: 40))],
             "stack": ["fold": SidebarDragGap.foldAfter, "step": Double(SidebarDragGap.stackStep), "badge": Double(SidebarDragGap.badgeHeight), "out": Double(SidebarDragGap.badgeOut)],
             "link": Double(SplitDropProposal.linkEdgeBand),
+            "cards": ["pad": Double(SidebarFolderCards.pad), "between": Double(SidebarFolderCards.between), "above": Double(SidebarDragGap.intoAbove),
+                      "below": Double(SidebarDragGap.intoBelow(group: false)), "belowGroup": Double(SidebarDragGap.intoBelow(group: true))],
         ]
     }
 
@@ -114,6 +116,52 @@ public enum DesktopDrag {
             } }.joined()
         } }
         return ["carried": carried.map(told), "rows": rows.map(told), "shares": shares, "lands": lands]
+    }
+
+    /// "Open folders on cards" (SidebarDragGap): for a list, the rows as drawn (-1: the gap) for each of what may be dragged and each
+    /// place; and at every height, on which side of a card a drop is kept or between which two it goes.
+    static var gaps: [String: Any] {
+        let names = ["a", "f", "f1", "f2", "g", "g1", "h", nil, "b", "c"], depths: [Int?] = [0, 0, 1, 1, 0, 1, 0, nil, 0, 0], open = [1, 4]
+        let ids = Dictionary(uniqueKeysWithValues: names.compactMap { $0 }.map { ($0, UUID()) }), called = Dictionary(uniqueKeysWithValues: ids.map { ($1, $0) })
+        let rows = zip(names, depths).map { SidebarDragGap.Row(item: $0.flatMap { ids[$0] }, depth: $1) }
+        let lists: [(String, [String])] = [("pinned", ["a", "f", "g", "h"]), ("f", ["f1", "f2"]), ("g", ["g1"]), ("today", ["b", "c"])]
+        var cases: [[String: Any]] = [], bands: [[String: Any]] = []
+        for picks in [["a"], ["f"], ["f2"], ["a", "c"], ["h"], ["z"]] {
+            let lifted = SidebarDragGap.lifted(Set(picks.compactMap { ids[$0] }), rows: rows)
+            func add(_ row: String, _ at: String, _ place: SidebarDragGap.Place?) {
+                guard let place else { return }
+                let order = SidebarDragGap.order(count: rows.count, lifted: lifted, place: place)
+                cases.append(["picks": picks, "row": row, "at": at, "order": order.map { $0 ?? -1 }, "opens": place.opens ?? -1, "depth": place.depth])
+                guard at == "before" || at == "after" else { return }
+                // A row is 40 high and 1 from the next.
+                var y: CGFloat = 0
+                let drawn = order.map { i in i.map { rows[$0] } ?? .init(item: nil, depth: place.depth) }
+                let plan = SidebarFolderCards.plan(depths: drawn.map(\.depth), open: order.map { $0.map(open.contains) ?? false })
+                let frames = drawn.indices.map { i in
+                    y += plan.above[i]
+                    defer { y += 41 + plan.below[i] }
+                    return CGRect(x: 0, y: y, width: 200, height: 40)
+                }
+                let cards = plan.cards.map { ($0, SidebarFolderCards.frame(of: $0, rows: frames, area: .zero, indent: 0)) }
+                let gap = order.firstIndex(of: nil)
+                let says = stride(from: CGFloat(0), to: y, by: 1).map { y -> String in
+                    let next = SidebarDragGap.between(pointerY: y, plan: plan, frames: frames, items: drawn.map(\.item), gap: gap, group: picks == ["h"], restTop: { called[$0] == "g" ? 140 : nil })
+                    let kept = SidebarDragGap.keep(pointerY: y, plan: plan, frames: frames, items: drawn.map(\.item), inside: { called[$0] == "g" })
+                    return next.flatMap { called[$0]?.uppercased() } ?? kept.map { $0.end == .top ? "t" : "b" } ?? "-"
+                }.joined()
+                bands.append(["cards": cards.map { ["first": $0.first, "last": $0.last, "level": $0.level, "folder": drawn[$0.first].item.flatMap { called[$0] } ?? "", "top": Double($1.minY), "bottom": Double($1.maxY)] as [String: Any] },
+                              "gap": gap ?? -1, "group": picks == ["h"], "says": says])
+            }
+            for (list, children) in lists {
+                let parent = ids[list] ?? UUID(), kids = children.compactMap { ids[$0] }
+                for (i, child) in children.enumerated() {
+                    add(child, "before", SidebarDragGap.place(insertAt: i, children: kids, parent: parent, rows: rows))
+                    if i + 1 == children.count { add(child, "after", SidebarDragGap.place(insertAt: i + 1, children: kids, parent: parent, rows: rows)) }
+                }
+            }
+            for (folder, open) in [("f", true), ("g", true), ("h", false)] { add(folder, "into", SidebarDragGap.place(into: ids[folder]!, open: open, rows: rows)) }
+        }
+        return ["rows": zip(names, depths).map { ["id": $0 ?? "", "depth": $1 ?? -1] as [String: Any] }, "cases": cases, "bands": bands]
     }
 
     private static func told(_ value: some Encodable) -> Any {
