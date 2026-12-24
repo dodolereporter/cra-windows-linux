@@ -123,6 +123,13 @@ describe("a click on a row", () => {
     w.fire(tile(1), "auxclick", { button: 1 });
     expect(w.last("act")).toEqual({ do: "act", id: home!.id, title: "middleClick" });
   });
+  it("fades a pane that isn't loaded, or a renamed split with none [UnloadedTabFade]", () => {
+    const panes = [{ ...row("x", "X"), faded: true }, row("y", "Y")], split = { vertical: false, named: false, full: false };
+    w.retell((s) => inSpace(s, { today: [row("s", "2 Tabs", { folder: false, children: panes, split })] }));
+    expect([...document.querySelectorAll("nav .split .cell")].map((c) => c.classList.contains("faded"))).toEqual([true, false]);
+    w.retell((s) => inSpace(s, { today: [row("s", "Work", { folder: false, children: panes, split: { ...split, named: true }, faded: true })] }));
+    expect(document.querySelector("nav .split .named")!.classList.contains("faded")).toBe(true);
+  });
   it("a renamed split opens on the pane used last", () => {
     w.retell((s) => inSpace(s, { today: [row("s", "Work", { children: [row("p1", "One"), row("p2", "Two")], folder: false, split: { vertical: false, named: true, full: false, last: "p2" } })] }));
     w.fire(document.querySelector("nav .named")!, "click", { detail: 1 });

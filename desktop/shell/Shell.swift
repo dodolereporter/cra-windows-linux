@@ -883,11 +883,14 @@ final class Shell {
     var appearance: DesktopAppearance? { .of(store.settings, fullScreen: store.window(window).fullScreen, sidebarShown: sidebarVisible || library.page != nil) }
 
     private func fades(_ item: SidebarItem) -> Bool {
-        guard DesktopFade.isOn(store.settings), item.isTab || item.isFolder else { return false }
+        guard DesktopFade.isOn(store.settings), item.isTab || item.isFolder || item.isSplit else { return false }
         _ = shared.loadedTurns
         let open = Set(store.spaces.keys.compactMap { store.selectedTabID(in: $0) }), pinned = store.isPinned(item.id)
         if item.isFolder { return DesktopFade.folder(store.settings, pinned: pinned, tabs: store.tabs(under: item.id).map { (store.hasPage($0.id), open.contains($0.id)) }) }
-        return DesktopFade.tab(store.settings, favorite: store.isFavorite(item.id), pinned: pinned, awake: store.hasPage(item.id), open: open.contains(item.id))
+        // A split that is open loads every pane.
+        let split = item.isSplit ? item : store.splitContaining(item.id), shown = split.map { !open.isDisjoint(with: $0.children) } ?? open.contains(item.id)
+        if item.isSplit { return !store.isFavorite(item.id) && DesktopFade.split(store.settings, pinned: pinned, open: shown, awake: item.children.map(store.hasPage)) }
+        return DesktopFade.tab(store.settings, favorite: store.isFavorite(item.id), pinned: pinned, awake: store.hasPage(item.id), open: shown)
     }
 
     func isEasel(_ tab: UUID) -> Bool { store.item(tab)?.tab.flatMap { Easel.id(fromURL: $0.url) } != nil }
