@@ -1952,10 +1952,23 @@ describe("the window", () => {
     pointer("pointermove", bar, 11, 10);
     expect(document.querySelector(".card")).toBeNull();
     pointer("pointermove", bar, 700, 40);
-    expect(document.querySelector(".card")).not.toBeNull();
+    const card = document.querySelector(".card")!;
+    expect(card.textContent).toBe(panes()[0]!.getAttribute("aria-label"));
+    const id = panes()[0]!.dataset.pane!;
+    const moves = () => sent.filter((c) => c.do === "paneMove");
+    expect(moves().slice(-2)).toEqual([{ do: "paneMove", id, title: "lift", x: 10, y: 10 }, { do: "paneMove", id, title: "drag", x: 700, y: 40 }]);
     pointer("pointerup", bar, 700, 40);
-    expect(sent).toContainEqual(expect.objectContaining({ do: "paneMove", x: 700, y: 40 }));
-    expect(document.querySelector(".card")).toBeNull();
+    expect(moves().at(-1)).toEqual({ do: "paneMove", id, title: "drop" });
+    pointer("pointermove", bar, 720, 40);
+    expect([moves().at(-1), document.querySelector(".card")]).toEqual([{ do: "paneMove", id, title: "drop" }, null]);
+    // Esc puts it back, and the rest of that drag does nothing.
+    pointer("pointerdown", bar, 10, 10);
+    pointer("pointermove", bar, 700, 40);
+    press("Escape", 27);
+    expect(moves().at(-1)).toEqual({ do: "paneMove", id, title: "cancel" });
+    pointer("pointermove", bar, 710, 40);
+    pointer("pointerup", bar, 710, 40);
+    expect([moves().at(-1), document.querySelector(".card")]).toEqual([{ do: "paneMove", id, title: "cancel" }, null]);
   });
   it("tells the shell where a tab is over the page, and that it left", () => {
     const main = document.querySelector("main")!;

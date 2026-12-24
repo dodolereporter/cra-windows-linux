@@ -62,7 +62,7 @@
   } = $props();
   $effect.pre(() => { marks.all = shell.pluginIcons ?? {}; });
   // With tabs picked, the open one shows as the others do unless it is one of them.
-  $effect.pre(() => { hand.picks = shell.picks?.ids ?? []; hand.canSplit = !!tab; hand.cards = !!shell.cards; hand.most = shell.splitMost ?? 4; hand.closeKeys = shell.tipKeys?.closeTab; });
+  $effect.pre(() => { hand.picks = shell.picks?.ids ?? []; hand.canSplit = !!tab; hand.cards = !!shell.cards; hand.most = shell.splitMost ?? 4; hand.panes = shell.panes && shell.panes.panes.length > 1 ? shell.panes.panes.map((p) => p.id) : []; hand.closeKeys = shell.tipKeys?.closeTab; });
   const blank = () => { if (shell.picks) send({ do: "picks", title: "clear" }); };
   const perform = (title: string) => send({ do: "perform", title });
   // SidebarTopBar: under 212 pt there is no room for the toggle beside the circles.

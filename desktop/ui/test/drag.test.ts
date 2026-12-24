@@ -4,7 +4,7 @@ import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import numbers from "../src/drag.json";
 import { band, edge, fastest, landing, scrolls, type Carried, type Under } from "../src/drop";
-import { css, mac, number } from "./mac";
+import { core, css, mac, number } from "./mac";
 import { inSpace, row, theWindow } from "./window";
 
 describe("where it lands [DesktopDrag]", () => {
@@ -219,5 +219,46 @@ describe("a row dragged", () => {
     expect(w.row("a").classList.contains("dim")).toBe(true);
     w.fire(document.querySelector(".spaces")!, "dragleave", {}, { dataTransfer: data() });
     expect(w.row("a").classList.contains("dim")).toBe(false);
+  });
+});
+
+describe("a press on a tab [SidebarRowPress]", () => {
+  const w = theWindow();
+  const press = (title: string, at: MouseEventInit = { detail: 1 }) => { w.sent = []; w.fire(w.face(title), "mousedown", at); return w.sent.filter((c) => c.do !== "sidebarHold"); };
+  it("opens it before it is let go, once", () => {
+    w.retell((s) => inSpace(s, { today: [row("a", "a"), row("b", "b")] }));
+    expect(press("b")).toEqual([{ do: "selectTab", id: "b", title: "press" }]);
+    w.sent = [];
+    w.fire(w.face("b"), "click", { detail: 1 });
+    expect(w.sent).toEqual([]);
+    // From the keyboard there is no press.
+    w.fire(w.face("b"), "click", { detail: 0 });
+    expect(w.sent).toEqual([{ do: "selectTab", id: "b" }]);
+  });
+  it("waits for the release where a click does something else, or a drag may", () => {
+    w.retell((s) => ({ ...inSpace(s, { today: [row("a", "a"), row("b", "b"), row("c", "c")] }), picks: { ids: ["a", "b"], today: [], pinned: [] } }));
+    for (const held of [{ ctrlKey: true }, { shiftKey: true }, { altKey: true }]) expect(press("c", { detail: 1, ...held })).toEqual([]);
+    expect([press("c", { detail: 2 }), press("c", { detail: 1, button: 2 }), press("a")]).toEqual([[], [], []]);
+    expect(press("c")).toHaveLength(1);
+  });
+  it("leaves the split on screen where it is, for a drag into it", () => {
+    const frame = { x: 0, y: 0, width: 1, height: 1 }, pane = (id: string) => ({ id, title: id, frame, focused: id === "a", empty: false, options: [] });
+    w.retell((s) => ({ ...inSpace(s, { today: [row("a", "a"), row("b", "b"), row("c", "c")] }), panes: { panes: [pane("a"), pane("b")], pins: [], dividers: [], pill: 1, pillHover: 1, glow: false } }));
+    expect([press("c"), press("a").length]).toEqual([[], 1]);
+    w.fire(w.face("c"), "mousedown", { detail: 1 });
+    w.fire(w.face("c"), "click", { detail: 1 });
+    expect(w.last("selectTab")).toEqual({ do: "selectTab", id: "c" });
+  });
+});
+
+describe("the room a tab opens over the page [ShellView.setDropPreview]", () => {
+  const w = theWindow();
+  it("grows from a sliver at its middle, along the split, and slides", () => {
+    const pane = { id: "a", title: "a", frame: { x: 0, y: 0, width: 100, height: 300 }, focused: true, empty: false, options: [] };
+    w.retell((s) => ({ ...s, panes: { panes: [pane], pins: [], dividers: [], pill: 1, pillHover: 1, glow: false, region: { frame: { x: 110, y: 0, width: 100, height: 300 }, label: "Add Right Split", sideways: true } } }));
+    const room = document.querySelector<HTMLElement>(".panes > .region")!;
+    expect([room.classList.contains("sideways"), room.style.getPropertyValue("--midX"), room.textContent]).toEqual([true, "160px", "Add Right Split"]);
+    const from = core("SplitPaneLayout"), [ms, curve] = [number(from, "dropSlotDuration"), from.match(/dropSlotCurve[^=]*= \[([^\]]*)\]/)![1]];
+    expect(readFileSync("src/Panes.svelte", "utf8")).toContain(`.panes > .region { transition: left ${ms}s, top ${ms}s, width ${ms}s, height ${ms}s, opacity ${ms}s; transition-timing-function: cubic-bezier(${curve})`);
   });
 });

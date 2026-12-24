@@ -465,6 +465,8 @@ struct ShellState: Encodable {
     var hidesDock: Bool?
     /// Folders are cards, and called groups.
     var cards: Bool?
+    /// Panes a split holds, where that isn't Arc's four.
+    var splitMost: Int?
     /// The open tab's split takes no more pages.
     var splitFull: Bool?
     /// Where a Blank Window's tabs can move.
@@ -702,6 +704,13 @@ final class Shell {
     /// A divider being dragged: written to the store once it is let go.
     var dividerDrag: (split: UUID, start: SplitData, now: SplitData)?
     var paneDrop: SplitDropProposal.Target?
+    /// A pane dragged by its bar (PaneMoveDrag), and its split.
+    var paneMove: (split: UUID, move: SplitPaneMove)?
+    /// A tab dragged over a page alone: the page has a frame to slide from, and back to for `PaneSlide.lasts` after it left.
+    var makesRoom = false
+    /// The tab on screen before the last press (SidebarUIState.tabBeforePress); over the page it is shown again in the pressed one's place.
+    @ObservationIgnored var tabBeforePress: UUID?
+    @ObservationIgnored var swapped: UUID?
     var slide: PaneSlide?
     /// The empty pane the bar is open to fill.
     @ObservationIgnored var barEmptyPane: UUID?
@@ -1203,11 +1212,12 @@ final class Shell {
 
     private func run(_ command: ShellCommand, tab id: UUID) -> Bool {
         switch command.do {
-        // `on`: Chromium went there itself, as "back to tab" does. `title`: "row", a plain click on its row (SpaceListView.clickTab).
+        // `on`: Chromium went there itself, as "back to tab" does. `title`: "row", a plain click on its row (SpaceListView.clickTab); "press", one that may become a drag.
         case .selectTab where command.title == "row" && store.openPinnedTabInToday(id, window: window): clearPicks()
         case .selectTab:
             if command.on != true { clearPicks(anchor: id) }
             switcherRing = nil
+            if command.title == "press" { tabBeforePress = store.selectedTabID }
             store.selectTab(id, in: command.on == true ? shared.pictures.home(of: id) : nil)
         case .closeTab:
             hand.picks.picks.remove(id)

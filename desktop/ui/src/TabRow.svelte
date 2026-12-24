@@ -5,7 +5,7 @@
   import { marks as atWork } from "./agentPages.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
   import Favicon from "./Favicon.svelte";
-  import { clickFolder, clickTab, hand } from "./hand.svelte";
+  import { clickFolder, clickTab, hand, pressTab } from "./hand.svelte";
   import FolderGlyph from "./FolderGlyph.svelte";
   import type { Command, Row } from "./host";
   import { tip } from "./hangs";
@@ -133,7 +133,7 @@
     <!-- [RecordingDot] 7 px where the icon starts, which goes 14 px on. -->
     {#if row.container}<i class="container" style:background={row.container.color}></i>{/if}
     {#if row.recording}<i class="recording" {@attach tip(() => ({ text: t("This tab is using your camera or microphone") }))}></i>{/if}
-    <button class="open" style:padding-left={row.recording ? "calc(var(--rowLeading) + 14px)" : undefined} aria-current={row.id === selected ? "page" : undefined} onclick={clicked}
+    <button class="open" style:padding-left={row.recording ? "calc(var(--rowLeading) + 14px)" : undefined} aria-current={row.id === selected ? "page" : undefined} onmousedown={(e) => { if (!over36 && renaming !== row.id) pressTab(e, row, send); }} onclick={clicked}
       onauxclick={(e) => { if (e.button === 1) send({ do: "act", id: row.id, title: "middleClick" }); }}>
       {#if over36 && !ctrl && row.home}<Favicon url={row.home} row={{ id: row.id, icon: row.icon, inked: row.inked, profile: row.profile }} />{:else}<Favicon url={row.url} {row} />{/if}
       <!-- [SidebarSlashView] -->
