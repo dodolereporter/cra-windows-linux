@@ -37,6 +37,42 @@ Repris de la dernière fusion de Cra (moteur -16), il reste, hors des tableaux :
 - **Une extension qui ne répond plus** : le Mac l'éteint et la rallume (`ExtensionPulse`, #1766) ; rien ici. (M, C++)
 - **Recherche des réglages** : ouvrir la feuille des listes de blocage sur la ligne trouvée. (S)
 
+### Les 178 changements de Cra repris pour la bêta 4
+
+Venus avec la fusion, sans code à part : la recherche sur un site complétée par les anciennes (#2478), `⇧⌘T` qui ne rouvre plus une Little Window
+d'abord, l'onglet dupliqué suivant dans le sélecteur (#2575), toutes les commandes et leurs autres noms dans Actions (#2588, #2590), le séparateur de
+Split View, les cadres transparents des sites assombris (#2541), les mots de passe d'une connexion du navigateur (#2492), les tableaux larges de Reader.
+
+| Porté | Où | Essai |
+|---|---|---|
+| New Folder prend les onglets choisis (#2516) | `Shell+Rows.swift` | `follow_more_checks.inc` |
+| Clic du milieu ou Ctrl-clic sur Recharger : l'onglet en double | `Shell.swift` (`reloadClick`), `Navigation.svelte`, `PaneBar.svelte` | `follow_more_checks.inc`, `commands.test.ts` |
+| Le centre de contrôle se ferme avec son onglet (#2565) | `Shell+SiteControls.swift` | `follow_more_checks.inc` |
+| Sélecteur : les touches repartent de leur carte, les cartes glissent à la place d'une carte fermée (#2473) | `Shell+Switcher.swift`, `Switcher.svelte` | `follow_more_checks.inc`, `ui.test.ts` |
+| Change Space Icon reste ouvert ; « / » ouvre la recherche des réglages (#2568) | `IconPicker.svelte`, `Settings.svelte` | `ui.test.ts`, `emoji.test.ts` |
+| Reader : pastilles de couleur, et la ligne lue reste en place quand la taille change | `Reader.svelte`, `DesktopReader.swift` | `reader_test`, `reading.test.ts` |
+| Formes d'une capture en contour, forme survolée soulignée (#2154) | `DesktopEasels.swift`, `Easel.svelte` | `DesktopEaselsTests`, `easels.test.ts` |
+| Coin des bulles d'aide (#1815), touches qui s'enfoncent, anneau d'un raccourci qu'on enregistre (#2156) | `hangs.ts`, `Tips.svelte`, `Settings.svelte` | `hangs.test.ts`, `small-looks.test.ts` |
+| Volets pas chargés d'une Split View estompés (#2549) | `DesktopAppearance.swift`, `SplitRow.svelte` | `follow_more_checks.inc`, `sidebar.test.ts` |
+| Média : la croix de la présentation laisse la page ouverte ; une adresse tapée peut aller en Little Window ; l'historique demandé en navigation privée | `Shell+Media.swift`, `Shell+Bar.swift`, `Shell+Profiles.swift` | `follow_more_checks.inc` |
+| Réglages ▸ Profils ▸ Raccourcis de sites, chacun à l'adresse qu'on veut | `Shell+SearchEngines.swift`, `SearchEngines.svelte` | `shell_test`, `ui.test.ts` |
+| Les agents gardent leurs outils quand Yor redémarre (#2567) | `AgentsPosix.swift`, `AgentsPipes.swift` | `agents_client.py` (Linux) |
+| Sous-titres de la vidéo dans sa fenêtre (#2485) | `DesktopPictureCaptions.swift`, `picture_in_picture.cc`, `picture_controls.cc` | `bridge_test`, `picture_test` ; **moteur à compiler** |
+| uBlock Origin partagé entre profils (#2521) | `UBlockOriginPackage.swift`, `profile_extensions.cc` | `extension_checks.inc`, `UBlockOriginTests` ; **moteur à compiler** |
+| Extensions prioritaires sur un ordinateur chargé (#2499) | `apply-desktop.py` | `ChromiumStartFeaturesTests` ; **moteur à compiler** |
+
+Déjà bon ici : le clic droit derrière un Peek, `Ctrl+W` dans le sélecteur, la longue traduction d'une sélection qui défile (#2514), et les demandes d'un panneau d'extension,
+qui n'ont pas d'onglet (#2534).
+
+Reste à faire :
+
+- **Fermer la fenêtre posée sur celle d'une vidéo** : le Mac rend les touches à l'autre fenêtre et la vidéo rentre (#2530) ; pas essayé ici. (S)
+- **Nom d'un Boost** : ses « … » glissent d'une place à l'autre sur Mac ; ici seule la largeur change. (S)
+- **Barre latérale cachée, au-dessus d'un Peek** : un clic y revient à la barre (#2594) ; pas essayé ici. (S)
+- **Calendrier en pause quand toutes les fenêtres sont couvertes** : branché, sans essai à lui. (S)
+
+Sans objet hors du Mac : l'iPhone, Mission Control, Liquid Glass, les espaces du bureau, l'écran verrouillé, Tidy et les modèles d'Apple, le Gestionnaire des tâches du Mac, les icônes Arcade et Landscape de Cra.
+
 ## 1. Fenêtre, démarrage et menus
 
 | Sur Mac | État | Ce qui manque | C++ | Taille | Lot | Où |
