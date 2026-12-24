@@ -401,6 +401,8 @@
 "The margin around pages, down to edge to edge." = "La marge autour des pages, jusqu’à aucune.";
 "Rounded corners" = "Coins arrondis";
 "Edge-to-edge pages keep their rounded corners." = "Les pages sans marge gardent leurs coins arrondis.";
+"Hide the title bar until you need it" = "Masquer la barre de titre tant que vous n’en avez pas besoin";
+"The window’s buttons slide in when the pointer rests at the top. A toolbar that is shown keeps them." = "Les boutons de la fenêtre apparaissent quand le pointeur reste en haut. Une barre d’outils affichée les garde.";
 "Hide the toolbar until you need it" = "Masquer la barre d’outils jusqu’à ce qu’elle serve";
 "The toolbar slides in when the pointer reaches the top." = "La barre d’outils apparaît quand le pointeur atteint le haut.";
 "Show the toolbar without waiting" = "Afficher la barre d’outils sans attendre";
