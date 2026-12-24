@@ -127,7 +127,7 @@ export const real = (line) => new Promise((done, fail) => {
 export const changed = async (box) => { const at = await real(`changed ${box.map(Math.round).join(" ")}`); return at ? at.split(" ").map(Number) : undefined; };
 
 /** What the screen shows while `steps` run, picture by picture in <folder>/film/<name> [film.py]; only with FILM=1. */
-export async function film(name, box, steps) {
+export async function filmed(name, box, steps) {
   const camera = process.env.FILM && spawn("python3", [new URL("film.py", import.meta.url).pathname, `${out}/film/${name}`, ...box.map((n) => String(Math.round(n)))], { stdio: "inherit" });
   if (camera) await sleep(250);
   try { return await steps(); } finally { camera && camera.kill(); }

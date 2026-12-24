@@ -106,7 +106,8 @@ Sans objet hors du Mac : l'iPhone, Mission Control, Liquid Glass, les espaces du
 | Sur Mac | État | Ce qui manque | C++ | Taille | Lot | Où |
 |---|---|---|---|---|---|---|
 | Favoris, onglets épinglés, onglets du jour, dossiers | fait |  |  |  |  | `Sidebar.svelte`, `browser_test` |
-| Glisser pour ranger, ranger dans un dossier, faire un split | fait |  |  |  |  | `TabRow.svelte`, `drop.ts` |
+| Glisser pour ranger, ranger dans un dossier, faire un split | fait | Le trait d'Arc, ou l'espace de Dia avec « Ouvrir les dossiers sur des cartes » |  |  |  | `drag.svelte.ts`, `DropLine.svelte`, `gap.ts`, `DropGap.svelte` |
+| Déposer pour épingler, ajouter aux favoris, tenir au bord pour changer d'espace, Échap | fait |  |  |  |  | `Sidebar.svelte`, `drag.svelte.ts` |
 | Choisir plusieurs onglets (⌘-clic, ⇧-clic) | fait |  |  |  |  | `Shell+Picks.swift`, `sidebar_test` |
 | Balayer à deux doigts pour changer d'espace | fait |  |  |  |  | `swipe.ts`, `pager.svelte.ts`, `wheels.cc` |
 | Boutons de souris pour changer d'espace | fait |  |  |  |  | `App.svelte` |
@@ -248,7 +249,7 @@ Sans objet hors du Mac : l'iPhone, Mission Control, Liquid Glass, les espaces du
 |---|---|---|---|---|---|---|
 | Split : ajouter, fermer, tourner, grille, piles, focus au clavier | fait |  |  |  |  | `Shell+Split.swift`, `split_test` |
 | Split : saisir un séparateur | fait |  |  |  |  | `Panes.svelte` |
-| Split : image d'un onglet glissé, animation d'ouverture | partiel | La ligne suit le pointeur, pas la carte : ni Windows ni Linux ne changent l'image d'un glisser en cours. L'ouverture est comme sur le Mac, qui ne l'anime pas (`transitionDuration` vaut 0) | non | S | G | `SplitPaneTransition.swift` |
+| Split : image d'un onglet glissé, animation d'ouverture | partiel | Sur Linux le moteur cache l'image du système au-dessus de Yor et l'interface dessine la ligne, puis la carte sur une page. Sur Windows, pas encore essayé sur un vrai PC : seulement avec `CRA_DRAG_PICTURE=1`, sinon l'image du système reste la ligne (`0` le coupe partout). L'ouverture est comme sur le Mac, qui ne l'anime pas (`transitionDuration` vaut 0) | non | S | G | `Ghost.svelte`, `drag_edits.py`, `drag_picture.cc` |
 | Split renommé : rouvrir le dernier volet utilisé | fait |  |  |  |  | `Shell+Split.swift` |
 | Peek : Maj-clic, liens d'autres sites, agrandir, fermer | fait | Ctrl+Maj+T le rend avec ses pages précédentes et suivantes : à vérifier par `peek_test` sur un moteur reconstruit |  |  |  | `Shell+Peek.swift`, `page_state.cc`, `peek_test` |
 | Peek : fermer en balayant | fait | La carte et sa page suivent les doigts ; à essayer sur un vrai pavé tactile | oui | S | G | `Peek.svelte`, `Shell+Peek.swift` |

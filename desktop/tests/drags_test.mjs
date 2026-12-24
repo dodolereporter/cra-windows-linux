@@ -1,9 +1,9 @@
 // The sidebar's rows dragged with a real pointer [SidebarListDrop]: the line that slides from place to place, the rows that slide
 // home, two tabs rested on each other, the places to pin and to add to the favorites, the next space, a drag taken back.
-import { film, go, page, pages, picture, quit, real, sleep, start, test, titles, until } from "./browser.mjs";
+import { filmed as film, go, page, pages, picture, quit, real, sleep, start, test, titles, until } from "./browser.mjs";
 
-const names = ["One", "Two", "Three", "Four", "Five"];
-for (const name of names) pages[`/${name}`] = `<title>${name}</title><body style="background:#cde"><h1>${name}</h1>`;
+const names = ["One", "Two", "Three", "Four", "Five"], more = ["Six", "Seven"];
+for (const name of [...names, ...more]) pages[`/${name}`] = `<title>${name}</title><body style="background:#cde"><h1>${name}</h1>`;
 
 await test("drags_test", async () => {
   const ui = await start("--window-size=1000,700");
@@ -20,7 +20,7 @@ await test("drags_test", async () => {
   const near = (a, b) => a !== null && Math.abs(a - b) <= 3;
   const glide = async (to, steps = 24, ms = 8, from = here) => { here = to; await real(`glide ${from} ${to} ${steps} ${ms}`); };
   let here = "";
-  const lift = async (title, x = 0.4) => { here = await at(title, 0.5, x); await real(`press ${here}`); const [a, b] = here.split(" ").map(Number); await glide(`${a + 4} ${b + 8}`, 4, 16); await until(`${title} is lifted`, () => ui.eval(`!!document.querySelector(".row.dragged, .tile.dragged")`)); };
+  const lift = async (title, x = 0.4) => { here = await at(title, 0.5, x); await real(`press ${here}`); const [a, b] = here.split(" ").map(Number); await glide(`${a + 4} ${b + 8}`, 4, 16); await until(`${title} is lifted`, () => ui.eval(`!!document.querySelector(".row.dragged, .tile.dragged")`)); await sleep(300); };
   const drop = async () => { await real(`release ${here}`); await until("the drag is over", () => ui.eval(`!document.querySelector(".carrying")`)); };
   const box = await ui.eval(`[screenX, screenY, 560, innerHeight]`);
   const first = (await listed()).split(" ");
@@ -42,7 +42,7 @@ await test("drags_test", async () => {
     await until("no line on itself", async () => (await line()) === null);
     await glide(await at(first[1], 0.1));
     await until("and the line again", async () => near(await line(), await edge(first[1], "top")));
-    await ui.eval(`(() => { window.slid = []; new MutationObserver(() => {}); const each = () => { slid.push(["${first[1]}", "${first[4]}"].map((t) => rowOf(t)?.getBoundingClientRect()).map((r) => r && [Math.round(r.y), Math.round(r.height)])); window.watching && requestAnimationFrame(each); }; window.watching = true; each(); return 1; })()`);
+    await ui.eval(`(() => { window.slid = []; const each = () => { slid.push(["${first[0]}", "${first[4]}"].map((t) => rowOf(t)?.getBoundingClientRect()).map((r) => r && [Math.round(r.y), Math.round(r.height)])); window.watching && requestAnimationFrame(each); }; window.watching = true; each(); return 1; })()`);
     await drop();
     await until("the tab is there", async () => (await listed()) === [first[0], first[4], ...first.slice(1, 4)].join(" "));
     await sleep(400);
@@ -90,7 +90,7 @@ await test("drags_test", async () => {
 
   await film("favorite", box, async () => {
     await lift(first[1]);
-    const card = await ui.eval(`(() => { const e = document.querySelector("section:not([inert]) .toFavorites, section:not([inert]) .favorites, section:not([inert]) .empty"); return e && on(e, 0.4, 0.5); })()`);
+    const card = await ui.eval(`(() => { const e = [...document.querySelectorAll("section:not([inert]) strong")].find((e) => e.textContent === "Drag to add Favorites"); return e && on(e, 0.4, 0.5); })()`);
     if (!card) throw new Error("no place among the favorites");
     await glide(card, 50);
     await sleep(400); picture("favorite");
@@ -105,10 +105,61 @@ await test("drags_test", async () => {
     await until("a second favorite", () => ui.eval(`document.querySelectorAll("section:not([inert]) [data-tile]").length === 2`));
   });
 
-  const spaces = await ui.eval(`document.querySelectorAll(".dock [data-space], .dock button").length`);
-  await ui.eval(`craEngine.send(JSON.stringify({ do: "perform", title: "newSpace" })); 1`);
-  await sleep(1200); await real("tap Escape"); await sleep(400);
-  picture("spaces");
-  console.log(`dock: ${spaces}`);
+  // The press opens it; over the page the one from before is back, and a room opens for it [PageSplitDrop].
+  const send = (c) => ui.eval(`craEngine.send(${JSON.stringify(JSON.stringify(c))}); 1`), whole = await ui.eval(`[screenX, screenY, innerWidth, innerHeight]`);
+  for (const name of more) { await ui.key("t", 84, { ctrl: true }); await go(ui, `/${name}`); await page(`/${name}`); }
+  const left = more;
+  await ui.eval(`rowOf("${left[0]}").querySelector(".open").click(); 1`);
+  await sleep(500);
+  await film("room", whole, async () => {
+    await lift(left[1]);
+    const [px, py, pw, ph] = await ui.eval(`(() => { const r = document.querySelector("main").getBoundingClientRect(); return [Math.round(screenX + r.x), Math.round(screenY + r.y), Math.round(r.width), Math.round(r.height)]; })()`);
+    await glide(`${px + pw - 40} ${py + Math.round(ph / 2)}`, 90);
+    await until("a room opens at the page's side", () => ui.eval(`!!document.querySelector(".region")`));
+    await sleep(350); picture("room");
+    await glide(`${px + 50} ${py + Math.round(ph / 2)}`, 110);
+    await sleep(350); picture("room-left");
+    await glide(`${px + pw - 40} ${py + Math.round(ph / 2)}`, 110);
+    await until("and again", () => ui.eval(`!!document.querySelector(".region")`));
+    await drop();
+    await until("two panes", () => ui.eval(`document.querySelectorAll(".pane").length === 2`));
+    await sleep(400); picture("panes");
+  });
+  await send({ do: "perform", title: "separateFromSplit" });
+  await sleep(500);
+
+  // Held at the sidebar's side, the space beside comes.
+  await send({ do: "createSpace", title: "Second", emoji: "🌊" });
+  await until("a second space", () => ui.eval(`document.querySelectorAll(".dock .space").length === 2`));
+  await ui.eval(`document.querySelectorAll(".dock .space")[0].click(); 1`);
+  await sleep(700);
+  const over = (await listed()).split(" ")[0];
+  await film("next-space", box, async () => {
+    await lift(over);
+    await glide(await ui.eval(`(() => { const r = document.querySelector("section:not([inert]) nav").getBoundingClientRect(); return Math.round(screenX + r.right - 3) + " " + Math.round(screenY + r.y + 200); })()`), 40);
+    await until("held at its side, the next space comes", () => ui.eval(`document.querySelector("section:not([inert]) nav").getAttribute("aria-label") === "Second"`));
+    await sleep(500);
+    await glide(await ui.eval(`(() => { const r = document.querySelector("section:not([inert]) nav").getBoundingClientRect(); return Math.round(screenX + 100) + " " + Math.round(screenY + r.y + 200); })()`), 20);
+    await sleep(200); picture("next-space");
+    await drop();
+    await until("and takes it", async () => (await titles(ui)).includes(over));
+  });
+
+  // [SidebarDragGap] On cards the row leaves the list and a gap opens.
+  await ui.eval(`document.querySelectorAll(".dock .space")[0].click(); 1`);
+  await sleep(700);
+  await send({ do: "setSetting", title: "folderCards", url: "on" });
+  for (const name of ["One", "Two", "Three"]) { await ui.key("t", 84, { ctrl: true }); await go(ui, `/${name}`); await page(`/${name}`); }
+  await sleep(800);
+  const cards = (await titles(ui)).filter((t) => names.includes(t));
+  await film("gap", box, async () => {
+    await lift(cards[0]);
+    await glide(await at(cards[2], 0.9), 60);
+    await until("the rows make room", () => ui.eval(`!!document.querySelector("section:not([inert]) nav.gaps [data-row][style*=translate]") && [...document.querySelectorAll("section:not([inert]) nav [data-row]")].some((e) => e.style.visibility === "hidden") && !document.querySelector(".insertion.shown")`));
+    await sleep(250); picture("gap");
+    await drop();
+    await until("and are as they were", () => ui.eval(`!document.querySelector("nav.gaps") && !document.querySelector("nav [data-row][style*=hidden]")`));
+    await sleep(300); picture("gap-done");
+  });
   await quit();
 });
