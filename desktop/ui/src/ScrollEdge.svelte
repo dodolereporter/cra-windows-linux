@@ -33,7 +33,7 @@
 </script>
 
 {#if lines}{#each ["top", "bottom"] as const as edge (edge)}<i class={["edge", { dark, past: past[edge] }]} data-edge={edge} style:left="{box.left}px" style:width="{box.right - box.left}px" style:top="{edge === "top" ? box.top : box.top + box.height - 1}px"></i>{/each}{/if}
-<i class={["knob", { dark, shown }]} role="presentation" data-control onpointerdown={hold} style:left="{box.right - 7}px" style:top="{box.top + knob.y + 2}px" style:height="{Math.max(0, knob.height - 4)}px"></i>
+<i class={["knob", { dark, shown }]} role="presentation" onpointerdown={hold} style:left="{box.right - 7}px" style:top="{box.top + knob.y + 2}px" style:height="{Math.max(0, knob.height - 4)}px"></i>
 
 <style>
   i { position: absolute; }

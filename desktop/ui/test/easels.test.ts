@@ -202,6 +202,16 @@ describe("an easel", () => {
     expect(acts()).toEqual([{ act: "tool", text: "rectangle" }, { act: "duplicate" }, { act: "shade", text: "red" }]);
   });
 
+  it("a shape can be an outline, from the picker over it on a capture (#2154)", () => {
+    on({ items: [thing("r", "rectangle", { outlined: true }), thing("o", "ellipse")], picked: ["r"], picker: { box: box(100, 200, 80, 60), rows: [], fills: true, outlined: true } });
+    expect([...document.querySelectorAll("[data-item] svg")].map((s) => s.classList.contains("open"))).toEqual([true, false]);
+    const picker = document.querySelector<HTMLElement>(".picker")!;
+    expect([picker.style.width, picker.style.left]).toEqual(["224px", "28px"]);
+    expect([...picker.querySelectorAll("button")].map((b) => [b.ariaLabel, b.getAttribute("aria-pressed")])).toEqual([["Filled", "false"], ["Outline", "true"]]);
+    picker.querySelector<HTMLElement>("[aria-label=Filled]")!.click();
+    expect(acts()).toEqual([{ act: "outline", free: false }]);
+  });
+
   it("opens its menu where it was clicked", () => {
     const tell = on();
     document.execCommand = vi.fn(() => true);

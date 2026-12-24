@@ -5,7 +5,9 @@ import importlib.util
 import pathlib
 import re
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
 import zlib
 
@@ -245,6 +247,41 @@ class MacPatches(unittest.TestCase):
         window = edits["chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc"]
         self.assertIn("return views::DesktopWindowTreeHostWin::ShouldWindowContentsBeTransparent()", window)
         self.assertIn("cra_desktop::g_draws_buttons(browser_view_->browser())", window)
+
+
+class SafeBrowsingKey(unittest.TestCase):
+    """Yor's Google key: for the lists of dangerous sites alone, and never in the repository."""
+
+    def setUp(self):
+        self.edits = load("safe_browsing_edits", "engine/chromium/safe_browsing_edits.py")
+
+    def held(self, text):
+        with tempfile.TemporaryDirectory() as folder:
+            file = pathlib.Path(folder) / "key"
+            if text is not None:
+                file.write_text(text)
+            return self.edits.key(file)
+
+    def test_the_key_is_read_from_its_file(self):
+        fake = "AIza" + "x" * 35
+        self.assertEqual(self.held(fake + "\n"), fake)
+        self.assertIn(f'return "{fake}";', self.edits.header(fake))
+        self.assertEqual(self.held(None), "")
+
+    def test_anything_else_in_the_file_stops_the_build_without_being_said(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.held('secret"; evil')
+        self.assertNotIn("secret", str(stop.exception))
+
+    def test_only_safe_browsing_gets_it(self):
+        self.assertTrue(all(name.startswith("components/safe_browsing/core/browser/db/") for name, _, new in self.edits.EDITS if "CraKey" in new or "cra_key" in new))
+        scripts = [ROOT / "scripts" / f"build-chromium-{name}.sh" for name in ("linux", "windows")]
+        self.assertFalse(any("google_api_key" in script.read_text() for script in scripts))
+
+    def test_no_key_is_in_the_repository(self):
+        found = subprocess.run(["git", "-C", str(ROOT), "grep", "-lE", "AIza[0-9A-Za-z_-]{35}", "--", "engine/chromium", "desktop", "scripts", "docs"],
+                               capture_output=True, text=True)
+        self.assertEqual(found.stdout, "")
 
 
 if __name__ == "__main__":

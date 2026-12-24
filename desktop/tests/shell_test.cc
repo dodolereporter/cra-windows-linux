@@ -281,6 +281,7 @@ void Menus() {
   Expect(Send("{\"do\":\"openTab\",\"url\":\"https://example.com/menu?utm_source=x\",\"title\":\"Menu\"}"), "a tab to act on");
   const std::string tab = IdOf("Menu");
   orders.clear();
+  Expect(Act(tab, "mailLink") && orders.find("mailto:?subject=") != std::string::npos && orders.find("example.com%2Fmenu\"") != std::string::npos, "or starts a message with it");
   Expect(Act(tab, "copyLink") && orders.find("example.com/menu\"") != std::string::npos, "copies the link without its trackers");
   Expect(Act(tab, "mute") && Has("\"muted\":true") && orders.find("\"mutePage\"") != std::string::npos, "mutes the tab and its page");
   Expect(Act(tab, "mute") && !Has("\"muted\":true") && orders.find("\"unmutePage\"") != std::string::npos, "and unmutes them");
@@ -457,6 +458,12 @@ void Settings() {
   orders.clear();
   Expect(Send("{\"do\":\"setSetting\",\"title\":\"searchEngine\",\"url\":\"dict\"}") && Has("\"blocked\":{") && Has("Takeover") && Has("\"value\":\"google.com\"") && orders.empty(), "which is asked about first");
   Expect(Send("{\"do\":\"engine\",\"title\":\"turnOff\"}") && orders.find("turnOffExtension") != std::string::npos && Has("\"value\":\"dict\"") && !Has("\"blocked\":{"), "then turned off");
+  // The sites Tab searches by themselves, each with an address that can be changed (Discussion #2190).
+  Expect(Has(R"({"address":"https://www.youtube.com/results?search_query=%s","host":"youtube.com","name":"YouTube"})"), "the sites Tab searches");
+  Expect(Send(R"({"do":"engine","title":"site","url":"https://tube.example/find?q=%s","keyword":"youtube.com"})") && Has(R"({"address":"https://tube.example/find?q=%s","changed":true,"host":"youtube.com","name":"YouTube"})") && Has("\"taken\":3"), "one changed");
+  Expect(Send(R"({"do":"engine","title":"site","url":"https://tube.example/","keyword":"youtube.com"})") && Has("\"problem\":") && !Has("\"taken\":4"), "not without a place for the words");
+  Expect(!Send(R"({"do":"engine","title":"site","url":"https://a.example/?q=%s","keyword":"nowhere.example"})"), "nor one there isn't");
+  Expect(Send(R"({"do":"engine","title":"siteReset","keyword":"youtube.com"})") && !Has("tube.example/find"), "and back");
   Expect(Send("{\"do\":\"engine\",\"title\":\"remove\",\"id\":\"" + own + "\"}") && !Has("\"address\":\"https://dict.example"), "and removed");
   Expect(Send("{\"do\":\"setSetting\",\"title\":\"searchEngine\",\"url\":\"duckduckgo.com\"}"), "back to another");
   Expect(!Send("{\"do\":\"setSetting\",\"title\":\"searchEngine\",\"url\":\"altavista\"}"), "of those there are");
@@ -1218,9 +1225,17 @@ void Split() {
   Expect(Send(R"({"do":"perform","title":"nextSplitPane"})") && Selected() == two, "the next one");
   Expect(Send(R"({"do":"perform","title":"splitPane1"})") && Selected() == page, "the first");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"focus"})") && Selected() == two, "the one clicked");
+  Expect(Send(R"({"do":"setSetting","title":"splitStacks","url":"on"})") && Has("\"title\":\"Layout\"") && Has("\"layout\":{\"across\":true,\"lines\":[1,1]}") && Has("\"layout\":{\"across\":false,\"lines\":[1,1]}"), "Split View Options has a picture of each layout");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"layout:rows"})") && Has("\"height\":300,\"width\":1010") && Has("\"vertical\":true"), "stacked");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"flip"})") && Has("\"vertical\":false"), "and back");
   Expect(Send(R"({"do":"paneMove","id":")" + two + R"(","x":20,"y":300})") && state.find("\"id\":\"" + two) < state.find("\"id\":\"" + page), "dragged onto the other they swap");
+  // [PaneMoveDrag] On the way there the window shows the split as it would be, and its place empty.
+  const auto pane = [&](const char* title, const std::string& at) { return Send(R"({"do":"paneMove","id":")" + two + R"(","title":")" + title + "\"" + at + "}"); };
+  Expect(pane("lift", R"(,"x":100,"y":10)") && Has("\"lifted\":true") && Has("\"region\":{") && Has("\"dividers\":[]"), "lifted by its bar its place is empty");
+  Expect(pane("drag", R"(,"x":900,"y":300)") && state.find("\"id\":\"" + page) < state.find("\"id\":\"" + two), "the panes make room");
+  Expect(pane("cancel", "") && state.find("\"id\":\"" + two) < state.find("\"id\":\"" + page) && !Has("\"lifted\":true") && !Has("\"region\":{"), "Esc puts it back");
+  Expect(pane("lift", R"(,"x":100,"y":10)") && pane("drag", R"(,"x":900,"y":300)") && pane("drop", "") && state.find("\"id\":\"" + page) < state.find("\"id\":\"" + two), "let go it stays");
+  Expect(!pane("drop", "") && Send(R"({"do":"paneMove","id":")" + two + R"(","x":20,"y":300})"), "once; and as it was");
 
   orders.clear();
   Expect(Send(R"({"do":"paneAct","id":")" + page + R"(","title":"reload"})") && orders == R"({"run":{"do":"reload","id":")" + page + "\"}}", "a bar acts on its own page");
@@ -1256,6 +1271,13 @@ void Split() {
   Expect(Send(R"({"do":"act","id":")" + split + R"(","title":"separateAll"})") && !Has("3 Tabs") && !Has("\"panes\":{"), "Separate All Tabs");
   Expect(Send(R"({"do":"combine","id":")" + three + R"(","url":")" + two + R"(","on":true})") && In("today", "2 Tabs") && Selected() == three, "two rows make one");
   Expect(Send(R"({"do":"closeTab","id":")" + three + R"("})") && !Has("2 Tabs"), "closing one leaves the other a tab");
+  // [PageSplitDrop.swapped] The press opened the dragged tab: over the page the one from before it is back, and they split.
+  Expect(Send(R"({"do":"selectTab","id":")" + page + R"("})") && Send(R"({"do":"selectTab","id":")" + two + R"(","title":"press"})") && Selected() == two, "a press opens a tab");
+  const auto over = [&](const char* at) { return Send(R"({"do":"paneDrag","id":")" + two + "\"" + at + "}"); };
+  Expect(over(R"(,"x":1000,"y":300)") && Selected() == page && Has("\"region\":{") && Has("\"sideways\":true"), "over the page the one before it is shown again");
+  Expect(over("") && Selected() == two && !Has("\"region\":{") && Has("\"panes\":{"), "it leaves: it is open, and its page has a place to slide from");
+  Expect(over(R"(,"x":1000,"y":300)") && Send(R"({"do":"paneDrop","id":")" + two + R"("})") && Selected() == two && In("today", "2 Tabs"), "let go, the two are a split");
+  Expect(Send(R"({"do":"perform","title":"separateFromSplit"})") && !Has("2 Tabs"), "a tab again");
   Expect(Send(R"({"do":"selectTab","id":")" + page + R"("})") && Send(R"({"do":"openLinkInSplit","url":"https://split.test/four","id":")" + page + R"("})") &&
              Has("split.test/four") && Has("\"panes\":{"), "a link's Open Link in Split View");
   Expect(Send(R"({"do":"perform","title":"closeSplitPane"})") && !Has("\"panes\":{") && Selected() == page, "Close this Split Pane");
@@ -1808,6 +1830,12 @@ void Import() {
   Expect(act("next"), "unlocks");
   Until([] { return Has("\"step\":\"spaces\""); }, "then the spaces");
   Expect(Has("\"title\":\"Chrome\"") && Has("\"preview\":{") && Has("\"title\":\"Docs\"") && Has("\"icon\":\"data:image/png;base64,iVBOR"), "with a look inside, icons too");
+  // Its folders open there, as the Mac's do.
+  const size_t reading = state.find("\"open\":false", state.find("\"pinned\":", state.find("\"preview\":{")));
+  const size_t place = state.rfind("\"at\":\"", reading) + 6;
+  const std::string spot = state.substr(place, state.find('"', place) - place);
+  Expect(reading != std::string::npos && act("folder", ",\"url\":\"" + spot + "\"") && Has("\"open\":true") && Has("\"depth\":1"), "a folder opens on what is in it");
+  Expect(act("folder", ",\"url\":\"" + spot + "\"") && !Has("\"open\":true") && !Has("\"depth\":1") && !act("folder", ",\"url\":\"0.x\""), "and shuts");
   Expect(act("space", ",\"n\":0,\"on\":false") && Has("\"ready\":false") && act("space", ",\"n\":0,\"on\":true") && Has("\"ready\":true"), "a space off and on");
   Expect(!act("space", ",\"n\":7,\"on\":true"), "one it has");
   orders.clear();
@@ -1914,9 +1942,15 @@ void Places(const std::vector<std::string>& ids, const std::string& home) {
       Expect(Has("\"step\":\"unlock\"") && act("next"), "its passwords");
     }
     Until([] { return Has("\"step\":\"spaces\""); }, "its spaces");
-    if (store) Until([] { return Has("{\"detail\":\"1 to add from the Chrome Web Store\",\"id\":\"extensions\",\"on\":true"); }, "and its extension");
     if (id == "arc") Expect(Has("\"title\":\"Home\"") && Has("\"title\":\"Work\"") && Has("\"id\":\"archive\""), "Arc's own spaces");
     if (id == "zen") Expect(Has("\"title\":\"Personal\"") && Has("\"title\":\"Reconstruct\"") && Has("\"title\":\"Gilles\""), "Zen's own spaces");
+    if (store) {
+      // Read beside the rest, and picked one by one on a step of their own.
+      const std::string one = "abcdefghijklmnopabcdefghijklmnop";
+      Expect(act("next") && Has("\"step\":\"extensions\"") && Has("\"id\":\"" + one + "\",\"name\":\"" + id + " extension\",\"on\":true") && Has("\"version\":\""), "then its extension");
+      Expect(act("extension", ",\"url\":\"" + one + "\",\"on\":false") && Has(" extension\",\"on\":false") && act("extension", ",\"url\":\"" + one + "\",\"on\":true") && !act("extension", ",\"url\":\"none\",\"on\":true"), "off and on");
+      Expect(act("back") && Has("\"step\":\"spaces\"") && act("next") && Has("\"step\":\"extensions\""), "back and on");
+    }
     Expect(act("next") && Has("\"step\":\"progress\""), "goes");
     if (!mozilla) {
       Until([&] { return !told("importCredentials").empty(); }, "the engine gets the password");
@@ -2397,6 +2431,7 @@ void Update(const std::string& what) {
 #include "address_checks.inc"
 #include "system_checks.inc"
 #include "library_checks.inc"
+#include "follow_more_checks.inc"
 
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "";
@@ -2475,6 +2510,16 @@ int main(int argc, char** argv) {
       BarOverTabs();
       PastSearches();
       SpaceSearches();
+      FolderOfPicks();
+      ReloadTwice();
+      SwitcherFollows();
+      ControlsOfATab();
+      ReopensATab();
+      EveryAction();
+      MediaIntroduction();
+      TypedToLittle();
+      FadedSplits();
+      HistoryFromIncognito();
     } else if (mode == "reading") {
       Reading();
       Follow();

@@ -4,6 +4,7 @@
   import { untrack, type Snippet } from "svelte";
   import { t } from "./l10n";
   import type { Command, ExtensionRow, ExtensionsState, PluginsState } from "./host";
+  import { dim, drop, undim } from "./sheets";
 
   let { list, plugins, send, cards }: { list: ExtensionsState; plugins?: PluginsState; send: (c: Command) => void; cards?: Snippet } = $props();
   const act = (title: string, more: { url?: string; text?: string; on?: boolean } = {}) => send({ do: "extensionList", title, ...more });
@@ -82,8 +83,8 @@
 </div>
 
 {#if sheet}
-  <div class="veil" role="presentation">
-    <div class="sheet" role="dialog" aria-label={sheet.title} tabindex="-1" {@attach focus}>
+  <div class="veil" role="presentation" in:dim out:undim>
+    <div class="sheet" role="dialog" in:drop aria-label={sheet.title} tabindex="-1" {@attach focus}>
       <b>{sheet.title}</b>
       <p>{sheet.message}</p>
       {#each sheet.profiles as p (p.folder)}<label><input type="checkbox" class="box" disabled={p.off} checked={p.off || picked.includes(p.folder)} onchange={(e) => (picked = e.currentTarget.checked ? [...picked, p.folder] : picked.filter((f) => f !== p.folder))} />{p.title}</label>{/each}

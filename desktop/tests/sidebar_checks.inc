@@ -247,6 +247,7 @@ void Groups() {
   const std::string made = IdOf("Group 1");
   Do("renameItem", made, Quoted("title", "Pond"));
   Expect(Act(owl, "moveToFolder", Quoted("url", made)) && Act(made, "colour:#102030") && Has("\"id\":\"#102030\",\"own\":true"), "takes another tab, and a colour of one's own");
+  Expect(state.find("\"id\":\"#102030\"}", state.find("\"recents\":[")) != std::string::npos, "which is first under Recent");
   Expect(Has("\"logo\":{\"id\":\"" + newt + "\"") && Has("\"picks\":\"logo\"") && Do("setIcon", made, Quoted("title", "folder")) && Has("\"picks\":\"folder\"") && Has("\"look\":{\"picks\":\"folder\"}"), "it shows its first tab's icon, or Arc's folder");
   Expect(Do("setIcon", made, Quoted("path", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==") + Quoted("title", "emoji")) && Has("\"logo\":{\"icon\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\"") && Has("\"picks\":\"picked\""), "or the one picked");
   Expect(set("siteIconsOnFolders", "off") && Has("\"picks\":\"picked\"") && Do("setIcon", made, "") && !Has("\"picks\":") && set("siteIconsOnFolders", "on") && Has("\"logo\":{\"id\":\"" + newt + "\""), "or none of its own");
@@ -302,6 +303,24 @@ void Groups() {
   Expect(Act(mail, "removeFavorite") && !Has("\"badges\":"), "a favorite's alone");
 }
 
+// Tidy beside Clear: six tabs in Today, sorted by subject, site and kind of site, and Ctrl+Z takes the groups back.
+void TidiedToday() {
+  Expect(Act(Space(), "clearToday"), "an empty Today");
+  Expect(!Has("\"tidy\":"), "has nothing to tidy");
+  auto open = [](const char* url, const char* title) { Expect(Send(std::string("{\"do\":\"openTab\",\"url\":\"") + url + "\",\"title\":\"" + title + "\"}"), title); };
+  open("https://www.amazon.com/one", "Best 4-Slice Toasters");
+  open("https://github.com/one", "Fix the build");
+  open("https://www.nytimes.com/one", "The toaster we like most");
+  open("https://github.com/two", "Release notes");
+  Expect(!Has("\"tidy\":\"offered\"") && !Act(Space(), "tidy"), "not with a few tabs");
+  open("https://www.google.com/search?q=toaster", "toaster - Google Search");
+  Expect(Has("\"tidy\":\"offered\""), "but from six on");
+  Expect(Act(Space(), "tidy") && Has("\"tidy\":\"running\"") && !Act(Space(), "tidy"), "it sorts them once");
+  Until([] { return In("today", "Toaster") && In("today", "GitHub"); }, "a group for the subject and one for the site");
+  Expect(!Has("\"tidy\":"), "with nothing more to sort");
+  Expect(Key('Z', kCtrl, kInterface) == 1 && !In("today", "GitHub") && In("today", "Fix the build") && Has("\"tidy\":\"offered\""), "Ctrl+Z has the tabs loose again");
+}
+
 // Clear, then Ctrl+Z: every tab it took is back at once.
 void ClearedToday() {
   Tab("Pig"); Tab("Quail");
@@ -322,7 +341,7 @@ void TornOff() {
 
 void Hung() {
   Expect(!Has("\"tabCards\":") && Send("{\"do\":\"setSetting\",\"title\":\"tabHoverCard\",\"url\":\"on\"}") && Has("\"tabCards\":true"), "a tab's card, with the setting");
-  Expect(Has("\"tipKeys\":{") && Has("\"closeTab\":\"Ctrl+W\"") && Has("\"newTab\":\"Ctrl+T\"") && Has("\"openLibrary\":\"Ctrl+Shift+L\"") && Has("\"space1\":") && Has("\"clearToday\":\""), "the keys help shows");
+  Expect(Has("\"hardReload\":\"Ctrl+Shift+R\"") && Has("\"tipKeys\":{") && Has("\"closeTab\":\"Ctrl+W\"") && Has("\"newTab\":\"Ctrl+T\"") && Has("\"openLibrary\":\"Ctrl+Shift+L\"") && Has("\"space1\":") && Has("\"clearToday\":\""), "the keys help shows");
   Expect(!Has("\"swipeOff\":") && Send("{\"do\":\"setSetting\",\"title\":\"swipeBetweenSpaces\",\"url\":\"off\"}") && Has("\"swipeOff\":true"), "no swipe between spaces");
 }
 
@@ -349,13 +368,19 @@ void Look() {
   Expect(Send("{\"do\":\"siteControls\",\"on\":false}") && pointer(600, 301), "until it closes");
   Until([] { return Has("\"out\":false"); }, "then it goes");
   Expect(set("revealToolbarAtOnce", "off") && set("autoHideToolbar", "off") && !Has("\"floatBar\":") && !Has("\"floats\":true") && set("addressBarPlacement", "sidebar"), "in its place again");
-  // "Hide the title bar until you need it": a pointer that rests at the top brings it out, and one that passes doesn't.
-  Expect(set("autoHideTitleBar", "on") && Has("\"hidesTitle\":true") && Has("\"floatBar\":{\"ms\":[160,120],\"out\":false,\"title\":true}") && Has("\"tracks\":true"), "the title bar hides");
+  // "Window buttons" ▸ Hidden until you need them: a pointer that rests at the top brings it out, and one that passes doesn't.
+  Expect(set("windowButtons", "hidden") && Has("\"hidesTitle\":true") && Has("\"floatBar\":{\"ms\":[160,120],\"out\":false,\"title\":true}") && Has("\"tracks\":true"), "the title bar hides");
   Expect(Send("{\"do\":\"barArea\",\"x\":328,\"y\":10,\"width\":862,\"height\":780,\"n\":32}") && pointer(600, 12) && pointer(600, 300) && Has("\"out\":false"), "a quick pass at the top leaves it away");
-  // The engine tells where the pointer is over and over, still or not.
-  Until([&] { pointer(600, 12); return Has("\"out\":true"); }, "a rest there brings it out");
-  Until([&] { pointer(600, 300); return Has("\"out\":false"); }, "and it goes with the pointer");
-  Expect(set("addressBarPlacement", "toolbar") && !Has("\"hidesTitle\"") && set("addressBarPlacement", "sidebar") && set("autoHideTitleBar", "off") && !Has("\"floatBar\":"), "a toolbar keeps the window's buttons");
+  // The window tells where the pointer is again and again (CraView::TellPointer), still or not.
+  Until([&] { return pointer(600, 12) && Has("\"out\":true"); }, "a rest there brings it out");
+  Until([&] { return pointer(600, 300) && Has("\"out\":false"); }, "and it goes with the pointer");
+  Expect(set("addressBarPlacement", "toolbar") && !Has("\"hidesTitle\"") && set("addressBarPlacement", "sidebar") && set("windowButtons", "top") && !Has("\"floatBar\":"), "a toolbar keeps the window's buttons");
+  // ▸ In the sidebar: it has them, and nothing hides or comes out over the page.
+  Expect(!Has("\"sideButtons\"") && set("windowButtons", "sidebar") && Has("\"sideButtons\":true") && !Has("\"hidesTitle\"") && !Has("\"floatBar\":"), "the sidebar has the window's buttons");
+  Expect(Send("{\"do\":\"perform\",\"title\":\"toggleSidebar\"}") && Has("\"sideButtons\":true") && Send("{\"do\":\"perform\",\"title\":\"toggleSidebar\"}"), "hidden as well");
+  Expect(set("addressBarPlacement", "toolbar") && !Has("\"sideButtons\"") && set("addressBarPlacement", "sidebar") && Has("\"sideButtons\":true"), "but for a toolbar's");
+  Expect(Send("{\"do\":\"windowFrame\",\"on\":true}") && !Has("\"sideButtons\"") && Send("{\"do\":\"windowFrame\",\"x\":40,\"y\":50,\"width\":900,\"height\":600,\"screen\":[0,0,1920,1080]}") && Has("\"sideButtons\":true"), "and a full screen window has none");
+  Expect(!set("windowButtons", "attic") && set("windowButtons", "top") && !Has("\"sideButtons\""), "at the top right again");
   Do("closeTab", tern);
   const std::string emu = IdOf("Emu");
   Expect(Act(emu, "tile:#FF453A") && Has("\"tile\":\"#FF453A\"") && Act(emu, "tile:") && !Has("\"tile\":\"#FF453A\""), "a favorite's own colour, and back");
@@ -373,6 +398,7 @@ void Sidebar() {
   SitePreviews();
   Groups();
   ClearedToday();
+  TidiedToday();
   TornOff();
   Hung();
   Look();

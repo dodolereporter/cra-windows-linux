@@ -166,7 +166,7 @@ describe("a finger held", () => {
     const over = w.row("Yor — A calmer way to browse");
     over.getBoundingClientRect = () => ({ x: 0, y: 130, width: 300, height: 32 }) as DOMRect;
     document.elementFromPoint = () => over;
-    at("pointerdown"); vi.advanceTimersByTime(600); at("pointermove", 160); at("pointerup", 160);
+    at("pointerdown"); vi.advanceTimersByTime(600); at("pointermove", 131); at("pointerup", 131);
     expect(w.last("moveItem")).toMatchObject({ do: "moveItem" });
     expect(menu()).toBe(false);
   });

@@ -23,14 +23,14 @@
   let list = $state<HTMLElement>();
 </script>
 
-{#if !media.enabled}
+{#if !media.enabled && !media.closed}
   <div class={["welcome", { dark }]} bind:clientHeight={high}>
     <div class="rows" aria-hidden="true">
       <b>{t("Today")}</b>{#each { length: 5 } as _, i (i)}<i></i>{/each}
       <b>{t("Yesterday")}</b>{#each { length: Math.max(0, Math.trunc(high / 60) - 5) } as _, i (i)}<i></i>{/each}
     </div>
     <div class="card">
-      <button class="shut" aria-label={t("Close")} onclick={() => send({ do: "library", title: "leave" })}><Icon name="close" size={13} line={2} /></button>
+      <button class="shut" aria-label={t("Close")} onclick={() => send({ do: "library", title: "mediaClosed" })}><Icon name="close" size={13} line={2} /></button>
       <svg class="photos" width="43" height="36" viewBox="0 0 43 36" fill="none" stroke="url(#photos)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
         <defs><linearGradient id="photos" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="43" y2="36"><stop stop-color="rgb(178 135 204)" /><stop offset="1" stop-color="rgb(122 120 232)" /></linearGradient></defs>
         <path d="M7.200 28 5.900 28.200Q4.500 28.200 4.200 26.800L1.700 10.500Q1.500 8 4 7.400L28 1.900Q31 1.400 31.800 4.200L32.400 7" />

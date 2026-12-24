@@ -3,6 +3,7 @@
   import { t } from "./l10n";
   import { tick } from "svelte";
   import type { Command, RoutesState, RouteTarget } from "./host";
+  import { dim, drop, undim } from "./sheets";
 
   let { routes, spaces, send }: { routes: RoutesState; spaces: { id: string; title: string }[]; send: (c: Command) => void } = $props();
   let list = $state<HTMLElement>();
@@ -33,8 +34,8 @@
 
 <svelte:window onkeydowncapture={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); act("close"); } }} />
 
-<div class="veil" role="presentation">
-  <div class="sheet" role="dialog" aria-label={t("Air Traffic Control")} tabindex="-1" {@attach focus}>
+<div class="veil" role="presentation" in:dim out:undim>
+  <div class="sheet" role="dialog" in:drop aria-label={t("Air Traffic Control")} tabindex="-1" {@attach focus}>
     <header><b>{t("Air Traffic Control")}</b><button class="new" onclick={() => act("add")}>{t("New Route")}</button>
       <button class="close" aria-label={t("Close")} title={t("Close")} onclick={() => act("close")}><svg width="15" height="15" viewBox="0 0 15 15" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 11 11M13 2 2 13" /></svg></button></header>
     <div class="scroll" bind:this={list}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { t } from "./l10n";
   import { order, pieces } from "./mark";
   import type { Row } from "./host";
@@ -7,7 +8,7 @@
   import PluginMark from "./PluginMark.svelte";
   // What the page shows or Chromium keeps; the rounded square (SidebarRowLook.BlankFavicon: 14 in 16, corner 3) without one.
   /** `row`: a tab's, which may have an icon of its own. `asks`: one that has none is asked of its site (SiteIconLoader). */
-  let { url, row, asks = !!row, of = row?.id, ink }: { url?: string; row?: Pick<Row, "id"> & Partial<Row>; asks?: boolean; /** The row it is on: a group shows its first tab's. */ of?: string; /** A white glyph is drawn by its shape in this, on a ground that would swallow it. */ ink?: string } = $props();
+  let { url, row, asks = !!row, of = row?.id, ink, blank }: { url?: string; row?: Pick<Row, "id"> & Partial<Row>; asks?: boolean; /** The row it is on: a group shows its first tab's. */ of?: string; /** In place of the rounded square, without an icon. */ blank?: Snippet; /** A white glyph is drawn by its shape in this, on a ground that would swallow it. */ ink?: string } = $props();
   let failed = $state(false), tone = $state<Tone>();
   const source = $derived(iconSource(url, row));
   function none() {
@@ -31,6 +32,7 @@
 {:else if source && !failed && ink && tone === "light"}<i data-icon={of && `sidebar ${of}`} style:background={ink} style:--picture={`url("${source}")`}></i>
 {:else if source && !failed}
   <img data-icon={of && `sidebar ${of}`} src={source} alt="" width="16" height="16" class={tone} onload={(e) => (tone = toneIn(e.currentTarget as HTMLImageElement))} onerror={none} />
+{:else if blank}{@render blank()}
 {:else}
   <span data-icon={of && `sidebar ${of}`}></span>
 {/if}

@@ -105,8 +105,21 @@ public struct DesktopReader: Equatable, Sendable {
     }
 
     public static let closeScript = "window.__craReader?.close()"
-    /// Keeps where it is scrolled to.
-    public static func restyleScript(_ settings: ReaderSettings) -> String { "window.__craReader?.look.replaceSync(\(literal(inShadow(settings.css))))" }
+    /// The line read stays where it is, as ReaderArticle.restyleScript has it: here in the shadow, which scrolls on its own.
+    public static func restyleScript(_ settings: ReaderSettings) -> String {
+        """
+        (() => {
+          const reader = window.__craReader;
+          if (!reader) return;
+          const { host, root, look } = reader, range = document.createRange();
+          const at = host.scrollTop > 0 ? document.caretPositionFromPoint(innerWidth / 2, 32, { shadowRoots: [root] }) : null;
+          if (at?.offsetNode) range.setStart(at.offsetNode, at.offset);
+          const top = range.getBoundingClientRect().top;
+          look.replaceSync(\(literal(inShadow(settings.css))));
+          if (at?.offsetNode) host.scrollTop += range.getBoundingClientRect().top - top;
+        })()
+        """
+    }
 
     // MARK: The Aa menu
 

@@ -404,6 +404,8 @@ class CraView : public views::WebView,
   std::vector<gfx::Rect> controls_;
   bool drags_over_ = false;  // under what is over the page too
   std::unique_ptr<WindowButtons> buttons_;
+  // The desktop's look for them, on Linux.
+  base::CallbackListSubscription system_buttons_;
   std::unique_ptr<Covered> covered_;
   std::string told_window_;
   // A Little Window's way in: its sizes, until it is made.
