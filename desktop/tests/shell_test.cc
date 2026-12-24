@@ -1184,7 +1184,7 @@ void GroupClick() {
   const size_t at = state.find("\"url\":\"https://group.test/\"");
   const std::string added = state.substr(state.rfind("\"id\":\"", at) + 6, 36);
   Expect(Act(added, "archive") && Send(R"({"do":"library","title":"remove","id":")" + added + "\"}") && !In("pinned", "https://group.test/"), "closed");
-  Expect(turn("off") && click() && !Has("\"peeks\":[]") && !In("pinned", "\"url\":\"https://group.test/\""), "without it, a Peek as with Shift");  // its page's row wears the Peek's icon
+  Expect(turn("off") && click() && !Has("\"peeks\":[]") && !In("pinned", "url\":\"https://group.test/") && In("pinned", "peek\":\"https://group.test/"), "without it, a Peek as with Shift");
   const size_t peek = state.find("\"peeks\":[{\"id\":\"");
   Expect(Send(R"({"do":"closeTab","id":")" + state.substr(peek + 16, 36) + "\"}") && Has("\"peeks\":[]"), "gone");
 }
