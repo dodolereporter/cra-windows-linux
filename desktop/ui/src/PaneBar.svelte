@@ -132,7 +132,7 @@
   .empty .left { left: 1px; }
   .right { right: 5px; }
   .room { position: absolute; top: 0; right: 0; height: 100%; }
-  .room button { position: absolute; top: 3px; right: 140px; display: grid; place-items: center; width: 32px; height: 26px; border-radius: 7px; transition: background 0.15s; }
+  .room button { position: absolute; top: 3px; right: calc(var(--captionWidths) + 2px); display: grid; place-items: center; width: 32px; height: 26px; border-radius: 7px; transition: background 0.15s; }
   .group button { position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 26px; border-radius: 7px; transition: background 0.15s; }
   .group .nav { width: 37px; }
   .group button:not(:disabled):hover, .room button:hover, .copy:hover { background: var(--barHover); }

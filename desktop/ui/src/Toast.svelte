@@ -33,7 +33,7 @@
   /* One with nothing to press lets the pointer through to what it is over, a Peek's buttons too. */
   output:not(.does) { pointer-events: none; }
   output.little { right: 9px; top: 8px; }
-  :global(.caption) output.little { right: calc(9px + 3 * var(--captionWidth)); }
+  :global(.caption) output.little { right: calc(9px + var(--captionWidths)); }
   .pill { display: flex; align-items: center; box-sizing: border-box; height: 42px; padding: 0 12px; border-radius: 12px; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--ink); transform-origin: top;
     background: linear-gradient(var(--sheenTop), var(--sheenBottom)), linear-gradient(var(--fill), var(--fill)), rgb(255 255 255 / 0.3); box-shadow: inset 0 0 0 var(--hair, 1px) rgb(0 0 0 / 0.3); }
   @media (min-resolution: 2dppx) { .pill { --hair: 0.5px; } }
