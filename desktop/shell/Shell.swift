@@ -305,6 +305,8 @@ struct ShellState: Encodable {
         var tile: String?
         /// Not loaded, and Settings ▸ Fade tabs that aren’t loaded says so.
         var faded: Bool?
+        /// The page of the Peek it opened, until that has gone [SidebarUIState.peekBadges].
+        var peek: String?
         /// Tabs inside a closed folder.
         var count: Int?
         var look: Folder?
@@ -978,6 +980,7 @@ final class Shell {
             if $0.isTab, store.hasPage($0.id) { row.awake = true }
             if let hex = $0.tab?.tileColor, HexColor.components(hex) != nil, store.isFavorite($0.id) { row.tile = hex }
             if fades($0) { row.faded = true }
+            if $0.isTab { row.peek = peeks.badge(of: $0.id) }
             row.badge = unreadBadge($0).map { [FavoriteBadge.color($0, dark: false), FavoriteBadge.color($0, dark: true)] }
             row.badges = badges($0)
             if previewKind($0) != nil { row.previews = true }

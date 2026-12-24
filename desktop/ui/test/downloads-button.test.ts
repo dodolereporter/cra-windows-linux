@@ -23,6 +23,9 @@ describe("their motion", () => {
     expect(falls(drop.file)[1]).toEqual({ translate: "0 12px", offset: 0.375, easing: "linear" });
     expect(trayEase.startsWith("linear(0, ") && trayEase.endsWith(", 1)")).toBe(true);
   });
+  it("draws a file's icon whole in its row, whatever size the system has it in", () => {
+    expect(css("Downloads.svelte", ".picture img")).toContain("width: 100%; height: 100%; object-fit: contain");
+  });
   it("brings the tabs back once the rows have gone", () => {
     expect(css("Sidebar.svelte", ".spaces")).toContain("--shade 0.13s ease-in-out 0.11s");
     expect(css("Sidebar.svelte", ".spaces.shaded")).toContain("--shade 0.18s ease-in-out");
