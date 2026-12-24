@@ -135,7 +135,7 @@
 
 <style>
   .veil { position: absolute; inset: 0; z-index: 5; }
-  .menu { --fill: light-dark(rgb(246 246 246 / 0.98), rgb(40 40 42 / 0.98)); --blue: light-dark(#2f7cf6, #2f6fe0); position: fixed; min-width: 190px; border-radius: 10px; outline: 0; isolation: isolate; color: light-dark(#1c1c1e, #ececec); font-size: 13px;
+  .menu { --fill: light-dark(rgb(246 246 246), rgb(40 40 42)); --blue: light-dark(#2f7cf6, #2f6fe0); position: fixed; min-width: 190px; border-radius: 10px; outline: 0; isolation: isolate; color: light-dark(#1c1c1e, #ececec); font-size: 13px;
           background: var(--fill); box-shadow: 0 8px 28px rgb(0 0 0 / 0.28), 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.2)); }
   /* macOS's menu material, about: what is behind shows as a tint, and the names stay easy to read over black and over white (small-looks.test.ts). On a layer of its own: a menu that blurs would hold its submenus in. */
   .glass { --fill: none; }
