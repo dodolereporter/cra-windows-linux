@@ -81,6 +81,9 @@ import Testing
         // The bottom edge is y's far end here.
         #expect(split([a]).proposal(x: 500, y: 600, sidebarSide: true) == .insert(.init(index: 1, orientation: .vertical)))
         #expect(split([a, b]).proposal(x: 250, y: 600, sidebarSide: false) == .stack(.init(index: 0, after: true)))
+        // A link has the page's edges and leaves it the rest.
+        #expect(split([a]).proposal(x: 950, y: 300, sidebarSide: true, link: true) == .insert(.init(index: 1, orientation: .horizontal)))
+        #expect(split([a]).proposal(x: 900, y: 300, sidebarSide: true, link: true) == nil && split([a]).proposal(x: 900, y: 300, sidebarSide: true) != nil)
         var over = split([a, b])
         over.drop = over.proposal(x: 250, y: 300, sidebarSide: false)
         #expect(over.drop == .replace(index: 0))

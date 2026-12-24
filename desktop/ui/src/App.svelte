@@ -42,7 +42,10 @@
   import { over as pageOver } from "./pages.svelte";
   import PanelWindow from "./PanelWindow.svelte";
   import Panes from "./Panes.svelte";
-  import { drag, endDrag } from "./drag.svelte";
+  import { drag, dropsNowhere, endDrag, follows, overNothing, pageHas, strays } from "./drag.svelte";
+  import { dropped as letGo, isOutside } from "./drop";
+  import Ghost from "./Ghost.svelte";
+  import LinkEdges from "./LinkEdges.svelte";
   import Dialog from "./Dialog.svelte";
   import Permission from "./Permission.svelte";
   import Essentials from "./Essentials.svelte";
@@ -277,6 +280,9 @@
   const send = host.send;
   // svelte-ignore state_referenced_locally
   host.window?.((state) => { told = state; });
+  /** The engine can take the system's picture of a drag away, until it says otherwise. */
+  let carries = $state(true);
+  host.drag?.((what) => { if (what.stays) carries = false; else pageHas(what, (id) => find((shell?.spaces ?? []).flatMap((s) => [...s.favorites, ...s.pinned, ...s.today]), id)); });
   // svelte-ignore state_referenced_locally
   host.wheel?.((what) => { pager.told(what); peekOver?.wheeled(what); littleOver?.wheeled(what); });
   $effect(() => () => pager.stop());
@@ -530,27 +536,42 @@
   // A tab over the panes: a room opens where it would go.
   let last = "";
   function overPanes(event: DragEvent) {
-    if (!drag.tab || !page) return;
+    // [PageSplitDrop.opensNewTab] A link on a window with no page opens in a tab there.
+    if (!drag.id && !row && isOutside(event.dataTransfer)) { event.preventDefault(); event.dataTransfer!.dropEffect = "copy"; return; }
+    if (!drag.tab && !drag.link || !page) return;
     event.preventDefault();
+    if (drag.link) event.dataTransfer!.dropEffect = "copy";
     drag.over = drag.combine = undefined;
     const box = page.getBoundingClientRect(), x = Math.round(event.clientX - box.x), y = Math.round(event.clientY - box.y);
-    if (last !== (last = `${x} ${y}`)) send({ do: "paneDrag", id: drag.tab.id, x, y });
+    if (last !== (last = `${x} ${y}`)) send({ do: "paneDrag", ...carried(), x, y });
   }
+  const carried = () => drag.link ? { url: drag.link.url } : { id: drag.tab!.id };
   function leavePanes(event: DragEvent) {
-    if (!drag.tab || page?.contains(event.relatedTarget as Node)) return;
+    if (!drag.tab && !drag.link || page?.contains(event.relatedTarget as Node)) return;
     last = "";
-    send({ do: "paneDrag", id: drag.tab.id });
+    send({ do: "paneDrag", ...carried() });
   }
   function dropOnPanes(event: DragEvent) {
-    event.preventDefault();
     const id = drag.tab?.id;
     last = "";
-    endDrag();
-    if (id) send({ do: "paneDrop", id });
+    if (!drag.id && (drag.link || !row) && isOutside(event.dataTransfer)) {
+      const got = letGo(event.dataTransfer!);
+      event.preventDefault();
+      endDrag();
+      if (got) send(got === "files" ? { do: "dropFiles", id: space!.todayList, n: 0 } : { do: "paneDrop", ...got });
+      return;
+    }
+    if (!id) return;
+    event.preventDefault();
+    // Where no room is open nothing takes it, unless the shell just opened one.
+    if (roomy) endDrag(); else dropsNowhere(event);
+    send({ do: "paneDrop", id });
   }
   // Esc ends a drag with no drop.
-  let dragged: string | undefined;
-  $effect(() => { if (drag.tab) dragged = drag.tab.id; else if (dragged && last) { last = ""; send({ do: "paneDrag", id: dragged }); } });
+  let dragged: { id: string } | { url: string } | undefined;
+  $effect(() => { if (drag.tab || drag.link) dragged = carried(); else if (dragged && last) { last = ""; send({ do: "paneDrag", ...dragged }); } });
+  /** What is dragged over the panes would land in a room, or on a pane. */
+  const roomy = $derived(!!shell?.panes?.region || !!shell?.panes?.replaces);
   const windows = navigator.userAgent.includes("Windows");
   let altRight = false;
   function released(event: KeyboardEvent) {
@@ -611,7 +632,7 @@
 <!-- What a screen reader says as it comes: its place is there before the words are. -->
 <div class="said" role="status">{said}</div>
 <!-- The wheel's button on a list that scrolls starts Windows' scrolling by the pointer, which took the click that closes a tab. A field keeps it: Linux pastes with it. -->
-<svelte:window onmousedown={(e) => { if (e.button === 1 && !(e.target as Element).closest?.("input, textarea")) e.preventDefault(); }} bind:innerWidth={around} bind:innerHeight={tall} ondragenter={(e) => { if (drag.id) e.preventDefault(); }} onpointerdowncapture={(e) => { if (shell?.ring) send({ do: "ringEnd" }); if (!shell?.theme) { click = e.clientY; const card = (e.target as Element).closest?.(".card")?.getBoundingClientRect(); cardEdge = card && (right ? Math.max(0, card.left - 382) : Math.min(card.right, around - 380)); } }} onkeydown={key} onkeyup={released} oncontextmenu={(e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }} />
+<svelte:window onmousedown={(e) => { if (e.button === 1 && !(e.target as Element).closest?.("input, textarea")) e.preventDefault(); }} bind:innerWidth={around} bind:innerHeight={tall} ondragenter={(e) => { if (drag.id) e.preventDefault(); }} ondragovercapture={follows} ondragover={overNothing} ondragleave={strays} ondrop={dropsNowhere} onpointerdowncapture={(e) => { if (shell?.ring) send({ do: "ringEnd" }); if (!shell?.theme) { click = e.clientY; const card = (e.target as Element).closest?.(".card")?.getBoundingClientRect(); cardEdge = card && (right ? Math.max(0, card.left - 382) : Math.min(card.right, around - 380)); } }} onkeydown={key} onkeyup={released} oncontextmenu={(e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }} />
 
 {#snippet captures()}
   {#if shell?.capture}{const at = $derived(spot(shell.capture.page))}{#if at}{#key shell.capture.n}<Capture capture={shell.capture} {at} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />{/key}{/if}{/if}
@@ -690,8 +711,9 @@
       {:else if row && away(row.id)}{#key row.id}<Elsewhere window={shell.window} id={row.id} {send} />{/key}
       {:else if easel}{#key easel.board.id}<Easel {easel} {send} open={(items, x, y) => (menu = { items, x, y })} />{/key}
         {#if library?.besideLeaves}<div class="over" data-beside role="presentation" onpointerdown={leaveBeside}></div>{/if}
-      {:else if drag.tab}<div class="over" {@attach cover()}></div>
+      {:else if drag.id || drag.returns}<div class="over" {@attach cover()}></div>
       {:else if tab && !shell.home && library?.besideLeaves}<div class="over" data-beside {@attach cover(wide, reveal === 1, around)} role="presentation" onpointerdown={leaveBeside}></div>{/if}
+      {#if drag.link && !away(row?.id ?? "")}<LinkEdges panes={panes?.panes.length ? panes.panes : undefined} {cover} />{/if}
       {#if shell.boost?.shelf}<ZapShelf shelf={shell.boost.shelf} zapped={shell.boost.editor.zapped} {send} />{/if}
     </main>
     {#if panelled}<SidePanel panel={shell.sidePanel!} above={!!shell.extensionLook?.headerAbove} width={panelled} gap={panelGap} most={panelRoom - panelGap - shell.sidePanel!.pages} {right} {send} bind:body={panelPage} />{/if}
@@ -729,6 +751,7 @@
     {#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}
     {#if shell.downloads.flight && beside && !reveal}{#key shell.downloads.flight.n}<DownloadFlight flight={shell.downloads.flight} {cover} />{/key}{/if}
     {#if landing && page}<DownloadLanding flight={shell.downloads.flight} page={landing} {right} {cover} {send} gone={() => (landing = undefined)} />{/if}
+    <Ghost {space} card={roomy} carries={!!told.carries && carries} {send} />
     <Tips off={over || !!drag.id} keys={shell.tip} {send} cards={!!shell.tabCards} edge={reveal ? column : beside ? width + off : 0} {right} width={around} height={tall} {cover} />
     <!-- Its row's menu, and its own, are not in its way. -->
     <FolderPreview preview={shell.folderPreview} enabled={!!shell.folderPreviews} off={!!drag.id || !!reveal || (over && !menu)} rows={anyRow} x={right ? around - off - width : off + width} {right} height={tall} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />

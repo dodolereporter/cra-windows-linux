@@ -103,7 +103,7 @@
   {/each}
   {#if panes.region}<div class={["region", { sideways: panes.region.sideways, stands: carried }]} style={at(panes.region.frame)} style:--midX="{panes.region.frame.x + panes.region.frame.width / 2}px" style:--midY="{panes.region.frame.y + panes.region.frame.height / 2}px" out:shuts>{#if panes.region.label}<span>{panes.region.label}</span>{/if}</div>{/if}
 </div>
-{#if drag.tab || carried}<div class="over" {@attach cover()}></div>{/if}
+{#if drag.id || drag.returns || carried}<div class="over" {@attach cover()}></div>{/if}
 {#if carried}<div class="card" style:left="{carried.x}px" style:top="{carried.y}px" in:lands={{ from: 1.25 }} out:lands={{ from: 0.9 }}><DragCard title={carried.pane.title} url={carried.pane.url} /></div>{/if}
 
 <style>

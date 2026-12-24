@@ -4,6 +4,7 @@
   import { t } from "./l10n";
   import Badge from "./DownloadBadge.svelte";
   import type { Command, Download } from "./host";
+  import { takesFile } from "./fileDrag";
   import { icon, thumbnail } from "./media";
   import { downloadMenu, type MenuItem } from "./menus";
 
@@ -12,11 +13,6 @@
   const bare = $state<Record<string, boolean>>({});
   /** Pictures that couldn't be drawn: their file's icon. */
   const plain = $state<Record<string, boolean>>({});
-  /** The file goes with the pointer, to a page, a folder or another program: the engine's own drag, the page has no way to. */
-  function take(event: DragEvent, row: Download) {
-    event.preventDefault();
-    if (row.path) act(row, "drag");
-  }
   const act = (row: Download, title: string) => send({ do: "downloadAct", title, url: row.id });
   function menu(event: MouseEvent, row: Download) {
     event.preventDefault();
@@ -27,7 +23,7 @@
 <ul class={{ shown }} aria-label={t("Downloads")}>
   {#each rows as row, i (row.id)}
     <li style:transition-delay="{(rows.length - 1 - i) * (shown ? 25 : 15)}ms">
-      <button class={["row", { file: row.path }]} draggable={!!row.path} ondragstart={(e) => take(e, row)} oncontextmenu={(e) => menu(e, row)} onclick={() => row.path && act(row, "open")}>
+      <button class={["row", { file: row.path }]} draggable={!!row.path} ondragstart={(e) => takesFile(e, null, 10, send, row.path ? { do: "downloadAct", title: "drag", url: row.id } : undefined)} oncontextmenu={(e) => menu(e, row)} onclick={() => row.path && act(row, "open")}>
         <span class="picture">
           {#if row.picture === "badge"}<Badge progress={row.progress ?? 0} size={24} />
           {:else if row.path && row.stamp !== undefined && !plain[row.path]}<img class="shot" onerror={() => (plain[row.path!] = true)} src={thumbnail({ path: row.path, stamp: row.stamp }, 40)} draggable="false" alt="" />

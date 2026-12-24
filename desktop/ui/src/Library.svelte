@@ -12,6 +12,7 @@
   import { column, rail } from "./library";
   import Media from "./Media.svelte";
   import { foldersMenu, icon } from "./media";
+  import { takesFile } from "./fileDrag";
   import { downloadMenu, type MenuItem } from "./menus";
   import { moves } from "./motion";
   import RailIcon from "./RailIcon.svelte";
@@ -107,11 +108,11 @@
           {#each day.rows as row (row.id)}
             {const file = $derived(row.download)}
             <div class="row" role="presentation" title={row.tip ?? row.url} oncontextmenu={(e) => rowMenu(e, row)}>
-              <button class="open" aria-label={row.title} onclick={(e) => pick(e, row)}>
+              <button class="open" aria-label={row.title} draggable={!!file?.path} ondragstart={(e) => takesFile(e, e.currentTarget.querySelector(".art"), 6, send, file?.path ? { do: "downloadAct", title: "drag", url: row.id } : undefined)} onclick={(e) => pick(e, row)}>
                 <span data-media={file?.path} class={["art", { none: file && file.picture !== "badge" && (!file.path || bare[file.path]) }]}>
                   {#if !file}<Favicon url={row.url} />
                   {:else if file.picture === "badge"}<DownloadBadge progress={file.progress ?? 0} />
-                  {:else if file.path && !bare[file.path]}<img src={icon(file)} alt="" onerror={() => (bare[file.path!] = true)} />{/if}
+                  {:else if file.path && !bare[file.path]}<img src={icon(file)} alt="" draggable="false" onerror={() => (bare[file.path!] = true)} />{/if}
                 </span>
                 <span class="title">{row.title}</span><span class="detail">{row.detail}</span>
               </button>

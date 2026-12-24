@@ -135,17 +135,18 @@ extension Shell {
         case "mediaFolder":
             guard let folder = command.url.flatMap(MediaLibrary.Folder.init) else { return false }
             DesktopMedia.toggle(folder, in: &store.settings)
-        case "mediaOpen", "mediaCopy", "mediaShow", "mediaHide":
+        case "mediaOpen", "mediaCopy", "mediaShow", "mediaHide", "mediaDrag":
             // Only what the page shows. The preview's menu on a downloaded picture does what its row's does.
             if library.page == .downloads {
                 guard let path = command.url, libraryPictures.contains(where: { $0.path == path }), let row = libraryDownloads.first(where: { $0.path == path }) else { return false }
-                return act(["mediaOpen": "open", "mediaCopy": "copy", "mediaShow": "showInFinder"][command.title] ?? "hide", on: row)
+                return act(["mediaOpen": "open", "mediaCopy": "copy", "mediaShow": "showInFinder", "mediaDrag": "drag"][command.title] ?? "hide", on: row)
             }
             guard let path = command.url, mediaFiles?.contains(where: { $0.path == path }) == true else { return false }
             switch command.title {
             case "mediaOpen": order("openFile", text: path)
             case "mediaCopy": order("copyFile", text: path)
             case "mediaShow": order("showFile", text: path)
+            case "mediaDrag": order("dragFile", text: path)
             default: store.settings.mediaHidden.append(path)
             }
         default: return nil

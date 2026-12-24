@@ -107,7 +107,7 @@ export interface PinShortcut { id: string; name: string; detail: string; keys: s
 export interface ShortcutRow { id: string; name: string; /** What it does. */ detail: string; keys: string[]; custom: boolean; priority: string; /** Whose its keys are too, in words. */ conflict?: string }
 export type LibraryPage = "media" | "downloads" | "easels" | "spaces" | "boosts" | "archive";
 export type LibraryAct = "open" | "show" | "leave" | "search" | "more" | "filter" | "chip" | "restore" | "preview" | "view" | "remove" | "copyLink" | "openFolder" | "moveSpace"
-  | "easelOpen" | "easelShare" | "easelDelete" | "mediaOn" | "mediaFolder" | "mediaOpen" | "mediaCopy" | "mediaShow" | "mediaHide";
+  | "easelOpen" | "easelShare" | "easelDelete" | "mediaOn" | "mediaFolder" | "mediaOpen" | "mediaCopy" | "mediaShow" | "mediaHide" | "mediaDrag";
 export interface LibraryRow { id: string; title: string; detail: string; url?: string; download?: Download; tip?: string }
 /** Library ▸ Media (Shell+Media.swift): its folders on every page, its files on its own. */
 export interface MediaFile { path: string; name: string; video: boolean; age: string; stamp: number; cloud?: boolean }
@@ -394,7 +394,9 @@ export interface QuickActionsState { rows: { alias: string; url?: string; script
 /** The engine's word on the window, and which of its buttons the pointer is on and holds: "minimize", "maximize", "close" or "". */
 export interface WheelTold { phase: "began" | "ended"; /** A touch pad, not a mouse's wheel. */ touch: boolean }
 /** `behind`: what there is behind the window [DesktopBehind]; `blurs`: the page can be blurred under a panel. */
-export interface WindowTold { active: boolean; maximized: boolean; hovered: string; pressed: string; behind?: "opaque" | "sharp" | "blurred"; blurs?: boolean }
+export interface WindowTold { active: boolean; maximized: boolean; hovered: string; pressed: string; behind?: "opaque" | "sharp" | "blurred"; blurs?: boolean; /** It can take the system's picture of a drag away. */ carries?: boolean }
+/** What of a drag a page has: a row of another window, a link; `gone`: no longer. And that the system's picture stays after all. */
+export interface DragTold { row?: string; link?: { url: string; title: string }; gone?: boolean; stays?: boolean }
 /** DesktopSidePanels.Shown: `pages` is what the pages need beside it. */
 export interface SidePanelState { key: string; name: string; icon?: string; width: number; pages: number }
 /** The home page (Shell+Home.swift): places are x, y, width, height in the card. */
@@ -637,8 +639,12 @@ export type Command =
   /** Does `title` to a pane: its bar's buttons and its menu. */
   | { do: "paneAct"; id: string; title: string }
   /** The tab `id` over the panes at (`x`, `y`), or no more; then let go there. */
-  | { do: "paneDrag"; id: string; x?: number; y?: number }
-  | { do: "paneDrop"; id: string }
+  | { do: "paneDrag"; id?: string; /** A link. */ url?: string; x?: number; y?: number }
+  /** To the engine: the picture for the file dragged next is this part of the window. */
+  | { do: "dragFrom"; at: number[][]; corner: number }
+  /** To the engine: what is dragged is drawn here, over this window. */
+  | { do: "carry"; on: boolean }
+  | { do: "paneDrop"; id?: string; url?: string; name?: string; text?: string }
   /** What happens to the Peek `id`, and its bar's buttons (`on`: Expand with Ctrl held). */
   | { do: "peek"; id: string; title: string; on?: boolean; x?: number; y?: number }
   /** `title` done to this Little Window; `url` is the space it opens in. */
@@ -692,12 +698,14 @@ export interface Host {
   window?(told: (state: WindowTold) => void): void;
   /** A touch pad's fingers come down or leave it, or a mouse's wheel turns. */
   wheel?(told: (what: WheelTold) => void): void;
+  /** A drag over a page. */
+  drag?(told: (what: DragTold) => void): void;
 }
 
 declare global {
   interface Window {
     /** The engine (engine/chromium/cra_desktop), at chrome://yor; it calls onState. */
-    craEngine?: { send(json: string): void; onState?: (json: string) => void; onWindow?: (json: string) => void; onWheel?: (json: string) => void };
+    craEngine?: { send(json: string): void; onState?: (json: string) => void; onWindow?: (json: string) => void; onWheel?: (json: string) => void; onDrag?: (json: string) => void };
     chrome?: { send?: (message: string, args: string[]) => void };
   }
 }
@@ -714,5 +722,6 @@ export function engineHost(): Host | undefined {
     listen: (told) => { engine.onState = (json) => told(JSON.parse(json) as ShellState); engine.send('{"do":"ready"}'); },
     window: (told) => { engine.onWindow = (json) => told(JSON.parse(json) as WindowTold); },
     wheel: (told) => { engine.onWheel = (json) => told(JSON.parse(json) as WheelTold); },
+    drag: (told) => { engine.onDrag = (json) => told(JSON.parse(json) as DragTold); },
   };
 }
