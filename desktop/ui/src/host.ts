@@ -173,7 +173,8 @@ export interface EnginesState {
   /** The extension that sets the engine, and what was picked. */
   blocked?: { name: string; engine: string };
 }
-export interface ImportItem { title: string; icon?: string; folder?: number }
+/** `folder`: how many are in it; `at`: its place in the preview's lists; `open`: only of a folder that opens; `depth`: how many it is in. */
+export interface ImportItem { title: string; icon?: string; folder?: number; split?: boolean; at?: string; open?: boolean; depth?: number }
 /** The first launch's steps around the import (Shell+Onboarding.swift). */
 export interface OnboardingState {
   intro: boolean; neighbours: string[]; isDefault: boolean; setDefault: boolean; atLogin: boolean; adAway: boolean; anudeep: boolean;
@@ -182,11 +183,11 @@ export interface OnboardingState {
 }
 /** The import window (Shell+Import.swift). */
 export interface ImportState {
-  step: "cover" | "defaultBrowser" | "privacy" | "source" | "unlock" | "file" | "spaces" | "progress" | "result" | "pins" | "personalize" | "outro"; browsers: { id: string; name: string; here: boolean }[]; browser?: string; name: string;
+  step: "cover" | "defaultBrowser" | "privacy" | "source" | "unlock" | "file" | "spaces" | "extensions" | "progress" | "result" | "pins" | "personalize" | "outro"; browsers: { id: string; name: string; here: boolean }[]; browser?: string; name: string;
   spaces: { id: number; title: string; emoji: string; tabs: number; on: boolean }[]; extras: { id: string; title: string; detail: string; on: boolean }[]; profiles: { id: string; name: string; on: boolean }[];
   preview?: { title: string; emoji: string; on: boolean; palette: Palette; favorites: ImportItem[]; pinned: ImportItem[]; today: ImportItem[] }; colours?: string[]; accent?: string;
   tiles: { id: string; title: string; detail: string; state: "waiting" | "working" | "done" | "failed"; skipped: { title: string; url: string; reason: string }[]; text: string }[];
-  onboarding?: OnboardingState;
+  onboarding?: OnboardingState; /** What it has from the Chrome Web Store, on their own step. */ extensions?: { id: string; name: string; version: string; icon?: string; on: boolean }[];
   ready: boolean; busy: boolean; finished: boolean; succeeded: boolean; problem?: string; takes: string; file?: string;
   /** What the browser keeps to itself, in a sentence. */
   kept?: string;

@@ -1188,6 +1188,14 @@ describe("the window", () => {
     tap(button("Skip"));
     await step("Select spaces to import");
     expect(box().querySelector(".mock")!.textContent).toContain("Personal");
+    // A folder opens in the preview, on what is in it.
+    const inside = () => [...box().querySelectorAll(".mock li")].map((e) => e.textContent!.replace(/\s+/g, " ").trim());
+    expect(inside()).toEqual(["Reading3", "Docs", "News", "Mail + Calendar"]);
+    tap(box().querySelector(".mock li button")!);
+    expect(sent.at(-1)).toEqual({ do: "importing", title: "folder", url: "0.0" });
+    expect(inside()).toEqual(["Reading3", "One", "Two", "Three", "Docs", "News", "Mail + Calendar"]);
+    tap(box().querySelector(".mock li button")!);
+    expect(inside().length).toBe(4);
     const rows = () => [...box().querySelectorAll<HTMLElement>("[role=checkbox]")];
     expect(rows().map((r) => r.querySelector("small")!.textContent)).toEqual(["12 tabs", "1 tab", "34 tabs", "Search engine"]);
     tap(rows()[1]!);
@@ -1195,6 +1203,14 @@ describe("the window", () => {
     tap(rows()[2]!);
     expect(sent.at(-1)).toEqual({ do: "importing", title: "archive", on: false });
     tap(button("Continue"));
+    // Its extensions, one by one, and a look at them.
+    await step("Import your extensions");
+    expect(rows().map((r) => r.querySelector("b")!.textContent)).toEqual(["Dark Reader", "uBlock Origin Lite", "Vimium"]);
+    expect(box().querySelectorAll(".tiles span").length).toBe(2);
+    tap(rows()[2]!);
+    expect(sent.at(-1)).toEqual({ do: "importing", title: "extension", url: "extension2", on: true });
+    expect(box().querySelectorAll(".tiles span").length).toBe(3);
+    tap(button("Import 3 Extensions"));
     await step("Importing from Chrome");
     // Not to be shut half-way; what stayed behind can be read.
     expect(box().querySelector("[aria-label=Close]")).toBeNull();

@@ -179,7 +179,8 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
     browsers: ["Zen", "Chrome", "Firefox", "Brave", "Vivaldi", "Opera"].map((name, i) => ({ id: name.toLowerCase(), name, here: i < 3 })).concat({ id: "bookmarks-file", name: "Bookmarks File", here: true }),
     spaces: [{ id: 0, title: "Personal", emoji: "🌱", tabs: 12, on: true }, { id: 1, title: "Work", emoji: "💼", tabs: 1, on: true }],
     extras: [{ id: "archive", title: "Archived tabs", detail: "34 tabs", on: true }, { id: "settings", title: "Settings", detail: "Search engine", on: true }],
-    preview: { title: "Personal", emoji: "🌱", on: true, palette: state.spaces[0]!.palette, favorites: [{ title: "Mail" }, { title: "Music" }], pinned: [{ title: "Reading", folder: 3 }, { title: "Docs" }], today: [{ title: "News" }] },
+    preview: { title: "Personal", emoji: "🌱", on: true, palette: state.spaces[0]!.palette, favorites: [{ title: "Mail" }, { title: "Music" }], pinned: [{ title: "Reading", folder: 3, at: "0.0", open: false }, { title: "Docs", at: "0.1" }], today: [{ title: "News", at: "1.0" }, { title: "Mail + Calendar", split: true, at: "1.1" }] },
+    extensions: ["Dark Reader", "uBlock Origin Lite", "Vimium"].map((name, i) => ({ id: `extension${i}`, name, version: `${i + 1}.0`, on: i < 2 })),
     tiles: [["spaces", "Spaces", "2 spaces"], ["tabs", "Tabs & Folders", "13 tabs"], ["archive", "Archive", "34 tabs"], ["passwords", "Passwords", "8 passwords"], ["cookies", "Cookies", "120 cookies"]].map(([id, title, detail]) =>
       ({ id: id!, title: title!, detail: detail!, state: "waiting", skipped: id === "tabs" ? [{ title: "Old", url: "data:text/html,x", reason: "This kind of address can't be opened" }] : [], text: "Old" })),
   });
@@ -427,7 +428,7 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
           else if (first && command.title === "swatch") first.swatch = command.n;
           else if (first && command.title === "layout") first.layout = command.url!;
           else if (first && command.title === "skip" && now.step === "source") step("pins");
-          else if (first && command.title === "next" && !["source", "unlock", "file", "spaces", "progress"].includes(now.step)) {
+          else if (first && command.title === "next" && !["source", "unlock", "file", "spaces", "extensions", "progress"].includes(now.step)) {
             const after = { cover: "defaultBrowser", defaultBrowser: "privacy", privacy: "source", result: "pins", pins: "personalize", personalize: "outro" } as Record<string, ImportState["step"]>;
             if (now.step === "outro") delete state.importing; else step(after[now.step]!, now.step !== "privacy");
           }
@@ -435,15 +436,22 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
           else if (command.title === "pick") { now.browser = command.url; now.name = now.browsers.find((b) => b.id === command.url)!.name; now.ready = true; }
           else if (command.title === "space") { now.spaces[command.n!]!.on = command.on!; now.ready = now.spaces.some((x) => x.on); }
           else if (command.title === "preview") now.preview!.title = now.spaces[command.n!]!.title;
+          else if (command.title === "extension") now.extensions!.find((x) => x.id === command.url)!.on = command.on!;
+          else if (command.title === "folder") {
+            const list = now.preview!.pinned, at = list.findIndex((x) => x.at === command.url), it = list[at]!;
+            it.open = !it.open;
+            if (it.open) list.splice(at + 1, 0, ...["One", "Two", "Three"].map((title, i) => ({ title, at: `${it.at}.${i}`, depth: 1 }))); else list.splice(at + 1, 3);
+          }
           else if (command.title === "archive" || command.title === "settings") now.extras.find((x) => x.id === command.title)!.on = command.on!;
           else if (command.title === "file") { now.file = command.name!.endsWith(".csv") ? command.name : undefined; now.problem = now.file ? undefined : "The selected file is invalid. Please select a passwords .csv file."; now.ready = !!now.file; }
           else if (command.title === "forgetFile") { delete now.file; now.ready = false; }
-          else if (command.title === "back") step(now.step === "spaces" ? "unlock" : "source");
-          else if (command.title === "skip") step("spaces");
-          else if (command.title === "next") {
+          else if (command.title === "back") step(now.step === "spaces" ? "unlock" : now.step === "extensions" ? "spaces" : "source");
+          else if (command.title === "skip" && now.step !== "extensions") step("spaces");
+          else if (command.title === "next" || command.title === "skip") {
             if (now.step === "source") { if (now.browser === "zen") step("file", false); else step("unlock"); }
             else if (now.step === "unlock" || now.step === "file") step("spaces");
-            else if (now.step === "spaces") { step("progress", false); now.tiles.forEach((t, i) => { t.state = i ? "working" : "done"; }); }
+            else if (now.step === "spaces") step("extensions");
+            else if (now.step === "extensions") { step("progress", false); now.tiles.forEach((t, i) => { t.state = i ? "working" : "done"; }); }
             else if (now.step === "progress") step("result");
             else delete state.importing;
           }

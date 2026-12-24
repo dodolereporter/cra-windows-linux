@@ -82,7 +82,6 @@
 "Cra could not save the imported passwords and cookies." = "Cra n’a pas pu enregistrer les mots de passe et les cookies importés.";
 "%@ in your current space" = "%@ dans votre espace actuel";
 "Archived Tabs" = "Onglets archivés";
-"%@ to add from the Chrome Web Store" = "%@ à ajouter depuis le Chrome Web Store";
 "Auto-archive, sidebar width and toolbar" = "Archivage automatique, largeur de la barre latérale et barre d’outils";
 "Auto-archive, toolbar and Air Traffic Control" = "Archivage automatique, barre d’outils et Air Traffic Control";
 
@@ -892,6 +891,14 @@
 "Peek is a way to preview a link without opening a new tab. It’s perfect for quickly looking at a link from an email, news article, or tweet." = "Un Peek montre un lien sans ouvrir de nouvel onglet. Parfait pour jeter un œil à un lien d’un e-mail, d’un article ou d’un tweet.";
 "Player" = "Lecteur";
 "Open in Work ⌘O" = "Ouvrir dans Travail ⌘O";
+
+/* BoostEditor.svelte, CodePicker.svelte, Import.svelte */
+"When you share a Boost, its JavaScript is left out." = "Quand vous partagez un Boost, son JavaScript n’est pas joint.";
+"Saturation and brightness" = "Saturation et luminosité";
+"Opacity" = "Opacité";
+"Hue" = "Teinte";
+"Import your extensions" = "Importez vos extensions";
+"Pick your essentials. Their pages in the Chrome Web Store come in a folder, for you to add each to Cra." = "Choisissez les indispensables. Leurs pages du Chrome Web Store arrivent dans un dossier, pour ajouter chacune à Cra.";
 
 /* Settings.svelte */
 "Clear" = "Purger";
