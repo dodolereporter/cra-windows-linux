@@ -45,8 +45,8 @@
   import SpaceIcon from "./SpaceIcon.svelte";
   import TabRow, { arrives, departs, drag, endDrag, land, overEnd } from "./TabRow.svelte";
 
-  let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, settled, gone, glassy = false }: {
-    shell: ShellState; /** A menu is open: what it came from stays lit. */ menuOpen?: boolean; /** The + menu is. */ making?: boolean; create?: (middle: number, top: number) => void; /** Not at the end of a page's bar. */ appMenuHere: boolean; space: Space; tab?: Row; width: number; pager: Pager; /** The Library uncovers it: it is there at once. */ still: boolean; send: (c: Command) => void;
+  let { shell, menuOpen = false, making = false, create, more, moreOpen = false, appMenuHere, space, tab, width, pager, still, send, open, settled, gone, glassy = false }: {
+    shell: ShellState; /** A menu is open: what it came from stays lit. */ menuOpen?: boolean; /** The + menu is. */ making?: boolean; create?: (middle: number, top: number) => void; /** Opens what a narrow header has no room for, under its •••. */ more?: (middle: number, bottom: number) => void; moreOpen?: boolean; /** Not at the end of a page's bar. */ appMenuHere: boolean; space: Space; tab?: Row; width: number; pager: Pager; /** The Library uncovers it: it is there at once. */ still: boolean; send: (c: Command) => void;
     open: (items: MenuItem[], x: number, y: number, up?: boolean) => void;
     /** It stopped moving; `docked` when it came from over the page. */
     settled: (docked: boolean) => void;
@@ -60,7 +60,7 @@
   $effect.pre(() => { hand.picks = shell.picks?.ids ?? []; hand.canSplit = !!tab; hand.cards = !!shell.cards; hand.closeKeys = shell.tipKeys?.closeTab; });
   const blank = () => { if (shell.picks) send({ do: "picks", title: "clear" }); };
   const perform = (title: string) => send({ do: "perform", title });
-  // SidebarTopBar: under 212 pt there is no room for the toggle beside the circles.
+  // SidebarHeaderLayout: under 212 pt, beside the circles, ••• has the toggle and Reload; without Back and Forward there the toggle stays, smaller.
   const narrow = $derived(!shell.caption && width < 212);
 
   let menuOf = $state<string>();
@@ -214,10 +214,10 @@
   </div>{/if}
   <header data-drag class={{ caption: shell.caption, headless, topped, lowered }}>
     {#if !shell.caption}<Lights {send} />{/if}
-    {#if !narrow && !headless}<button class="toggle presses" data-control aria-label={t("Hide Sidebar")} title={t("Hide Sidebar") + (shell.tipKeys?.toggleSidebar ? ` (${shell.tipKeys.toggleSidebar})` : "")} onclick={() => perform("toggleSidebar")}><BarGlyph name="sidebar" /></button>{/if}
+    {#if !(narrow && !shell.navigationInBar) && !headless}<button class={["toggle presses", { small: narrow }]} data-control aria-label={t("Hide Sidebar")} title={t("Hide Sidebar") + (shell.tipKeys?.toggleSidebar ? ` (${shell.tipKeys.toggleSidebar})` : "")} onclick={() => perform("toggleSidebar")}><BarGlyph name="sidebar" /></button>{/if}
     <span class="fill"></span>
-    {#if !shell.navigationInBar}<Navigation keys={shell.tipKeys} back={shell.back} forward={shell.forward} {send} />
-      {#if shell.refreshMenu}<button class="refreshes" data-control aria-label={t("Refresh Options")} title={t("Refresh Options")} onclick={(e) => { const at = e.currentTarget.getBoundingClientRect(); open(refreshMenu(shell), e.detail ? e.clientX : at.x, e.detail ? e.clientY : at.bottom + 4); }}><Icon name="chevron" size={9} line={2.2} /></button>{/if}{/if}
+    {#if !shell.navigationInBar}<Navigation keys={shell.tipKeys} back={shell.back} forward={shell.forward} more={narrow ? more : undefined} opened={moreOpen} {send} />
+      {#if shell.refreshMenu && !narrow}<button class="refreshes" data-control aria-label={t("Refresh Options")} title={t("Refresh Options")} onclick={(e) => { const at = e.currentTarget.getBoundingClientRect(); open(refreshMenu(shell), e.detail ? e.clientX : at.x, e.detail ? e.clientY : at.bottom + 4); }}><Icon name="chevron" size={9} line={2.2} /></button>{/if}{/if}
   </header>
   {#if !shell.addressInBar}<Address {shell} {tab} {send} {open} />{/if}
 
@@ -310,6 +310,7 @@
   .right .toggle :global(svg) { scale: -1 1; }
   header .toggle, .refreshes { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; transition: background 0.15s; }
   header .toggle:not(:active), .refreshes { color: var(--secondary); }
+  header .toggle.small { width: 28px; height: 28px; }
   header .refreshes { width: 14px; margin-left: -4px; border-radius: 5px; }
   .toggle { position: absolute; left: 77px; }
   /* Without the circles the row starts where they did. */

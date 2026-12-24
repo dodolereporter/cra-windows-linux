@@ -23,6 +23,7 @@
   import IconPicker from "./IconPicker.svelte";
   import { icons } from "./icons.svelte";
   import Menu from "./Menu.svelte";
+  import MoreMenu from "./MoreMenu.svelte";
   import MediaPreview from "./MediaPreview.svelte";
   import { createMenu, hexOf, rowMenu, shareMenu, type MenuItem } from "./menus";
   import { fingers, lifted } from "./touch";
@@ -81,6 +82,8 @@
   let shell = $state.raw<ShellState>();
   /** The + menu, over its button. */
   let making = $state.raw<{ middle: number; top: number }>();
+  /** A narrow sidebar's ••• is open, under there. */
+  let more = $state.raw<{ middle: number; bottom: number }>();
   let menu = $state.raw<{ items: MenuItem[]; x: number; y: number; up?: boolean; end?: boolean }>();
   /** The picture of Library ▸ Media that is open, and where its tile was. */
   let media = $state.raw<{ path: string; from: DOMRect }>();
@@ -348,7 +351,7 @@
   const peekEasel = $derived(shell?.easels?.find((e) => e.page === shell?.peek?.id));
   const away = (id: string) => shell?.elsewhere.includes(id) ?? false;
   const colours = $derived(space && coloursOf(space));
-  const busy = $derived(!!menu || !!making || !!shell?.page?.history || !!picking || !!colouring || !!media || !!shell?.makingSpace || !!shell?.settings || !!shell?.importing || !!shell?.update || !!shell?.dialog || !!shell?.essentials || !!shell?.shareCra || !!shell?.profileDialog || !!shell?.switcher || !!shell?.theme || !!shell?.siteControls || !!shell?.translate?.popover || !!shell?.translate?.selection || !!shell?.developerExtensions || !!shell?.notifyMe || !!shell?.ring || !!shell?.little?.menu || !!shell?.little?.extensionsOpen || !!shell?.portrait);
+  const busy = $derived(!!menu || !!making || !!more || !!shell?.page?.history || !!picking || !!colouring || !!media || !!shell?.makingSpace || !!shell?.settings || !!shell?.importing || !!shell?.update || !!shell?.dialog || !!shell?.essentials || !!shell?.shareCra || !!shell?.profileDialog || !!shell?.switcher || !!shell?.theme || !!shell?.siteControls || !!shell?.translate?.popover || !!shell?.translate?.selection || !!shell?.developerExtensions || !!shell?.notifyMe || !!shell?.ring || !!shell?.little?.menu || !!shell?.little?.extensionsOpen || !!shell?.portrait);
   const over = $derived(!!shell?.bar || busy);
   /** The page has the whole screen: the interface comes over it for a toast, and shows nothing else. */
   const full = $derived(!!shell?.page?.full && !over);
@@ -598,7 +601,7 @@
     return () => { if (menu?.items === items) menu = undefined; };
   });
   const closeMenu = (chosen = false) => { menu = undefined; if (!chosen && shell?.boost?.pick) send(boost("picked")); if (!chosen && shell?.shares) send({ do: "share", title: "close" }); };
-  $effect(() => { if (menu || making || picking || colouring) { send({ do: "sidebarHold", on: true }); return () => send({ do: "sidebarHold", on: false }); } });
+  $effect(() => { if (menu || making || more || picking || colouring) { send({ do: "sidebarHold", on: true }); return () => send({ do: "sidebarHold", on: false }); } });
   function key(event: KeyboardEvent) {
     altRight = rightAlt(event, altRight);
     if (event.defaultPrevented) return;
@@ -675,7 +678,7 @@
     <div class={["side", { receding: reveal }]} style:width={reveal ? `${column}px` : undefined} style:--shrink={1 - 0.1 * Math.min(1, reveal)} style:--fade={swiped ? underAlpha(reveal) : Math.max(0, 1 - 2 * reveal)}
       style:--about={right ? `calc(100% - ${wide}px) 50%` : `${wide}px 50%`} inert={reveal > 0.5}>
     {#if shell.library ? tabbed : beside}
-      <Sidebar {shell} menuOpen={!!menu || !!making} making={!!making} create={(middle, top) => (making = { middle, top })} glassy={overPage(space.palette, told)} appMenuHere={!corner} {space} tab={addressed} {width} {pager} {send} still={reveal > 0} open={(items, x, y, up) => (menu = { items, x, y, up })}
+      <Sidebar {shell} menuOpen={!!menu || !!making} making={!!making} create={(middle, top) => (making = { middle, top })} more={(middle, bottom) => (more = { middle, bottom })} moreOpen={!!more} glassy={overPage(space.palette, told)} appMenuHere={!corner} {space} tab={addressed} {width} {pager} {send} still={reveal > 0} open={(items, x, y, up) => (menu = { items, x, y, up })}
         settled={(docked) => { if (docked) { out = false; going = undefined; } moved++; }} gone={() => { if (!shell?.floating) { out = false; going = undefined; } }} />
     {/if}
     </div>
@@ -741,6 +744,7 @@
     {#if shell.developerExtensions}<DeveloperExtensions list={shell.developerExtensions} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
     {#if shell.siteControls}<SiteControls controls={shell.siteControls} blurs={!!told.blurs} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
     {#if media}<MediaPreview library={shell.library} {...media} width={around} height={tall} still={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} close={() => (media = undefined)} />{/if}
+    {#if more}<MoreMenu {...more} developer={!!shell.refreshMenu} page={!!tab} {right} tones={space.palette.menu} keys={shell.tipKeys} width={around} {send} close={() => (more = undefined)} />{/if}
     {#if making}<CreateMenu {...making} rows={createMenu(space, shell)} tones={space.palette.menu} keys={shell.tipKeys} width={around} {send} close={() => (making = undefined)} />{/if}
     {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} colour={pickColour} close={closeMenu} />{/if}
     {#if picking && picked}<IconPicker {...picking} {...picked} {send} close={() => (picking = undefined)} />{/if}

@@ -41,6 +41,8 @@ extension Shell {
             + ["newSpace", "newFolder", "newEasel", "newBoost", "addSplitView", "newTab"]
             // The sidebar's and the address' menus.
             + ["copyURL", "renameTab", "cast", "notifyMe", "duplicateTab", "unloadTab", "muteTab", "newGroupWithTab", "newTabInGroup", "flipSplitOrientation", "manageSpaces", "capturePage", "captureFullPage", "toggleToolbar"]
+            // A narrow sidebar's •••.
+            + ["hardReload", "clearCookies"]
         return Dictionary(uniqueKeysWithValues: ids.compactMap { id in shortcut(id).map { (id, $0.display) } })
     }
 
