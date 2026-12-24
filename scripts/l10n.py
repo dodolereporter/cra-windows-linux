@@ -365,8 +365,8 @@ DESKTOP_NEVER_SHOWS = {"CloudSync.swift", "SettingsSync.swift", "AgentMarks.swif
 DESKTOP_CALL = re.compile(r"\bL10n\.(desktop|desktopKey)\(\s*")
 UI_CALL = re.compile(r'(?<![\w.$])(t|halves|plural|lookup)\(\s*"((?:[^"\\]|\\.)*)"')
 # What a live folder's plugin gives the menus and dialogs to show (LiveFolderPluginPresentation).
-PLUGIN_TEXT = re.compile(r'\b"?(?:folderTitle|menuTitle|title|description|message|item|note|name|invalidTitle|invalidMessage|notSignedIn|rateLimited|'
-                         r'unexpectedPage|network|warning|emptyText|failureText|actionMessage)"?:\s*(?:[^",{}]*\?\s*)?"((?:[^"\\]|\\.)*)"')
+DESKTOP_PLUGIN_TEXT = re.compile(r'\b"?(?:folderTitle|menuTitle|title|description|message|item|note|name|invalidTitle|invalidMessage|notSignedIn|rateLimited|'
+                                 r'unexpectedPage|network|warning|emptyText|failureText|actionMessage)"?:\s*(?:[^",{}]*\?\s*)?"((?:[^"\\]|\\.)*)"')
 
 
 def swift_keys(path, call=CALL):
@@ -456,7 +456,7 @@ def desktop_keys():
                 continue
             path = os.path.join(dp, fn)
             src = read_text(path)
-            for m in PLUGIN_TEXT.finditer(src):
+            for m in DESKTOP_PLUGIN_TEXT.finditer(src):
                 text = unescape_strings(m.group(1))
                 if text and not text.endswith(" "):  # the start of a line is DesktopLiveFolder.action's
                     add(text.replace("%", "%%"), "text", f"{os.path.relpath(path, ROOT)}:{src.count(chr(10), 0, m.start()) + 1}")

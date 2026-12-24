@@ -2560,6 +2560,8 @@
 "No extensions installed. Add one from the Chrome Web Store, a signed .crx file, or an unpacked extension folder (the kind Chrome’s “Load unpacked” takes)." = "Aucune extension. Ajoutez-en une depuis le Chrome Web Store, un fichier .crx signé ou le dossier d’une extension (celui que prend « Charger l’extension non empaquetée » de Chrome).";
 "Add Unpacked Extension…" = "Ajouter un dossier d’extension…";
 "Install from .crx File…" = "Installer un fichier .crx…";
+"This .crx is in an older format (version %@) that Chrome no longer installs. Get a current build of the extension." = "Ce fichier .crx est dans un ancien format (version %@) que Chrome n’installe plus. Procurez-vous une version récente de l’extension.";
+"That file isn't a Chrome extension package (.crx)." = "Ce fichier n’est pas une extension Chrome (.crx).";
 "Open Chrome’s Extension Manager" = "Ouvrir le gestionnaire d’extensions de Chrome";
 "Turn %@ on or off in every profile it is shared with" = "Activer ou désactiver %@ dans tous les profils qui la partagent";
 "On or off in every profile it is shared with" = "Activée ou non dans tous les profils qui la partagent";
@@ -3318,5 +3320,3 @@
 "%@ and %@ more" = "%@ et %@ de plus";
 "Drop to Pin" = "Déposer pour épingler";
 "Add to Split" = "Ajouter à la vue partagée";
-"This .crx is in an older format (version %@) that Chrome no longer installs. Get a current build of the extension." = "Ce fichier .crx est dans un ancien format (version %@) que Chrome n’installe plus. Prenez une version actuelle de l’extension.";
-"That file isn't a Chrome extension package (.crx)." = "Ce fichier n’est pas une extension Chrome (.crx).";
