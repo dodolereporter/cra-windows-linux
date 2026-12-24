@@ -170,13 +170,14 @@ class PictureButton : public views::Button {
       // An open ring with its arrow head at the top, 15 within: 30 x 32.5 of ink at 28.
       case Glyph::kSkipBack:
       case Glyph::kSkipAhead: {
-        const double way = glyph_ == Glyph::kSkipBack ? -1 : 1, r = size_ * 0.49, y = size_ * 0.06;
-        const double stroke = size_ * 0.085, head = size_ * 0.17;
+        const double way = glyph_ == Glyph::kSkipBack ? -1 : 1, r = size_ * SkipRing::kRadius, y = size_ * 0.06;
+        const double stroke = size_ * 0.085, head = size_ * SkipRing::kHead;
+        const SkipRing open = SkipRingFor(way > 0);
         SkPathBuilder ring;
-        ring.addArc(SkRect::MakeLTRB(c.x() - r, c.y() + y - r, c.x() + r, c.y() + y + r), way > 0 ? -58 : -122, way > 0 ? -328 : 328);
+        ring.addArc(SkRect::MakeLTRB(c.x() - r, c.y() + y - r, c.x() + r, c.y() + y + r), open.start, open.sweep);
         canvas->DrawPath(ring.detach(), Line(stroke));
         SkPathBuilder arrow;
-        arrow.moveTo(c.x() - way * head * 0.35, c.y() + y - r - head).lineTo(c.x() + way * head * 1.05, c.y() + y - r).lineTo(c.x() - way * head * 0.35, c.y() + y - r + head).close();
+        arrow.moveTo(c.x() - way * head * 0.35, c.y() + y - r - head).lineTo(c.x() + way * size_ * SkipRing::kTip, c.y() + y - r).lineTo(c.x() - way * head * 0.35, c.y() + y - r + head).close();
         canvas->DrawPath(arrow.detach(), White());
         const int box = static_cast<int>(size_);
         canvas->DrawStringRectWithFlags(u"15", Words(static_cast<int>(std::round(size_ * 0.4)), gfx::Font::Weight::BOLD), SK_ColorWHITE,

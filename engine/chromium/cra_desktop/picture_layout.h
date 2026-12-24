@@ -72,6 +72,16 @@ inline double ScrubberRate(double up) {
   return 1.0 / (1 << std::clamp(static_cast<int>(std::round(up / 60)), 0, 4));
 }
 
+// gobackward.15 and goforward.15: the ring starts under its arrow head, at the top, goes round away from where it points and stops short of
+// its tip. Degrees, clockwise from the right as Skia's; lengths in parts of the symbol's size.
+struct SkipRing {
+  static constexpr double kRadius = 0.49, kHead = 0.17, kTip = 1.05 * kHead;
+  double start = -90, sweep = 0;
+};
+inline SkipRing SkipRingFor(bool ahead) {
+  return {.sweep = ahead ? -308.0 : 308.0};
+}
+
 // Where the window opens on a screen's free part: where it was left, else Arc's top right corner.
 inline Box PictureFrame(double aspect, const Box& free, const std::optional<Box>& left) {
   const double least = std::max(kPictureMinWidth, kPictureMinHeight * aspect);
