@@ -394,12 +394,16 @@
   /** The engine slides the pages to their new places (panes.cc): their holes go with them, or there is nothing to see where one isn't yet. */
   const slid = $derived(shell?.slide?.n ?? 0);
   let slides = $state.raw<number[]>();
+  /** The panes told last: a page the engine had no place for is at its new one at once (from_ in panes.cc). */
+  let had: string[] = [];
   $effect.pre(() => {
-    if (!slid || !moves()) return;
+    const from = had;
+    if (!slid || !moves() || !untrack(() => panes?.panes.some((p) => from.includes(p.id)))) return;
     slides = untrack(() => shell!.slide!.curve);
     const done = setTimeout(() => { slides = undefined; }, slideMs + 50);
     return () => clearTimeout(done);
   });
+  $effect.pre(() => { had = panes?.panes.map((p) => p.id) ?? []; });
 
   // A Peek over the page [PeekInWindow]: the page stands back and fades into the ground, and its card's page shows through a
   // hole of its own.

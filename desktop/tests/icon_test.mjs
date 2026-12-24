@@ -54,7 +54,7 @@ test("icon_test", async () => {
     data.items.add(new File(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#111"/></svg>'], "dot.svg", { type: "image/svg+xml" }));
     document.querySelector("[aria-label='Space icon'] .drop").dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data }));
   })()`);
-  await shut();
+  await until("a picture closes it", async () => !(await ui.eval(`!!document.querySelector("[aria-label='Space icon']")`)));
   await until("the picture is there, tinted", () => ui.eval(`!!document.querySelector("h1 .emoji i.tinted")`));
   await until("and kept", () => saved().iconImage?.startsWith("iVBORw0KGgo") && saved().iconImageTinted === true && !saved().symbol);
   await open();
