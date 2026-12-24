@@ -33,6 +33,15 @@ describe("Settings' pictures", () => {
     page("sidebar", [{ title: "Tabs", rows: [row("favoritesPerRow", { value: "7", range: [4, 8] })] }]);
     expect(at("favoritesPerRow").querySelector(".framed")!.innerHTML).not.toBe(before);
   });
+  it("shows the window's buttons where they are chosen to be", () => {
+    const options = [...core("DesktopWindowButtons").match(/enum WindowButtonsPlace[^]*?public var/)![0].matchAll(/case (\w+)/g)].map((m) => ({ value: m[1]!, title: m[1]! }));
+    expect(options.map((o) => o.value)).toEqual(["top", "hidden", "sidebar"]);
+    const pictures = options.map(({ value }) => {
+      page("pages", [{ rows: [row("windowButtons", { value, options })] }]);
+      return document.querySelector("[data-row=windowButtons] .framed")!.innerHTML.replace(/id="[^"]*"|url\([^)]*\)/g, "");
+    });
+    expect(new Set(pictures).size).toBe(3);
+  });
   it("puts a tile where the Mac does, an introduction for a title, and Previews' boxes", () => {
     page("previews", [{ title: "Previews", intro: "Save a click!", checks: true, rows: [row("folderPreviews")] }, { title: "Boosts", rows: [row("boostsEnabled", { tile: { symbol: "paintbrush.fill", colour: "purple" } } as never)] }]);
     const settings = document.querySelector("[aria-label=Settings]")!;

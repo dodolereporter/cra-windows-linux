@@ -105,8 +105,8 @@
     send({ do: "setSetting", title: r.id, url: r.options!.map((o) => o.value).filter((v) => next.includes(v)).join(",") || first });
   }
   const focus = (node: HTMLElement): void => { node.focus(); };
-  /** What a row's picture follows: the sizes, the favorites in a row, the page's edges. */
-  const values = $derived(new Map(settings.sections.flatMap((s) => s.rows).flatMap((r) => r.lines ?? [r]).map((r) => [r.id, r.value === "on" ? 1 : r.value === "off" ? 0 : Number(r.value)])));
+  /** What a row's picture follows: the sizes, the favorites in a row, the page's edges; of a menu of words, which it is. */
+  const values = $derived(new Map(settings.sections.flatMap((s) => s.rows).flatMap((r) => r.lines ?? [r]).map((r) => [r.id, r.value === "on" ? 1 : r.value === "off" ? 0 : Number.isNaN(+r.value) && r.options ? r.options.findIndex((o) => o.value === r.value) : Number(r.value)])));
   const value = (id: string, none: number) => { const v = values.get(id); return v === undefined || Number.isNaN(v) ? none : v; };
 
   // The search [SettingsSearchField]: its field takes the tabs' place, and what it finds the page's.
@@ -129,6 +129,12 @@
   let lit = $state<string>();
   let body = $state<HTMLElement>();
   let last: number | undefined;
+  /** Each page starts at its top; a row found is brought to the middle after it. */
+  const shown = $derived(settings.page);
+  $effect(() => {
+    void shown;
+    for (const page of body?.querySelectorAll(".body") ?? []) page.scrollTop = 0;
+  });
   $effect(() => {
     const at = settings.lit;
     if (!at || at.n === last) return;
