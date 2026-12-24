@@ -1619,8 +1619,8 @@
 "Choose a Theme" = "Choisir un thème";
 "About Profiles" = "À propos des profils";
 "About the search engine" = "À propos du moteur de recherche";
-"Profiles make your Spaces truly separate with their own logins, cookies and site data. Spaces with the same Profile share them." = "Les profils séparent vraiment vos espaces : chacun a ses connexions, ses cookies et ses données de site. Les espaces d’un même profil les partagent.";
-"Searches from the command bar in this space go here. Default follows Settings." = "Les recherches de la barre de commande vont ici dans cet espace. « Par défaut » suit les Réglages.";
+"Profiles make your Spaces truly separate with their own logins, cookies and site data. Spaces with the same Profile share them." = "Les profils séparent vraiment vos espaces : chacun a ses connexions, ses cookies et ses données de site. Les espaces d’un même profil les partagent.";
+"Searches from the command bar in this space go here. Default follows Settings." = "Les recherches de la barre de commande vont ici dans cet espace. « Par défaut » suit les Réglages.";
 
 /* PageOver.svelte */
 "Find in page" = "Rechercher dans la page";
@@ -2559,6 +2559,8 @@
 "No extensions installed. Add one from the Chrome Web Store, a signed .crx file, or an unpacked extension folder (the kind Chrome’s “Load unpacked” takes)." = "Aucune extension. Ajoutez-en une depuis le Chrome Web Store, un fichier .crx signé ou le dossier d’une extension (celui que prend « Charger l’extension non empaquetée » de Chrome).";
 "Add Unpacked Extension…" = "Ajouter un dossier d’extension…";
 "Install from .crx File…" = "Installer un fichier .crx…";
+"This .crx is in an older format (version %@) that Chrome no longer installs. Get a current build of the extension." = "Ce fichier .crx est dans un ancien format (version %@) que Chrome n’installe plus. Procurez-vous une version récente de l’extension.";
+"That file isn't a Chrome extension package (.crx)." = "Ce fichier n’est pas une extension Chrome (.crx).";
 "Open Chrome’s Extension Manager" = "Ouvrir le gestionnaire d’extensions de Chrome";
 "Turn %@ on or off in every profile it is shared with" = "Activer ou désactiver %@ dans tous les profils qui la partagent";
 "On or off in every profile it is shared with" = "Activée ou non dans tous les profils qui la partagent";
