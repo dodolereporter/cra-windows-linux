@@ -70,6 +70,9 @@ export function springAt([k, c, v]: number[], t: number): number {
   return 1 - Math.exp(-a * t) * (Math.cos(w * t) + b * Math.sin(w * t));
 }
 
+/** [FavoritePeekBadgeMotion] a response of 0.4 s, damped at 0.6. */
+export const peekSpring = { stiffness: (2 * Math.PI / 0.4) ** 2, damping: (4 * Math.PI * 0.6) / 0.4, outMs: 100 };
+
 /** Arc's bounce when a close button keeps its row: down to 90 % at once, and back without going past [SidebarRowView.bounce]. */
 export function bounce(node: HTMLElement): void {
   if (!moves()) return;

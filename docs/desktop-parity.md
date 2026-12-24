@@ -84,7 +84,7 @@ Repris de la dernière fusion de Cra (moteur -16), il reste, hors des tableaux :
 | Double-clic sur le vide : nouvel onglet ; sur un nom : renommer | fait |  |  |  |  | `hand.svelte.ts` |
 | Carte au survol d'un onglet (titre, adresse, mémoire) | fait | Settings ▸ Tab card on hover, éteinte au départ comme sur Mac |  |  |  | `TabCard.svelte` |
 | Bulles d'aide d'Arc, avec le raccourci | fait | Celles du système aussi, partout où un bouton a un titre ; leurs touches s'enfoncent quand on les tient, et la bulle part quand on tape le raccourci |  |  |  | `Tips.svelte`, `hangs.ts` |
-| Lignes, nom de l'espace, trait au-dessus du jour, glyphes : mesures et mouvements du Mac | partiel | Reste la pastille de Peek sur une ligne |  | S |  | `sidebar-look.test.ts`, `bar-glyphs.test.ts`, `small-looks.test.ts`, `glyphs.test.ts`, `drop.test.ts` |
+| Lignes, nom de l'espace, trait au-dessus du jour, glyphes : mesures et mouvements du Mac | partiel | Reste les notes de musique, le cadre du mode développeur et le glissement de la lueur |  | S |  | `sidebar-look.test.ts`, `bar-glyphs.test.ts`, `small-looks.test.ts`, `glyphs.test.ts`, `drop.test.ts` |
 | Images des choix dans les Réglages (88 × 56) | fait | 75 images, comme sur le Mac |  |  |  | `settingsArt.ts` |
 | Messages (Copied Current URL…) : la pilule brillante d'Arc, aux couleurs de l'espace | partiel | Le bouton Partager et « Edit the shortcut » dans le message | non | S |  | `Toast.svelte`, `toast.test.ts` |
 | Menu du + : celui d'Arc, avec ses six lignes | fait |  |  |  |  | `CreateMenu.svelte`, `create-menu.test.ts` |

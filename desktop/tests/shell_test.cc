@@ -870,6 +870,7 @@ void Peek() {
   const std::string id = open("https://other.test/a");
   Expect(PeekIs("origin") == "[10,20,30,12]" && PeekIs("bar").empty(), "no bar with the address in the sidebar");
   Expect(Send(R"({"do":"pageChanged","id":")" + id + R"(","url":"https://other.test/b","title":"Other"})") && PeekIs("url") == "\"https://other.test/b\"" && PeekIs("title") == "\"Other\"", "its page moves on");
+  Expect(Count("\"peek\":\"https://other.test/b\"") == 1, "the tab it came from has its icon");
   Expect(Send(R"({"do":"pageNav","id":")" + id + R"(","back":true,"forward":false,"on":false})") && Has("\"back\":true"), "the sidebar's arrows are its page's");
   orders.clear();
   Expect(Key('R', kCtrl, kAfter) == 1 || Key('R', kCtrl, kBefore) == 1, "reload");

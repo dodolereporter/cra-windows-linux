@@ -65,7 +65,8 @@
   li:hover .row { background: var(--hover); }
   .row.file:active { background: var(--selected); }
   .picture { position: absolute; left: 4px; top: 4px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; overflow: hidden; }
-  .shot { width: 100%; height: 100%; object-fit: cover; }
+  .picture img { width: 100%; height: 100%; object-fit: contain; }
+  .picture .shot { object-fit: cover; }
   .picture i { width: 100%; height: 100%; background: rgb(255 255 255 / 0.9); }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 17px; color: var(--ink); }
   .line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 15px; color: var(--secondary); }

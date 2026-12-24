@@ -17,6 +17,8 @@ export interface Row {
   live?: { icon?: string; busy?: boolean; warning?: { symbol: string; help: string }; help: string; status?: { text: string; url?: string }; menuTitle: string; menu: LiveMenuRow[][] };
   /** A live folder's tab: its plugin, whose icon it shows; and the line under a title. */
   liveIcon?: string; subtitle?: string;
+  /** The page of the Peek it opened. */
+  peek?: string;
   /** An easel, which the interface draws: it has no address. */
   easel?: boolean;
   /** Its own icon, a PNG in base64; `inked`: black, light in a dark space. */

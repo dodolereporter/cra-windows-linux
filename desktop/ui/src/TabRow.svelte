@@ -145,6 +145,7 @@
     {/if}
     {#if row.instead && !row.shared && renaming !== row.id}<button class="close instead presses" aria-label={t("Share this tab instead")} {@attach tip(() => ({ text: t("Share this tab instead") }))} onclick={() => send({ do: "shareInstead", id: row.id })}>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.500H2.700A1.500 1.500 0 0 1 1.200 11V4.200a1.500 1.500 0 0 1 1.500-1.500h10.600a1.500 1.500 0 0 1 1.500 1.500v2" /><path fill="currentColor" stroke="none" d="M3.200 4.700h7.300v3a3.600 3.600 0 0 0-2.200 2.800H3.200ZM11.700 6.700a1.900 1.900 0 1 1 0 3.800 1.900 1.900 0 0 1 0-3.800ZM8.200 14.300c0-2 1.500-3.100 3.500-3.100s3.500 1.100 3.500 3.100Z" /></svg></button>{/if}
+    {#if row.peek}<span class="peek"><Favicon url={row.peek} /></span>{/if}
     {#if row.unread && row.id !== selected}<i class="dot"></i>{/if}
     {#if atWork.faces.has(row.id)}<span class="agent" role="img" aria-label={t("Agent working")} {@attach tip(() => ({ text: t("An agent is working in this tab") }))}><AgentFace side={16} eyes="var(--agentEyes)" /></span>{/if}
     <button class="close presses" aria-label={`${keeps ? t("Close and Keep Pinned") : t("Close")} ${row.title}`} {@attach tip(() => ({ text: keeps ? t("Close and Keep Pinned") : t("Archive this tab"), keys: row.id === selected ? hand.closeKeys : undefined }))} onclick={closes}><CloseMark minus={keeps} /></button>
@@ -214,6 +215,9 @@
   .status.opens:hover::before { content: ""; position: absolute; inset: var(--rowFillInset) 0 var(--rowFillInset) var(--in); border-radius: var(--tabFillCorner); background: var(--hover); }
   /* [TabRowView.unreadDot] in the middle of where the close button shows. */
   .dot { flex: none; width: 6px; height: 6px; margin-right: 15px; border-radius: 50%; background: var(--ink); opacity: 0.55; pointer-events: none; }
+  /* [TabRowView.peekBadge] the page of its Peek, where the close button shows; beside that one under the pointer. */
+  .peek { --iconSide: 16px; display: grid; place-items: center; flex: none; width: 24px; margin-right: 6px; pointer-events: none; }
+  .row:hover .peek { margin-right: 0; }
   .row:hover .dot, .row:hover .agent, .over:hover > .close { display: none; }
   .sound, .close { display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-right: 6px; border-radius: 7px; color: var(--rowGlyph); --hoverFade: 0.1s; }
   .sound { position: absolute; top: calc(50% - 12px); margin: 0; }

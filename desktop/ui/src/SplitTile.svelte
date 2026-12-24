@@ -9,8 +9,9 @@
   $effect(() => {
     const tile = node?.parentElement;
     if (!tile || !(width && height)) return;
-    tile.style.maskImage = cutMask(of, vertical);
-    return () => { tile.style.maskImage = ""; };
+    // What hangs over its corner is not cut off.
+    [tile.style.maskImage, tile.style.maskClip] = [cutMask(of, vertical), "no-clip"];
+    return () => { tile.style.maskImage = tile.style.maskClip = ""; };
   });
 </script>
 
