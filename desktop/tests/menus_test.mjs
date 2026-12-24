@@ -14,6 +14,7 @@ Object.assign(pages, {
     <p>Elle propose des livres, des journaux et des films pour tous les âges, et elle reste ouverte le dimanche matin.</p>`,
 });
 
+const wine = process.argv[2].endsWith("yor-in-wine");
 test("menus_test", async () => {
   let ui = await start(elsewhere);
   const send = (command) => ui.eval(`craEngine.send(${JSON.stringify(JSON.stringify(command))})`);
@@ -45,9 +46,12 @@ test("menus_test", async () => {
     await shut("the + menu");
 
     await ui.click("nav [aria-current=page]", "right");
-    await until("a tab's menu has Share", () => ui.eval(`!!${named("Share")}`));
-    await ui.eval(`${named("Share")}.click()`);
-    await until("which opens beside it", () => ui.eval(`!!${named("Copy Link")} && !!document.querySelector(".menu.under")`));
+    if (wine) await until("a tab's menu opens Windows' own Share", () => ui.eval(`!!${named("Share…")}`));
+    else {
+      await until("a tab's menu has Share", () => ui.eval(`!!${named("Share")}`));
+      await ui.eval(`${named("Share")}.click()`);
+      await until("which opens beside it", () => ui.eval(`!!${named("Copy Link")} && !!document.querySelector(".menu.under")`));
+    }
     await shot("tab-menu");
     const rows = () => ui.eval(`[...document.querySelectorAll(".menu .name")].map((n) => n.textContent).join()`);
     const before = await rows();

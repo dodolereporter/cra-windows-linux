@@ -8,8 +8,9 @@ import { changed, go, inPlace, page, pages, picture, quit, real, shown, sleep, s
 
 for (const name of ["one", "two", "three"]) pages[`/${name}`] = `<title>Page ${name}</title><h1>${name}</h1>`;
 const folder = new URL("extension-windows", import.meta.url).pathname;
-// An unpacked extension's id is made of its folder.
-const id = [...createHash("sha256").update(folder).digest("hex").slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join("");
+// An unpacked extension's id is made of its folder, as the system writes its name.
+const place = process.argv[2].endsWith("yor-in-wine") ? Buffer.from(`Z:${folder.replaceAll("/", "\\")}`, "utf16le") : folder;
+const id = [...createHash("sha256").update(place).digest("hex").slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join("");
 const hosts = `${process.env.HOME}/.config/google-chrome/NativeMessagingHosts`, program = `${process.env.HOME}/native_host.py`;
 mkdirSync(hosts, { recursive: true });
 copyFileSync(new URL("native_host.py", import.meta.url).pathname, program);
