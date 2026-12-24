@@ -55,7 +55,8 @@ test("boosts_test", async () => {
 
   await press("Code");
   await until("the code is there", () => ui.eval(`!!${panel}.querySelector("[role=textbox]")`));
-  await ui.eval(`${panel}.querySelector("[role=textbox]").focus()`);
+  await real(`click ${await ui.eval(`(() => { const r = ${panel}.querySelector("[role=textbox]").getBoundingClientRect(); return [screenX + r.x + 60, screenY + r.y + 12].map(Math.round).join(" "); })()`)}`);
+  await until("a click there takes the keys", () => ui.eval(`document.hasFocus() && document.activeElement === ${panel}.querySelector("[role=textbox]")`));
   await ui.send("Input.insertText", { text: "#head { color: rgb(0, 128, 128) }" });
   await until("CSS shows as it is typed", () => shop.eval(`getComputedStyle(document.getElementById("head")).color === "rgb(0, 128, 128)"`));
   await until("in its colours", () => ui.eval(`${panel}.querySelector(".selector")?.textContent === "#head" && ${panel}.querySelector(".property")?.textContent === "color"`));
