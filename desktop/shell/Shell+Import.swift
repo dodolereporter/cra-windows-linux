@@ -56,7 +56,7 @@ struct ImportState: Encodable {
     var problem: String?
     /// The first launch's own.
     var onboarding: OnboardingState?
-    /// What the file step takes ("html", "csv"), and the one it has.
+    /// What the file step takes ("html", "csv", "md" for Arc's), and the one it has.
     var takes: String
     var file: String?
     /// What the browser keeps to itself, in a sentence.
@@ -292,6 +292,10 @@ final class ImportFlow {
                         if logins.isEmpty { throw SafariExportError.invalid }
                         return SafariExport(plan: ImportPlan(source: source.name), logins: logins, topSites: [])
                     }
+                    if source.id == ImportSourceList.arcFile {
+                        guard ArcDataFile.takes(fileName: name) else { throw ArcDataFile.Problem.notArcs }
+                        return SafariExport(plan: try ArcDataFile.plan(text, source: source.name), logins: [], topSites: [])
+                    }
                     // The Mac's reader takes the file itself.
                     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cra-bookmarks-\(UUID().uuidString)", isDirectory: true)
                     defer { try? FileManager.default.removeItem(at: folder) }
@@ -425,7 +429,7 @@ final class ImportFlow {
     func state(systemDark: Bool) -> ImportState {
         func item(_ it: ImportedItem) -> ImportState.Item {
             // A split's panes share its row.
-            let title = it.split != nil && it.customTitle == nil ? it.children.map { item($0).title }.joined(separator: " + ") : it.customTitle ?? (it.pageTitle.isEmpty ? it.url ?? "" : it.pageTitle)
+            let title = it.split != nil && it.customTitle == nil ? it.children.map { item($0).title }.joined(separator: " + ") : it.customTitle ?? (it.pageTitle.isEmpty ? it.url.map { URL(string: $0)?.host ?? $0 } ?? "" : it.pageTitle)
             return .init(title: title, icon: icon(it.faviconPath), folder: it.isFolder && it.split == nil ? it.children.count : nil, split: it.split == nil ? nil : true)
         }
         func rows(_ items: [ImportedItem], _ list: Int) -> [ImportState.Item] {
@@ -438,7 +442,7 @@ final class ImportFlow {
         }
         let byID = Dictionary(uniqueKeysWithValues: sources.map { ($0.id, $0) })
         var state = ImportState(step: step, browsers: [], browser: source?.id, name: source?.name ?? "", spaces: [], extras: [], profiles: [], preview: nil, tiles: [],
-                                ready: ready, busy: busy, finished: finished, succeeded: succeeded, problem: problem, takes: takesFile ? "html" : "csv", file: file)
+                                ready: ready, busy: busy, finished: finished, succeeded: succeeded, problem: problem, takes: !takesFile ? "csv" : source?.id == ImportSourceList.arcFile ? "md" : "html", file: file)
         let spaces = plan?.spaces ?? []
         if let theme = preview.flatMap({ spaces.indices.contains($0) ? spaces[$0].theme : nil }), let first = theme.colors.first {
             (state.colours, state.accent) = ([first, theme.colors.count > 1 ? theme.colors[1] : first], theme.accent ?? first)

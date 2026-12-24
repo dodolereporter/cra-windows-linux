@@ -1910,6 +1910,28 @@ void Import() {
   Expect(act("file", ",\"name\":\"b.html\",\"url\":\"<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p><DT><A HREF=\\\"https://kept.example/\\\">Kept</A></DL>\""), "one that is");
   Until([] { return Has("\"file\":\"b.html\"") && Has("\"ready\":true"); }, "is read");
   Expect(act("forgetFile") && Has("\"ready\":false") && act("skip") && !Has("\"importing\":{"), "forgotten, and out");
+
+  // The file Arc's Export Data made: its spaces come beside those there are, twice under another name.
+  const std::string arcs = "# Harbour\\r\\n\\r\\n## Favorites\\r\\n- https://mail.example.com/\\r\\n- blob:https://example.com/1\\r\\n\\r\\n## Boats\\r\\n- https://boats.example.com/\\r\\n\\r\\n### Sails\\r\\n- https://sails.example.com/\\r\\n\\r\\n# Quay\\r\\n\\r\\n## Favorites\\r\\n- https://quay.example.com/\\r\\n";
+  for (int time = 0; time < 2; ++time) {
+    open();
+    Expect(Has("\"id\":\"arc-file\",\"name\":\"Arc Data Export\"},{\"here\":true,\"id\":\"bookmarks-file\""), "beside the bookmarks file");
+    Expect(act("pick", ",\"url\":\"arc-file\"") && act("next") && Has("\"takes\":\"md\"") && Has("\"ready\":false"), "asks for it");
+    Expect(act("file", ",\"name\":\"README.md\",\"url\":\"# Read me\\n\\nWords.\\n\""), "another Markdown file");
+    Until([] { return Has("This isn't the file Arc exports."); }, "is refused");
+    Expect(act("file", ",\"name\":\"b.html\",\"url\":\"" + arcs + "\""), "so is another kind");
+    Until([] { return !Has("\"busy\":true"); }, "");
+    Expect(Has("This isn't the file Arc exports.") && Has("\"ready\":false"), "of file");
+    Expect(act("file", ",\"name\":\"Arc Data Export.md\",\"url\":\"" + arcs + "\""), "Arc's");
+    Until([] { return Has("\"file\":\"Arc Data Export.md\"") && Has("\"ready\":true"); }, "is read");
+    Expect(act("next") && Has("\"step\":\"spaces\"") && Has("\"title\":\"Harbour\"") && Has("\"title\":\"Quay\"") && Has("\"title\":\"Boats\"") && Has("\"title\":\"mail.example.com\"") && !Has("\"title\":\"https://mail"), "its spaces, each tab by its site");
+    Expect(act("next"), "goes");
+    Until([] { return Has("\"finished\":true"); }, "done");
+    Expect(Has("\"detail\":\"2 spaces\"") && Has("\"detail\":\"4 of 5 tabs\"") && Has("Only works in the browser it came from"), "and says what stayed behind");
+    Expect(act("next") && !Has("\"importing\":{"), "shuts");
+    Expect(In("pinned", "mail.example.com") && In("pinned", "Boats") && !In("favorites", "mail.example.com") && !In("today", "mail.example.com"), "its list is pinned");
+    Expect(Has(time ? "\"Harbour 2\"" : "\"Harbour\"") && Has("\"Quay\"") && Has("Fox's den"), "beside the spaces already there");
+  }
 }
 
 // Every browser of a home folder (desktop/tests/make_browsers.py), each where its system has it, all of it brought over.
@@ -1938,7 +1960,7 @@ void Places(const std::vector<std::string>& ids, const std::string& home) {
     if (here++ == 0) {
       size_t found = 0;
       for (size_t at = state.find("{\"here\":true,"); at != std::string::npos; at = state.find("{\"here\":true,", at + 1)) ++found;
-      Expect(found == ids.size() + 1, "with the others there, a file, and no more");
+      Expect(found == ids.size() + 2, "with the others there, two files, and no more");
     }
     orders.clear();
     Expect(act("pick", ",\"url\":\"" + id + "\""), "picked");

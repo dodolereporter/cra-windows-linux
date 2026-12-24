@@ -22,6 +22,13 @@ struct ImportSourceListTests {
                 "a browser the order doesn't know yet goes after the known ones, still before the file")
     }
 
+    /// Arc's exported file, on Windows and Linux: beside the bookmarks file, after every browser, known or not.
+    @Test func arcsFileComesWithTheOtherFile() {
+        #expect(ImportSourceList.ordered(["bookmarks-file", "arc-file", "newbrowser", "chrome"], importable: ["bookmarks-file", "arc-file"])
+                == ["chrome", "newbrowser", "arc-file", "bookmarks-file"])
+        #expect(ImportSourceList.arcFile == "arc-file")
+    }
+
     /// What this Mac can import from comes first, in the same order, then the rest dimmed, the file last (#1917):
     /// Chrome alone sat in the fourth row, under the fade, and the list didn't look as if it scrolled.
     @Test(.bug("https://github.com/crabrowser/cra/issues/1917"))

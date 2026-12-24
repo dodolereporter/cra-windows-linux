@@ -1203,7 +1203,7 @@ describe("the window", () => {
     open();
     await step("Import now to get connected");
     const card = (name: string) => box().querySelector<HTMLButtonElement>(`[role=radio][aria-label="${name}"]`)!;
-    expect([...box().querySelectorAll("[role=radio]")].map((e) => e.getAttribute("aria-label"))).toEqual(["Zen", "Chrome", "Firefox", "Brave", "Vivaldi", "Opera", "Bookmarks File"]);
+    expect([...box().querySelectorAll("[role=radio]")].map((e) => e.getAttribute("aria-label"))).toEqual(["Zen", "Chrome", "Firefox", "Brave", "Vivaldi", "Opera", "Arc Data Export", "Bookmarks File"]);
     expect(card("Brave").disabled).toBe(true);
     expect(card("Brave").textContent).toContain("Not on this computer");
     expect(card("Chrome").querySelector("img")!.getAttribute("src")).toContain("chrome");
@@ -1357,6 +1357,32 @@ describe("the window", () => {
     expect(well.textContent).toContain("logins.csv");
     document.querySelector<HTMLElement>("[aria-label='Remove the file']")!.click(); flushSync();
     expect(well.textContent).toContain("Choose .csv file or drag it here");
+  });
+  it("Import takes the file Arc left, beside the bookmarks'", async () => {
+    const box = () => document.querySelector<HTMLElement>("[role=dialog][aria-label=Import]")!;
+    shell.send({ do: "perform", title: "importData" }); flushSync();
+    const cards = [...box().querySelectorAll<HTMLButtonElement>("[role=radio]")];
+    expect(cards.map((c) => c.getAttribute("aria-label")).slice(-2)).toEqual(["Arc Data Export", "Bookmarks File"]);
+    const card = cards.at(-2)!;
+    expect(card.disabled).toBe(false);
+    expect(card.querySelector("small")!.textContent).toBe("An .md file");
+    expect(card.querySelector("b, .name")!.textContent).toContain("Arc's file");
+    expect(card.querySelector("img")!.getAttribute("src")).toMatch(/arc.*png|^data:image\/png/);
+    card.click();
+    shell.send({ do: "importing", title: "next" });
+    await vi.waitFor(() => { flushSync(); expect(box().querySelector("h1")!.textContent).toBe("Import Arc's exported file"); });
+    expect(box().querySelector(".subtitle")!.textContent).toContain("so they all come as pinned tabs");
+    expect(document.querySelector<HTMLInputElement>("input[type=file]")!.accept).toBe(".md,.markdown,.txt");
+    const well = document.querySelector<HTMLElement>("[aria-label=File]")!;
+    expect(well.textContent).toContain("Choose .md file or drag it here");
+    const event = new Event("drop", { bubbles: true, cancelable: true }) as Event & { dataTransfer?: object };
+    event.dataTransfer = { files: [Object.assign(new File([""], "Arc Data Export.md"), { text: async () => "# Home" })] };
+    well.dispatchEvent(event);
+    await vi.waitFor(() => expect(sent.at(-1)).toEqual({ do: "importing", title: "file", name: "Arc Data Export.md", url: "# Home" }));
+    flushSync();
+    expect(well.textContent).toContain("Arc Data Export.md");
+    shell.send({ do: "importing", title: "next" });
+    await vi.waitFor(() => { flushSync(); expect(box().querySelector(".subtitle")!.textContent).toContain("Each space comes as a new one"); });
   });
   it("Import says what a browser keeps to itself, and what else to do", async () => {
     const box = () => document.querySelector<HTMLElement>("[role=dialog][aria-label=Import]")!;

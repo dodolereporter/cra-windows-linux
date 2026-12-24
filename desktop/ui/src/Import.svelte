@@ -38,16 +38,18 @@
   // Windows opens what is the person's without asking; a keyring asks.
   const windows = navigator.userAgent.includes("Windows");
   const title = $derived(s.step === "source" ? t("Import now to get connected") : s.step === "unlock" ? t("Unlock your data for import")
-    : s.step === "file" ? (s.takes === "html" ? t("Import a bookmarks file") : t("Import %@ passwords", s.name)) : s.step === "spaces" ? t("Select spaces to import") : s.step === "extensions" ? t("Import your extensions") : s.step === "pins" ? t("Keep your favorites handy") : s.step === "personalize" ? t("Make it yours")
+    : s.step === "file" ? (s.takes === "md" ? t("Import Arc's exported file") : s.takes === "html" ? t("Import a bookmarks file") : t("Import %@ passwords", s.name)) : s.step === "spaces" ? t("Select spaces to import") : s.step === "extensions" ? t("Import your extensions") : s.step === "pins" ? t("Keep your favorites handy") : s.step === "personalize" ? t("Make it yours")
     : s.finished ? t("Imported from %@", s.name) : t("Importing from %@", s.name));
   const subtitle = $derived(s.step === "source" ? t("Import once and stay in your flow. Your spaces, tabs, folders and passwords come with you.")
     : s.step === "unlock" ? (windows ? t("Some data is encrypted. Windows opens it for you, and it goes straight into Cra.") : s.profiles.length > 1 ? t("Some data is encrypted, so your keyring may ask for your password to open the selected profiles.")
       : t("Some data is encrypted, so your keyring may ask for your password to bring it securely into Cra."))
-    : s.step === "file" ? (s.takes === "html" ? t("Export your bookmarks as an HTML file from any browser, then drop the file here. Only bookmarks come over.")
+    : s.step === "file" ? (s.takes === "md" ? t("Drop the file that Arc's Settings ▸ Advanced ▸ Export Data made. It doesn't say which tabs were favorites, so they all come as pinned tabs.")
+      : s.takes === "html" ? t("Export your bookmarks as an HTML file from any browser, then drop the file here. Only bookmarks come over.")
       : s.kept ? t("%@ To bring its passwords, in %@, open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here.", s.kept, s.name)
       : t("In %@, open Settings ▸ Passwords ▸ ⋯ ▸ Export Passwords, then drop the file here.", s.name))
     : s.step === "extensions" ? t("Pick your essentials. Their pages in the Chrome Web Store come in a folder, for you to add each to Cra.")
     : s.step === "pins" ? t("Pin the apps you use most so they're always a click away in Cra.") : s.step === "personalize" ? t("Pick the theme color and layout that feel right for you.")
+    : s.takes === "md" ? t("Each space comes as a new one, with its folders. A tab gets its title and icon once you open it.")
     : s.takes === "html" ? t("Your bookmarks come over as one space, with their folders.") : t("We'll import your %@ spaces, tabs, and folders to Cra.", s.name));
 </script>
 
@@ -58,7 +60,7 @@
 {#snippet pair(label: string)}<div class="buttons"><button class="skip" onclick={() => act("skip")}>{t("Skip")}</button>{@render next(label, false)}</div>{/snippet}
 {#snippet row(on: boolean, toggle: () => void, name: string, detail: string, glyph?: GlyphName, emoji?: string, point?: () => void)}
   <button class="row" role="checkbox" aria-checked={on} onclick={toggle} onpointerenter={point}>
-    <span class="mark">{#if glyph}<Glyph name={glyph} size={16} />{:else}{emoji}{/if}</span><span class="fill"><b>{name}</b><small>{detail}</small></span>{@render box(on)}
+    <span class="mark">{#if glyph}<Glyph name={glyph} size={16} />{:else if emoji}{emoji}{:else}<i class="plain"></i>{/if}</span><span class="fill"><b>{name}</b><small>{detail}</small></span>{@render box(on)}
   </button>
 {/snippet}
 
@@ -81,11 +83,11 @@
           <div class="list tall"><div class="cards" role="radiogroup" aria-label={t("Browser")}>
             {#each s.browsers as b (b.id)}
               {const picked = $derived(b.id === s.browser)}
-              {const file = $derived(b.id === "bookmarks-file")}
+              {const file = $derived(b.id === "bookmarks-file"), arc = $derived(b.id === "arc-file")}
               <button class={["card", { picked }]} role="radio" aria-checked={picked} aria-label={b.name} disabled={!b.here} onclick={() => act("pick", { url: b.id })} ondblclick={() => { if (s.ready) act("next"); }}>
-                {#if file}<span class="logo sheet"><Glyph name="bookmark" size={26} /></span>{:else}<img class="logo" src={logo(b.id)} alt="" />{/if}
-                <span class="name"><b>{file ? t("Bookmarks") : b.name}</b>
-                  {#if file}<small>{t("An HTML file")}</small>{:else if !b.here}<small>{t("Not on this computer")}</small>
+                {#if file}<span class="logo sheet"><Glyph name="bookmark" size={26} /></span>{:else}<img class="logo" src={logo(arc ? "arc" : b.id)} alt="" />{/if}
+                <span class="name"><b>{file ? t("Bookmarks") : arc ? t("Arc's file") : b.name}</b>
+                  {#if file}<small>{t("An HTML file")}</small>{:else if arc}<small>{t("An .md file")}</small>{:else if !b.here}<small>{t("Not on this computer")}</small>
                   {:else if picked && s.spaces.length}<small class="count">{t("%@ of %@", s.spaces.filter((x) => x.on).length, plural("%lld spaces", "%lld space", s.spaces.length))}</small>{/if}</span>
                 {#if b.here}<i class={["dot", { on: picked }]}></i>{/if}
               </button>
@@ -153,7 +155,7 @@
           {@render pair(s.busy ? (windows ? t("Reading…") : t("Waiting for password")) : t("Continue"))}
         {:else if s.step === "file"}
           <div class="drop">
-            <input type="file" accept=".{s.takes}" hidden bind:this={chooser} onchange={(e) => { void read(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
+            <input type="file" accept={s.takes === "md" ? ".md,.markdown,.txt" : `.${s.takes}`} hidden bind:this={chooser} onchange={(e) => { void read(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
             <div class={["well", { over, has: s.file }]} role="group" aria-label={t("File")} ondragover={(e) => { e.preventDefault(); over = true; }} ondragleave={() => (over = false)}
               ondrop={(e) => { e.preventDefault(); over = false; void read(e.dataTransfer?.files[0]); }}>
               {#if s.busy}<i class="spinner"></i><span class="dim">{t("Reading…")}</span>
@@ -288,6 +290,7 @@
   .row { display: flex; flex: none; align-items: center; gap: 12px; box-sizing: border-box; width: 440px; height: 52px; padding: 0 16px; border-radius: 14px; background: var(--row); box-shadow: inset 0 0 0 0.5px var(--rowLine); text-align: left; }
   button.row:hover { background: var(--rowHover); }
   .alone { position: absolute; top: 174px; }
+  .plain { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .mark { display: grid; place-items: center; flex: none; width: 24px; font-size: 18px; color: var(--body); }
   .fill { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
   .fill b, b.fill { display: block; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -7,6 +7,8 @@ public enum ImportSourceList {
     public static let order = ["arc", "dia", "zen", "safari", "chrome", "edge", "firefox", "brave", "opera", "operagx",
                                "vivaldi", "chromium", "helium", "yab", "ardia", "phi", "crest"]
     public static let bookmarksFile = "bookmarks-file"
+    /// The file Arc's Export Data made (ArcDataFile), on Windows and Linux. It comes with the other file, after the browsers.
+    public static let arcFile = "arc-file"
 
     /// Every browser Cra can import from, in `order`: a browser `order` doesn't know yet comes after the known ones,
     /// and the bookmarks file after everything. With `importable` (what this Mac has something to bring over from),
@@ -14,12 +16,12 @@ public enum ImportSourceList {
     /// Mac with Chrome only, Chrome sat in the fourth row under the fade, below eight dimmed browsers).
     public static func ordered(_ ids: [String], importable: Set<String>? = nil) -> [String] {
         let known = order.filter(ids.contains)
-        let unknown = ids.filter { !order.contains($0) && $0 != bookmarksFile }
+        let unknown = ids.filter { !order.contains($0) && $0 != bookmarksFile && $0 != arcFile }
         var browsers = known + unknown
         if let importable {
             browsers = browsers.filter(importable.contains) + browsers.filter { !importable.contains($0) }
         }
-        return browsers + (ids.contains(bookmarksFile) ? [bookmarksFile] : [])
+        return browsers + [arcFile, bookmarksFile].filter(ids.contains)
     }
 
     /// The two apps beside Cra's tile in the default browser step's Dock art. The left one is
