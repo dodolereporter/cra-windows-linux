@@ -192,9 +192,12 @@ void SitePreviews() {
   const auto card = [](const char* what, const std::string& id, const std::string& more = "") { return Do("sitePreview", id, Quoted("title", what) + more); };
   Expect(Do("pageChanged", owl, Quoted("url", "https://calendar.google.com/calendar/u/0/r")) && !Has("\"previews\":true") && !card("hover", owl), "a Today tab has no card");
   orders.clear();
-  Expect(Send(R"({"do":"hiddenPage","title":"ready"})") && Do("favoriteTab", owl) && Has("\"previews\":true") && Has("\"calendar\":{"), "a Calendar favorite has one");
+  Expect(Send(R"({"do":"windowCovered","on":true})") && Send(R"({"do":"hiddenPage","title":"ready"})") && Do("favoriteTab", owl) && Has("\"previews\":true") && Has("\"calendar\":{"), "a Calendar favorite has one");
   Do("selectTab", elk);
-  Until([] { return orders.find("https://calendar.google.com/calendar/u/0/embed\",\"title\":\"open\"") != std::string::npos; }, "its day is read on a hidden page");
+  const auto read = [] { return orders.find("https://calendar.google.com/calendar/u/0/embed\",\"title\":\"open\"") != std::string::npos; };
+  for (int i = 0; i < 20; ++i) Settle();
+  Expect(!read() && Send(R"({"do":"windowCovered","on":false})"), "not read while something else covers the window");
+  Until(read, "its day is read on a hidden page");
   const size_t at = orders.rfind("\"id\":\"", orders.find("/embed\"")) + 6;
   const std::string page = orders.substr(at, 36);
   const auto tells = [&](const char* what, const std::string& text = "") { return Send("{\"do\":\"hiddenPage\",\"id\":\"" + page + "\",\"title\":\"" + what + "\"" + Quoted("text", text) + "}"); };

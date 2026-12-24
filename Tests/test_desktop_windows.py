@@ -230,7 +230,7 @@ class MacPatches(unittest.TestCase):
         text = (ROOT / "engine/chromium/apply-desktop.py").read_text()
         menu = (ROOT / "desktop/ui/src/Menu.svelte").read_text()
         for css, engine in (("border-radius: 10px", "corner_radius = auxiliary_corner_radius = 10;"), ("height: 24px", "minimum_text_item_height = 24;"),
-                            ("font-size: 13px", "DeriveWithSizeDelta(13 -"), ("light-dark(#2f7cf6, #2f6fe0)", "SkColorSetRGB(0x2F, 0x6F, 0xE0) : SkColorSetRGB(0x2F, 0x7C, 0xF6)"),
+                            ("font-size: 13px", "gfx::Font::NORMAL, 13, gfx::Font::Weight::NORMAL"), ("light-dark(#2f7cf6, #2f6fe0)", "SkColorSetRGB(0x2F, 0x6F, 0xE0) : SkColorSetRGB(0x2F, 0x7C, 0xF6)"),
                             ("light-dark(#1c1c1e, #ececec)", "SkColorSetRGB(0xEC, 0xEC, 0xEC) : SkColorSetRGB(0x1C, 0x1C, 0x1E)")):
             self.assertIn(css, menu)
             self.assertIn(engine, text)

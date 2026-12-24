@@ -63,6 +63,7 @@ Packages/CraCore/Sources/CraCore/DesktopLook.swift	*	the Mac's source, for a sty
 Packages/CraCore/Sources/CraCore/DesktopSync.swift	\\bMac(s?)\\b	looks for the Mac's word
 Packages/CraCore/Sources/CraCore/DesktopLiveFolder.swift	Sign In to 	what GitHub’s plugin writes, looked for
 desktop/shell/Shell+Commands.swift	getSelection()	a script for the page
+Packages/CraCore/Sources/CraCore/DesktopPictureCaptions.swift	window.__craCaptions?.said ?? ''	a script for the page
 desktop/shell/Shell+LinkHandlers.swift	Default	Chromium's folder for the default profile
 desktop/shell/Shell+Player.swift	document.querySelector('video') ? 'video' : ''	a script for the page
 desktop/shell/Shell+Sleep.swift	(v => { if (window.__cra) window.__cra.volume = v; document.querySelectorAll('video,audio').forEach(m => m.volume = v); })(%@)	a script for the page

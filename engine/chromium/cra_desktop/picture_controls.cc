@@ -273,6 +273,68 @@ class PictureScrubber : public views::View {
 BEGIN_METADATA(PictureScrubber)
 END_METADATA
 
+// The subtitles of the video's page: white on a dark box, bottom centre (PictureInPictureCaptionsView). It takes no click.
+class PictureCaption : public views::View {
+  METADATA_HEADER(PictureCaption, views::View)
+
+ public:
+  PictureCaption() {
+    SetPaintToLayer();
+    layer()->SetFillsBoundsOpaquely(false);
+    layer()->SetName("CraPictureCaption");
+    SetCanProcessEventsWithinSubtree(false);
+    Now() = this;
+  }
+  ~PictureCaption() override {
+    if (Now() == this) {
+      Now() = nullptr;
+    }
+  }
+
+  static raw_ptr<PictureCaption>& Now() {
+    static base::NoDestructor<raw_ptr<PictureCaption>> now;
+    return *now;
+  }
+
+  void Say(const std::u16string& lines) {
+    if (lines != lines_) {
+      lines_ = lines;
+      SchedulePaint();
+    }
+  }
+  void MakeRoom(bool controls) {
+    if (controls != controls_) {
+      controls_ = controls;
+      SchedulePaint();
+    }
+  }
+
+  void OnPaint(gfx::Canvas* canvas) override {
+    if (lines_.empty()) {
+      return;
+    }
+    const gfx::FontList font = Words(static_cast<int>(CaptionFont(width())), gfx::Font::Weight::MEDIUM);
+    constexpr int kHow = gfx::Canvas::MULTI_LINE | gfx::Canvas::TEXT_ALIGN_CENTER | gfx::Canvas::NO_SUBPIXEL_RENDERING;
+    int w = static_cast<int>(width() * kCaptionWidth), h = 0;
+    gfx::Canvas::SizeStringInt(lines_, font, &w, &h, 0, kHow);
+    const gfx::Rect box(static_cast<int>(std::round((width() - w) / 2.0 - 6)),
+                        height() - static_cast<int>(CaptionBottom(width(), height(), controls_)) - (h + 4), w + 12, h + 4);
+    cc::PaintFlags dark;
+    dark.setAntiAlias(true);
+    dark.setColor(SkColor4f{0, 0, 0, static_cast<float>(kCaptionAlpha)});
+    canvas->DrawRoundRect(gfx::RectF(box), kCaptionRadius, dark);
+    // A point more each way: the lines are cut again as they are drawn, and mustn't be cut shorter.
+    canvas->DrawStringRectWithFlags(lines_, font, SK_ColorWHITE, gfx::Rect(box.x() + 5, box.y() + 2, w + 2, h + 1), kHow);
+  }
+
+ private:
+  std::u16string lines_;
+  bool controls_ = false;
+};
+
+BEGIN_METADATA(PictureCaption)
+END_METADATA
+
 class ArcControls : public PictureControls {
   METADATA_HEADER(ArcControls, views::View)
 
@@ -291,6 +353,8 @@ class ArcControls : public PictureControls {
     scrubber_ = AddChildView(std::make_unique<PictureScrubber>(actions_));
     scrubber_->SetVisible(false);
   }
+
+  bool shown() const { return shown_; }
 
   // A button takes its click while faded out too (#134); the scrubber only while it shows.
   bool Takes(const gfx::Point& point) const override {
@@ -384,6 +448,37 @@ class ArcControls : public PictureControls {
 BEGIN_METADATA(ArcControls)
 END_METADATA
 
+// The controls, which fade, and over them the subtitles, which don't.
+class PictureOver : public PictureControls {
+  METADATA_HEADER(PictureOver, views::View)
+
+ public:
+  explicit PictureOver(PictureActions actions) {
+    SetPaintToLayer();
+    layer()->SetFillsBoundsOpaquely(false);
+    controls_ = AddChildView(std::make_unique<ArcControls>(std::move(actions)));
+    caption_ = AddChildView(std::make_unique<PictureCaption>());
+  }
+
+  bool Takes(const gfx::Point& point) const override { return controls_->Takes(point); }
+  void Show(bool on, bool fade) override {
+    controls_->Show(on, fade);
+    caption_->MakeRoom(controls_->shown());
+  }
+  void SetPlaying(bool playing) override { controls_->SetPlaying(playing); }
+  void Layout(PassKey) override {
+    controls_->SetBoundsRect(GetLocalBounds());
+    caption_->SetBoundsRect(GetLocalBounds());
+  }
+
+ private:
+  raw_ptr<ArcControls> controls_;
+  raw_ptr<PictureCaption> caption_;
+};
+
+BEGIN_METADATA(PictureOver)
+END_METADATA
+
 // Where the window was left, "x y width height" in a file of its own (PictureInPictureChrome.remember).
 struct Place {
   base::FilePath file;
@@ -422,6 +517,12 @@ void Remember(const gfx::Rect& frame) {
 
 }  // namespace
 
+void ShowPictureCaption(const std::u16string& lines) {
+  if (PictureCaption::Now()) {
+    PictureCaption::Now()->Say(lines);
+  }
+}
+
 void InstallPictureControls(const base::FilePath& folder) {
   Left().file = folder.AppendASCII("pip-placement");
   if (std::string text; base::ReadFileToStringWithMaxSize(Left().file, &text, 64)) {
@@ -429,7 +530,7 @@ void InstallPictureControls(const base::FilePath& folder) {
       Left().left = Box{double((*at)[0]), double((*at)[1]), double((*at)[2]), double((*at)[3])};
     }
   }
-  g_picture_controls = [](PictureActions actions) -> std::unique_ptr<PictureControls> { return std::make_unique<ArcControls>(std::move(actions)); };
+  g_picture_controls = [](PictureActions actions) -> std::unique_ptr<PictureControls> { return std::make_unique<PictureOver>(std::move(actions)); };
   g_picture_frame = &FrameFor;
   g_picture_left = &Remember;
   InstallPictureGestures();

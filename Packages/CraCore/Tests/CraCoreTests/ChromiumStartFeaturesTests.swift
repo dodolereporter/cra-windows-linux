@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import CraCore
 
@@ -97,5 +98,13 @@ import Testing
                 #expect(features.contains("PMWithheldFromViewVoter"))
             }
         }
+    }
+
+    /// Windows and Linux turn them on in the engine itself.
+    @Test func theDesktopEngineRaisesExtensionsToo() throws {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: "engine/chromium/apply-desktop.py")
+        let engine = try String(contentsOf: file, encoding: .utf8)
+        for name in ChromiumStartFeatures.extensionPriority { #expect(engine.contains("EnableFeature(performance_manager::features::k\(name));"), "\(name)") }
     }
 }
