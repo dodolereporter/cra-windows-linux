@@ -74,7 +74,7 @@ void NewSpacePage() {
   Expect(page("name", Quoted("text", "Tide")) && told("ready") == "true" && Has("\"name\":\"Tide\",\"profileName\":\""), "a name");
   const std::string id = told("id").substr(1, 36);
   Expect(Do("setIcon", id, Quoted("emoji", "🌊")) && told("emoji") == "\"🌊\"", "an icon from the picker");
-  Expect(!Has("\"chosen\":true") && page("theme") && Has("\"theme\":{") && Send(R"({"do":"theme","title":"swatch","n":3})") && Has("\"chosen\":true"), "a theme from the editor");
+  Expect(!Has("\"chosen\":true") && page("theme") && Has("\"theme\":{") && Send(R"({"do":"theme","title":"swatch","n":3})") && (Has("\"chosen\":true") || (Send(R"({"do":"theme","title":"swatch","n":4})") && Has("\"chosen\":true"))), "a theme from the editor");  // The page began in one of the swatches' colours, by chance.
   const std::string mine = told("button");
   Expect(Send(R"({"do":"closeTheme"})") && !Has("\"theme\":{") && told("button") == mine, "which stays once that is closed");
   Expect(!page("engine", Quoted("keyword", "nobody")) && page("engine"), "an engine there is");
