@@ -28,6 +28,93 @@ def _asks(name: str) -> list[tuple[str, str, str]]:
     return [(f"{DB}{name}.cc", include, f'{include}#include "{HEADER}"\n')]
 
 
+# The warning in Yor's own type, buttons and measures, after Google's rules. Still red: that is what people know as a danger.
+STYLE = """
+/* Cra: */
+body.safe-browsing {
+  --google-red-40: rgb(165, 34, 28);
+  -webkit-font-smoothing: antialiased;
+  font-family: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+.safe-browsing .interstitial-wrapper {
+  font-size: 15px;
+  line-height: 1.55;
+  margin-top: 16vh;
+  max-width: 520px;
+}
+
+.safe-browsing .icon,
+.safe-browsing .new-icon {
+  background-size: 52px;
+  height: 52px;
+  margin: 0 0 20px -6px;
+  width: 52px;
+}
+
+.safe-browsing h1 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+
+.safe-browsing p {
+  color: rgba(255, 255, 255, .86);
+}
+
+.safe-browsing a {
+  text-underline-offset: 2px;
+}
+
+.safe-browsing .nav-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 32px;
+}
+
+.safe-browsing .nav-wrapper::after {
+  display: none;
+}
+
+.safe-browsing .nav-wrapper button {
+  border: 0;
+  border-radius: 10px;
+  color: rgb(140, 27, 22);
+  float: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  height: 38px;
+  padding: 0 18px;
+}
+
+.safe-browsing .nav-wrapper button:hover {
+  background: rgba(255, 255, 255, .9);
+}
+
+.safe-browsing .nav-wrapper .secondary-button {
+  background-color: rgba(255, 255, 255, .14);
+  border: 0;
+  color: white;
+}
+
+.safe-browsing .nav-wrapper .secondary-button:hover {
+  background-color: rgba(255, 255, 255, .22);
+}
+
+.safe-browsing #details {
+  background: rgba(0, 0, 0, .16);
+  border-radius: 14px;
+  font-size: 14px;
+  margin-top: 24px;
+  padding: 2px 18px;
+}
+"""
+LAST_RULE = ".safe-browsing-enhanced-protection-message .icon {\n  background-image: url(images/light_bulb_red.svg);\n}\n"
+
 EDITS = [
     *_asks("sb_protocol_config"),
     (DB + "sb_protocol_config.cc", "                          google_apis::GetAPIKey(),\n", "                          CraKey(),\n"),
@@ -40,4 +127,5 @@ EDITS = [
      "          true,   // is_enhanced_protection_message_enabled\n", "          false,  // is_enhanced_protection_message_enabled\n"),
     ("components/security_interstitials/content/ssl_blocking_page_base.cc",
      "      can_show_enhanced_protection_message_(\n          can_show_enhanced_protection_message) {}", "      can_show_enhanced_protection_message_(false) {}"),
+    ("components/security_interstitials/core/browser/resources/interstitial_safebrowsing.css", LAST_RULE, LAST_RULE + STYLE),
 ]

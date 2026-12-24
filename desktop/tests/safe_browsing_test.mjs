@@ -1,4 +1,4 @@
-// Google's list of dangerous sites, fetched by the browser itself with Yor's key, stops Google's own test pages (NETWORK=1).
+// Google's list of dangerous sites, fetched by the browser itself with Yor's key, stops Google's own test pages (NETWORK=1 LIMIT=600).
 import { go, picture, quit, sleep, start, target, test, until } from "./browser.mjs";
 
 const good = "https://testsafebrowsing.appspot.com/", bad = good + "s/phishing.html";
@@ -20,5 +20,9 @@ test("safe_browsing_test", async () => {
   }, 420000);
   picture("stopped");
   console.log(words);
+  if (/Chrome/.test(words)) throw new Error("the warning speaks of Chrome");
+  const warned = await target((u) => u.startsWith(bad) || u.startsWith("chrome-error"));
+  const looks = await warned.eval(`(() => { const of = (id) => getComputedStyle(document.getElementById(id)); return [of("primary-button").borderRadius, of("details-button").borderRadius, of("primary-button").fontFamily === of("details-button").fontFamily].join(" "); })()`);
+  if (looks !== "10px 10px true") throw new Error(`the warning's buttons aren't Yor's: ${looks}`);
   await quit();
 });
