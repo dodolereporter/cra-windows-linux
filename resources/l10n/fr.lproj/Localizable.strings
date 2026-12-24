@@ -1585,6 +1585,9 @@
 "More Colors…" = "Plus de couleurs…";
 "Recent" = "Récentes";
 
+/* MoreMenu.svelte */
+"More options" = "Plus d’options";
+
 /* Menu.svelte */
 "Custom color %@" = "Couleur personnalisée %@";
 "Custom Color" = "Couleur personnalisée";

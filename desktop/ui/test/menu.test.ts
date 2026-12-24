@@ -15,7 +15,7 @@ function show(items: MenuItem[], more: object = {}) {
   Element.prototype.animate = () => { const a = { onfinish: null as null | (() => void), cancel() {}, currentTime: 0 }; queueMicrotask(() => a.onfinish?.()); return a as unknown as Animation; };
   Element.prototype.getBoundingClientRect = function (this: Element) { const [x, y, w, h] = [...boxes].findLast(([which]) => this.matches(which))?.[1] ?? [0, 0, 0, 0]; return new DOMRect(x, y, w, h); };
   const sent: unknown[] = [], closed: unknown[] = [];
-  app = mount(Menu, { target: document.body, props: { items, x: 10, y: 10, send: (c) => sent.push(c), pick: () => {}, close: (c) => closed.push(c), ...more } });
+  app = mount(Menu, { target: document.body, props: { items, x: 10, y: 10, send: (c) => sent.push(c), pick: () => {}, colour: () => {}, close: (c) => closed.push(c), ...more } });
   flushSync();
   const at = (e: Element, type: string, x: number, y: number) => { e.dispatchEvent(new MouseEvent(type, { bubbles: type === "pointermove", clientX: x, clientY: y })); flushSync(); };
   const key = async (key: string) => { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })); flushSync(); await tick(); flushSync(); };
