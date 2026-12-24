@@ -11,6 +11,7 @@
   import Icon from "./Icon.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
   import Lights from "./Lights.svelte";
+  import { captionsWidth } from "./captions.svelte";
   import look from "./little.json";
   import type { MenuItem } from "./menus";
 
@@ -24,7 +25,7 @@
   /** Without the circles the strip starts as far in as it ends. */
   const shift = $derived(caption ? look.back - look.right : 0);
   const pillLeft = $derived(back ? look.pillLeftBack - shift : caption ? look.right : look.pillLeft);
-  const right = $derived(caption ? 138 : 0);
+  const right = $derived(caption ? captionsWidth() : 0);
 
   /** Arc's tip under a control, after 0.4 s. */
   let tip = $state<{ text: string; keys?: string; x: number; end?: boolean }>();

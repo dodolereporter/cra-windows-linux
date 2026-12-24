@@ -12,7 +12,6 @@ import { favoriteColumns, favoriteGrid } from "../src/favorites";
 import { engineHost, type Command, type HomeState, type Host, type LittleState, type PeekState, type Row, type ShellState, type WindowTold } from "../src/host";
 import { arc, look as boostLook, sparkAt, star } from "../src/boosts";
 import { rightAlt, shellKey } from "../src/keys";
-import { spot } from "../src/drop";
 import { layBar } from "../src/toolbar";
 import type { BarItem } from "../src/host";
 import { icon as mediaIcon, inPanel, inTile, look as mediaLook, onto, overhang, panelIn, tileSide } from "../src/media";
@@ -259,11 +258,11 @@ describe("the window", () => {
       tell(folder());
       const open = () => { header().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); };
       open();
-      expect([...document.querySelectorAll(".menu > button, .menu > .sub > button")].map((e) => e.textContent!.trim())).toEqual(
+      expect([...document.querySelectorAll(".veil > .menu > .rows > button, .veil > .menu > .rows > .sub > button")].map((e) => e.textContent!.trim())).toEqual(
         ["RSS Feed", "Move to", "Icon Color", "Rename…", "Copy All Links as Markdown", "Delete Live Folder"]);
       expect(document.querySelector(".menu [data-plugin='cra.rss']")).not.toBeNull();
       choose("RSS Feed");
-      expect(document.querySelector(".menu .menu p")!.textContent).toBe("Updated just now");
+      expect(document.querySelector(".menu .under p")!.textContent).toBe("Updated just now");
       choose("Fetch Interval");
       expect(marked()).toEqual(["15 minutes"]);
       choose("5 minutes");
@@ -281,7 +280,7 @@ describe("the window", () => {
     it("is made from the space's menu, where one there asks to go", () => {
       tell(folder());
       menuOn("h1");
-      expect([...document.querySelectorAll(".menu > button, .menu > .sub > button")].map((e) => e.textContent!.trim()).slice(5, 8)).toEqual(["New Folder", "Live Folders", "Export “Studio” into Folder"]);
+      expect([...document.querySelectorAll(".veil > .menu > .rows > button, .veil > .menu > .rows > .sub > button")].map((e) => e.textContent!.trim()).slice(5, 8)).toEqual(["New Folder", "Live Folders", "Export “Studio” into Folder"]);
       choose("Live Folders");
       expect(marked()).toEqual(["The News"]);
       choose("RSS Feed…");
@@ -302,7 +301,7 @@ describe("the window", () => {
       };
       expect(drop("Hacker News", row("Story 1"))).toEqual([]);
       expect(drop("Hacker News", header(), 0.5)).toEqual([]);
-      expect(drop("Hacker News", header())).toEqual([expect.objectContaining({ do: "moveItem", url: "studio-pinned" })]);
+      expect(drop("Yor — A calmer way to browse", header())).toEqual([expect.objectContaining({ do: "moveItem", url: "studio-pinned" })]);
       expect(drop("Story 2", row("Story 1"))).toEqual([{ do: "moveItem", id: "story-2", url: "news", n: 0 }]);
     });
     it("asks for its address with an example in the field", () => {
@@ -365,7 +364,7 @@ describe("the window", () => {
     it("opens another tab, or a file", () => {
       const chip = home().querySelector<HTMLElement>(".chip")!;
       chip.click(); flushSync();
-      const rows = () => [...document.querySelectorAll<HTMLElement>("[role=menu] > *")];
+      const rows = () => [...document.querySelectorAll<HTMLElement>(".menu > .rows > *")];
       expect(rows().slice(-2).map((r) => r.textContent)).toEqual(["", "Open File…"]);
       expect(rows().length).toBeGreaterThan(2);
       expect(rows().at(-1)!.querySelector("svg")).not.toBeNull();
@@ -590,6 +589,10 @@ describe("the window", () => {
       expect(sent.at(-1)).toMatchObject({ title: "expand", on: true });
       document.querySelector<HTMLElement>(".dismiss")!.click();
       expect(sent.at(-1)).toMatchObject({ title: "background" });
+      // A right click there does nothing (#2320).
+      sent.length = 0;
+      document.querySelector(".dismiss")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+      expect([sent, document.querySelector(".menu")]).toEqual([[], null]);
       press("Escape", 27);
       expect(sent.at(-1)).toEqual({ do: "key", code: 27, modifiers: 0 });
     });
@@ -700,6 +703,9 @@ describe("the window", () => {
     type("Search emoji", "rocket");
     tap(document.querySelector(".grid.emoji button"));
     expect(sent.findLast((c) => c.do === "setIcon")).toEqual({ do: "setIcon", id: "studio", emoji: "🚀" });
+    // It stays, to try another (#2320), with this one ringed.
+    expect(document.querySelector(".grid .current")?.textContent).toBe("🚀");
+    press("Escape", 27); press("Escape", 27);
     expect(picker()).toBeNull();
     expect(document.querySelector("h1 .emoji")!.textContent).toBe("🚀");
     // The dock's own menu, then a symbol by the first one found.
@@ -709,7 +715,10 @@ describe("the window", () => {
     tap([...picker()!.querySelectorAll("[role=radio]")].find((e) => e.textContent === "Icon"));
     await more(); await Promise.resolve(); flushSync();
     expect(picker()!.querySelectorAll(".grid button")).toHaveLength(120);
+    tap(picker()!.querySelector(".grid button"));
+    expect(picker()).not.toBeNull();
     press("Enter", 13, {}, type("Search icons", "star"));
+    expect(picker()).toBeNull();
     expect(sent.findLast((c) => c.do === "setIcon")).toEqual({ do: "setIcon", id: "studio", title: "star" });
     await vi.waitFor(() => { flushSync(); expect(document.querySelector("h1 .emoji path")).not.toBeNull(); });
     open();
@@ -751,6 +760,18 @@ describe("the window", () => {
     expect(sent.findLast((c) => c.do === "setIcon")).toEqual({ do: "setIcon", id });
     choose("Use Page Title");
     expect(sent.findLast((c) => c.do === "act")).toEqual({ do: "act", id, title: "usePageTitle" });
+  });
+
+  it("\"/\" opens Settings' search, but not from a field (#2568)", () => {
+    press(",", 188, { ctrlKey: true });
+    const field = () => document.querySelector<HTMLInputElement>("input[aria-label='Search every setting']");
+    press("/", 191, { ctrlKey: true });
+    expect(field()).toBeNull();
+    const typed = document.querySelector("[aria-label=Settings]")!.appendChild(document.createElement("input"));
+    press("/", 191, {}, typed);
+    expect(field()).toBeNull();
+    press("/", 191, { shiftKey: true });
+    expect(document.activeElement).toBe(field());
   });
 
   it("Settings' search takes the tabs' place, and lights the row picked", () => {
@@ -1068,6 +1089,18 @@ describe("the window", () => {
     expect(document.querySelector("[role=dialog]")).toBeTruthy();
     click("Remove Dictionary");
     expect(sent.at(-1)).toEqual({ do: "engine", title: "remove", id: "dict" });
+    // The sites Tab searches, each at an address of one's own (Discussion #2190).
+    expect(document.querySelector("[aria-label='Edit Amazon']")).toBeNull();
+    button("Site shortcuts").click(); flushSync();
+    expect(document.querySelector("[aria-label='Reset Amazon to default']")).toBeNull();
+    click("Reset YouTube to default");
+    expect(sent.at(-1)).toEqual({ do: "engine", title: "siteReset", keyword: "youtube.com" });
+    click("Edit Amazon");
+    const place = [...document.querySelectorAll<HTMLInputElement>("input[aria-label=Address]")].at(-1)!;
+    expect(place.value).toBe("https://www.amazon.com/s?k=%s");
+    type("https://www.amazon.de/s?k=%s", place);
+    button("Save").click();
+    expect(sent.at(-1)).toEqual({ do: "engine", title: "site", url: "https://www.amazon.de/s?k=%s", keyword: "amazon.com" });
   });
   it("Ctrl+, opens Settings: a menu, a switch, a recorded shortcut", () => {
     press(",", 188, { ctrlKey: true });
@@ -1602,11 +1635,19 @@ describe("the window", () => {
     expect(asked({ path: "C:/Users/ada/OneDrive/Down.loads/setup.EXE", cloud: true })).toBe("cloud.EXE");
     expect(asked({ path: "C:/Users/ada/OneDrive/Down.loads/folder", cloud: true })).toBe("cloud");
   });
+  it("leaves Media open and empty when its introduction is closed (#2320)", () => {
+    const shelf = () => document.querySelector<HTMLElement>("aside[aria-label=Library]")!;
+    click("Library");
+    shelf().querySelector<HTMLElement>("[role=tab][aria-label=Media]")!.click(); flushSync();
+    shelf().querySelector<HTMLElement>(".card .shut")!.click(); flushSync();
+    expect(sent.at(-1)).toEqual({ do: "library", title: "mediaClosed" });
+    expect([shelf().querySelector(".card"), shelf().querySelector(".none strong")?.textContent]).toEqual([null, "Nothing here yet!"]);
+  });
   it("shows the computer's media once asked, previews them and steps through them", async () => {
     const shelf = () => document.querySelector<HTMLElement>("aside[aria-label=Library]")!, tiles = () => [...shelf().querySelectorAll<HTMLElement>(".tile[title]:not([role])")];
     const over = () => document.querySelector<HTMLElement>("[role=dialog]"), name = () => over()?.querySelector("strong")!.textContent;
     const closed = () => vi.waitFor(() => { flushSync(); expect(over()).toBeNull(); });
-    const menu = (on: Element) => { on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); return [...document.querySelectorAll("[role=menu] > *")].map((e) => e.tagName === "HR" ? "—" : e.textContent!.trim()); };
+    const menu = (on: Element) => { on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); return [...document.querySelectorAll(".menu > .rows > *")].map((e) => e.tagName === "HR" ? "—" : e.textContent!.trim()); };
     click("Library");
     const tab = shelf().querySelector<HTMLElement>("[role=tab][aria-label=Media]")!;
     expect(menu(tab)).toEqual(["Show media", "Documents✓", "Desktop✓", "Screenshots✓", "Downloads✓"]);
@@ -1709,7 +1750,7 @@ describe("the window", () => {
     cards()[0]!.querySelector<HTMLElement>("[aria-label='Clear Today']")!.click();
     expect(sent).toContainEqual({ do: "act", id: expect.any(String), title: "clearToday" });
   });
-  const boostMenuOn = (on: Element) => { on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); return [...document.querySelectorAll("[role=menu] > *")].map((e) => e.tagName === "HR" ? "—" : e.textContent!.trim()); };
+  const boostMenuOn = (on: Element) => { on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); return [...document.querySelectorAll(".menu > .rows > *")].map((e) => e.tagName === "HR" ? "—" : e.textContent!.trim()); };
   it("lists the Library's Boosts: visits, turns, renames, shares and deletes them", () => {
     const shelf = () => document.querySelector<HTMLElement>("aside[aria-label=Library]")!, rows = () => [...shelf().querySelectorAll<HTMLElement>(".row")];
     const part = (i: number, of: string) => rows()[i]!.querySelector<HTMLElement>(of)!;
@@ -1936,7 +1977,9 @@ describe("the window", () => {
       expect(document.querySelector(".combine")).toBeNull();
       vi.advanceTimersByTime(1);
       flushSync();
-      expect(document.querySelector(".combine")!.textContent).toContain("OKLCH");
+      // [CombineDropPreview] The one it is let go on keeps its name; a slot is where the other lands.
+      expect(document.querySelector(".combine")!.textContent).toBe("Yor — A calmer way to browse");
+      expect(document.querySelector(".combine .landing")).not.toBeNull();
       drags("drop", document.querySelector(".combine")!);
     } finally { vi.useRealTimers(); }
     expect(sent).toContainEqual(expect.objectContaining({ do: "combine", on: false }));
@@ -1984,10 +2027,23 @@ describe("the window", () => {
     pointer("pointermove", bar, 11, 10);
     expect(document.querySelector(".card")).toBeNull();
     pointer("pointermove", bar, 700, 40);
-    expect(document.querySelector(".card")).not.toBeNull();
+    const card = document.querySelector(".card")!;
+    expect(card.textContent).toBe(panes()[0]!.getAttribute("aria-label"));
+    const id = panes()[0]!.dataset.pane!;
+    const moves = () => sent.filter((c) => c.do === "paneMove");
+    expect(moves().slice(-2)).toEqual([{ do: "paneMove", id, title: "lift", x: 10, y: 10 }, { do: "paneMove", id, title: "drag", x: 700, y: 40 }]);
     pointer("pointerup", bar, 700, 40);
-    expect(sent).toContainEqual(expect.objectContaining({ do: "paneMove", x: 700, y: 40 }));
-    expect(document.querySelector(".card")).toBeNull();
+    expect(moves().at(-1)).toEqual({ do: "paneMove", id, title: "drop" });
+    pointer("pointermove", bar, 720, 40);
+    expect([moves().at(-1), document.querySelector(".card")]).toEqual([{ do: "paneMove", id, title: "drop" }, null]);
+    // Esc puts it back, and the rest of that drag does nothing.
+    pointer("pointerdown", bar, 10, 10);
+    pointer("pointermove", bar, 700, 40);
+    press("Escape", 27);
+    expect(moves().at(-1)).toEqual({ do: "paneMove", id, title: "cancel" });
+    pointer("pointermove", bar, 710, 40);
+    pointer("pointerup", bar, 710, 40);
+    expect([moves().at(-1), document.querySelector(".card")]).toEqual([{ do: "paneMove", id, title: "cancel" }, null]);
   });
   it("tells the shell where a tab is over the page, and that it left", () => {
     const main = document.querySelector("main")!;
@@ -2054,16 +2110,6 @@ describe("keys", () => {
     expect(rightAlt(new KeyboardEvent("keydown", { code: "AltRight" }), false)).toBe(true);
     expect(rightAlt(new KeyboardEvent("keydown", { code: "KeyN" }), true)).toBe(true);
     expect(rightAlt(new KeyboardEvent("keyup", { code: "AltRight" }), true)).toBe(false);
-  });
-});
-
-describe("dropping a row", () => {
-  it("beside a row, or in a folder's middle", () => {
-    expect(spot("today", 3, 0.2)).toEqual({ list: "today", index: 3 });
-    expect(spot("today", 3, 0.8)).toEqual({ list: "today", index: 4 });
-    expect(spot("pinned", 1, 0.5, "folder")).toEqual({ list: "folder", index: 0, into: true });
-    expect(spot("pinned", 1, 0.9, "folder")).toEqual({ list: "pinned", index: 2 });
-    expect(spot("pinned", 1, 0.9, "folder", true)).toEqual({ list: "folder", index: 0 });
   });
 });
 
@@ -2364,7 +2410,26 @@ describe("Windows' own buttons, and one address", () => {
     alter({ switcher: { cards: [{ id: "a", title: "A" }, { id: "b", title: "B" }], selected: 1, dark: true, highlight: "rgb(255 255 255 / 0.1)" } });
     expect([has("[aria-label='Recent tabs'] [role=option]"), has("[role=option].selected")]).toEqual([2, 1]);
     // TabSwitcherMetrics. No style sheet here: its own text.
-    for (const rule of [".panel { display: flex; padding: 16px 15px;", "flex: 0 1 182px; min-width: 0; width: 182px; height: 158px;", "left: 12px; right: 12px; top: 12px; height: 105px;"]) expect(switcherText).toContain(rule);
+    for (const rule of [".panel { overflow: clip; display: flex; padding: 16px 15px;", "flex: 0 1 182px; min-width: 0; width: 182px; height: 158px;", "left: 12px; right: 12px; top: 12px; height: 105px;"]) expect(switcherText).toContain(rule);
+  });
+  it("the cards after a closed one slide into its place, their highlight stays (#2473)", () => {
+    open({});
+    const moved: [string, Keyframe[], KeyframeAnimationOptions][] = [], real = Element.prototype.animate, box = Element.prototype.getBoundingClientRect, still = window.matchMedia;
+    window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    Element.prototype.animate = function (frames, how) { moved.push([this.closest("[role=option]")!.textContent!.trim() + " " + this.className.split(" ")[0], frames as Keyframe[], how as KeyframeAnimationOptions]); return {} as Animation; };
+    Element.prototype.getBoundingClientRect = function () { return { width: 182, height: 158, x: 0, y: 0, left: 0, top: 0, right: 182, bottom: 158 } as DOMRect; };
+    try {
+      const look = (slide: object | undefined, ...ids: string[]) => alter({ switcher: { cards: ids.map((id) => ({ id, title: id })), selected: 0, dark: true, highlight: "red", slide } as never });
+      look(undefined, "a", "b", "c");
+      moved.length = 0;
+      look({ n: 1, places: [0, 1], ms: 220, curve: [0.22, 1, 0.36, 1] }, "a", "c");
+      expect(moved.map(([what]) => what)).toEqual(["c page", "c name"]);
+      expect(moved[0]!.slice(1)).toEqual([[{ transform: "translateX(182px)" }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.22,1,0.36,1)", composite: "add" }]);
+      look({ n: 1, places: [0, 1], ms: 220, curve: [0.22, 1, 0.36, 1] }, "a", "c");
+      expect(moved).toHaveLength(2);
+    } finally { Element.prototype.animate = real; Element.prototype.getBoundingClientRect = box; window.matchMedia = still; }
+    // Cut off at the panel's edge.
+    expect(switcherText).toContain("overflow: clip;");
   });
   it("a card moved under a resting pointer by Ctrl+W isn't picked until it moves (#2473)", () => {
     open({});
@@ -2443,6 +2508,10 @@ describe("Windows' own buttons, and one address", () => {
     expect([has("aside header.headless"), has("aside header .toggle")]).toEqual([0, 1]);
     alter({ caption: true, sidebar: false, floating });
     expect([has("aside header.headless"), has("aside header .toggle")]).toEqual([1, 0]);
+    // Its favorites are over that bar, which moves the window: they are not part of what does.
+    expect(has("aside.floating > .column .favorites")).toBeGreaterThan(0);
+    const spares = (sent.filter((c) => c.do === "drag").at(-1) as { but: number[][] }).but.length;
+    expect(spares).toBe(document.querySelectorAll("[data-control]").length + 1);
     // Without that bar the row has them.
     alter({ caption: true, sidebar: false, floating, addressInBar: false, navigationInBar: false });
     expect([has("aside header.headless"), has("aside header .toggle")]).toEqual([0, 1]);

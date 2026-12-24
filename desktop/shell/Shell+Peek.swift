@@ -251,8 +251,9 @@ extension Shell {
             case .none: break
             }
         case "copyURL":
-            order("copy", text: CleanURL.withoutTrackers(peek.url))
-            toast(L10n.tr("Copied Current URL"))
+            let url = CleanURL.withoutTrackers(peek.url)
+            order("copy", text: url)
+            toastCopied(url, title: peek.title)
         case "copyURLMarkdown":
             order("copy", text: CleanURL.markdown(title: peek.title, url: peek.url))
             toast(L10n.tr("Copied URL as Markdown"))

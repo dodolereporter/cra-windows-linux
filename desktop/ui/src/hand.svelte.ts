@@ -3,9 +3,22 @@ import type { Command, Row, Space } from "./host";
 
 type Send = (c: Command) => void;
 /** What every row needs to know of the window: the rows picked, whether a page is open to split with, folders as cards. */
-export const hand = $state<{ picks: string[]; canSplit: boolean; cards: boolean; /** Close Tab's, for its button's help. */ closeKeys?: string }>({ picks: [], canSplit: false, cards: false });
+export const hand = $state<{ picks: string[]; canSplit: boolean; cards: boolean; /** Panes a split holds. */ most: number; /** The split on screen's. */ panes: string[]; /** Close Tab's, for its button's help. */ closeKeys?: string }>({ picks: [], canSplit: false, cards: false, most: 4, panes: [] });
+
+let pressed: string | undefined;
+/** [SidebarRowPress.selectsOnPress] A plain press opens the tab, before it is let go or dragged; a drag of picks, or one meant for
+    the split on screen, leaves the page where it is. */
+export function pressTab(e: MouseEvent, row: Row, send: Send): void {
+  pressed = undefined;
+  if (e.button || e.detail !== 1 || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || row.opensInToday || hand.picks.length > 1 && hand.picks.includes(row.id) || hand.panes.length && !hand.panes.includes(row.id)) return;
+  pressed = row.id;
+  send({ do: "selectTab", id: row.id, title: "press" });
+}
 
 export function clickTab(e: MouseEvent, row: Row, open: boolean, send: Send): void {
+  const done = pressed === row.id && e.detail === 1;
+  pressed = undefined;
+  if (done) return;
   if (e.ctrlKey || e.shiftKey) return send({ do: "picks", id: row.id, title: "pick", on: e.shiftKey });
   if (row.opensInToday && !e.altKey) return send({ do: "selectTab", id: row.id, title: "row" });
   if (e.detail === 2) return send({ do: "act", id: row.id, title: "rename" });
@@ -16,7 +29,9 @@ export function clickTab(e: MouseEvent, row: Row, open: boolean, send: Send): vo
 export function clickFavorite(e: MouseEvent, row: Row, send: Send): void {
   if (e.ctrlKey && !e.shiftKey && !e.altKey) return send({ do: "act", id: row.id, title: "separateFavorite" });
   if (e.detail === 2 && row.away) return send({ do: "act", id: row.id, title: "backToPinned" });
-  send({ do: "selectTab", id: row.id });
+  // The pane whose cell it is [FavoriteTileView.cell(at:)].
+  const pane = row.split && (e.target as Element | null)?.closest<HTMLElement>("[data-pane]")?.dataset.pane;
+  send({ do: "selectTab", id: pane || row.id });
 }
 
 /** [ToggleRowClick.renameWindow] */

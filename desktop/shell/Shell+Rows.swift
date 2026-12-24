@@ -72,10 +72,15 @@ extension Shell {
     /// Text, a link or a file let go in a list (SpaceListView.dropLink): a new tab behind the page. `rows` is what each thing dragged holds.
     func drop(link command: ShellCommand) -> Bool {
         guard let list = command.id, let into = store.item(list), !into.isLiveFolder, !into.isTab, !into.isSplit, store.spaceID(ofItem: list) == store.focusedSpaceID else { return false }
-        let item = SidebarLinkDrop.Item(url: command.url, name: command.name, text: command.text, file: command.path)
-        guard let tab = SidebarLinkDrop.tab(from: [item], search: { [commandBar] in commandBar.engine.searchURL($0) }, searchName: commandBar.engine.searchEngine.name) else { return false }
+        guard let tab = tab(of: command) else { return false }
         store.createTab(url: tab.url, title: tab.title, in: store.focusedSpaceID, select: false, parent: list, index: command.n ?? into.children.count, window: window, fresh: true)
         return true
+    }
+
+    /// What was let go, as a tab.
+    func tab(of link: ShellCommand) -> SidebarLinkDrop.Tab? {
+        let item = SidebarLinkDrop.Item(url: link.url, name: link.name, text: link.text, file: link.path)
+        return SidebarLinkDrop.tab(from: [item], search: { [commandBar] in commandBar.engine.searchURL($0) }, searchName: commandBar.engine.searchEngine.name)
     }
 
     /// The row let go on another space's icon.
@@ -203,7 +208,7 @@ extension Shell {
             store.setTabColor(GroupColor.clicked(colour, own: item.tabColor), for: item.id)
         } else {
             guard item.isFolder, store.settings.folderCards else { return false }
-            store.setGroupColor(GroupColor.clicked(colour, own: item.groupColor), for: item.id)
+            store.pickGroupColor(GroupColor.clicked(colour, own: item.groupColor), for: item.id)
         }
         return true
     }
@@ -264,9 +269,25 @@ extension Shell {
         return TabGroupEdits.undoesFromNameField(renaming: renaming, typed: typed, made: group, name: group.flatMap { store.item($0)?.title }) && id == group && undoNewGroup()
     }
 
+    /// New Folder, a group on cards: the rows picked go in it, as in Arc (#2516), else it is empty.
+    func newFolder(in space: UUID) {
+        let rows = newGroupTargets(open: nil)
+        if store.settings.folderCards {
+            if rows.isEmpty { renaming = store.newGroup(inSpace: space) } else { group(rows) }
+            return
+        }
+        guard let folder = store.newFolder(inSpace: space)?.id else { return }
+        if !rows.isEmpty {
+            store.withPinningWindow(window) { store.moveItems(rows, to: folder, index: nil) }
+            clearPicks()
+        }
+        renaming = folder
+    }
+
     /// New Group with Tab, a command with no key of its own: the rows picked, in the sidebar's order, else the open tab.
-    func newGroupWithTab() {
-        let tabs = newGroupTargets(open: store.selectedTabID)
+    func newGroupWithTab() { group(newGroupTargets(open: store.selectedTabID)) }
+
+    private func group(_ tabs: [UUID]) {
         guard let first = tabs.first, let group = tabs.count == 1 ? store.newGroup(with: first) : store.newGroup(with: tabs) else { return }
         clearPicks()
         renaming = group

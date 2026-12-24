@@ -165,6 +165,11 @@ describe("the address edited in place", () => {
   it("Refresh's right click has its menu", () => {
     let items: MenuItem[] = [];
     show(PaneBar, { pane: pane({ focused: true }), shell: shell({ reloadMenu: [[{ action: "reload", title: "Reload", keys: "Ctrl+R", on: true }], [{ action: "clearCookies", title: "Clear Cookies and Refresh" }]] }), width: 900, several: false, icons: {}, open: (i: MenuItem[]) => (items = i) });
+    const reload = by("Reload");
+    reload.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 1, shiftKey: true }));
+    expect(sent.at(-1)).toEqual({ do: "reloadClick", id: "p1", n: 1, back: true });
+    reload.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }));
+    expect(sent.at(-1)).toEqual({ do: "reloadClick", id: "p1", n: 0, on: true });
     by("Reload").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
     expect(items).toMatchObject([{ title: "Reload", on: true, run: { do: "perform", title: "reload" } }, "line", { title: "Clear Cookies and Refresh" }]);
   });

@@ -63,6 +63,7 @@ Packages/CraCore/Sources/CraCore/DesktopLook.swift	*	the Mac's source, for a sty
 Packages/CraCore/Sources/CraCore/DesktopSync.swift	\\bMac(s?)\\b	looks for the Mac's word
 Packages/CraCore/Sources/CraCore/DesktopLiveFolder.swift	Sign In to 	what GitHub’s plugin writes, looked for
 desktop/shell/Shell+Commands.swift	getSelection()	a script for the page
+Packages/CraCore/Sources/CraCore/DesktopPictureCaptions.swift	window.__craCaptions?.said ?? ''	a script for the page
 desktop/shell/Shell+LinkHandlers.swift	Default	Chromium's folder for the default profile
 desktop/shell/Shell+Player.swift	document.querySelector('video') ? 'video' : ''	a script for the page
 desktop/shell/Shell+Sleep.swift	(v => { if (window.__cra) window.__cra.volume = v; document.querySelectorAll('video,audio').forEach(m => m.volume = v); })(%@)	a script for the page
@@ -77,7 +78,6 @@ desktop/shell/UpdateKey.swift	1u2lArcqSrifHbIjzXKW7BrDVBlPXXXTJUlc5LSX6Ag=	a pub
 Packages/CraCore/Sources/CraCore/DesktopCapture.swift	Yor Capture %@.png	a file's name
 Packages/CraCore/Sources/CraCore/DesktopCapture.swift	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~	the letters an address keeps
 Packages/CraCore/Sources/CraCore/DesktopReader.swift	window.__craReader?.close()	a script
-Packages/CraCore/Sources/CraCore/DesktopReader.swift	window.__craReader?.look.replaceSync(%@)	a script
 desktop/shell/Shell+WebApps.swift	Default	Chromium's folder for the default profile
 desktop/shell/Shell+Extensions.swift	Default	Chromium's folder for the default profile
 desktop/shell/HiddenPage.swift	Network.disable	a method of Chrome's debugging protocol
@@ -90,6 +90,7 @@ Packages/CraCore/Sources/CraCore/DesktopEasels.swift	Add Link	an undo step’s n
 Packages/CraCore/Sources/CraCore/DesktopEasels.swift	Add Text	an undo step’s name, which only the Mac’s menu shows
 Packages/CraCore/Sources/CraCore/DesktopEasels.swift	Bring to Front	an undo step’s name, which only the Mac’s menu shows
 Packages/CraCore/Sources/CraCore/DesktopEasels.swift	Change Color	an undo step’s name, which only the Mac’s menu shows
+Packages/CraCore/Sources/CraCore/DesktopEasels.swift	Change Fill	an undo step’s name, which only the Mac’s menu shows
 Packages/CraCore/Sources/CraCore/DesktopEasels.swift	Change Font	an undo step’s name, which only the Mac’s menu shows
 Packages/CraCore/Sources/CraCore/DesktopEasels.swift	Change Palette	an undo step’s name, which only the Mac’s menu shows
 Packages/CraCore/Sources/CraCore/DesktopEasels.swift	Change Text Size	an undo step’s name, which only the Mac’s menu shows

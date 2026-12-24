@@ -2,11 +2,16 @@
 #ifndef CRA_DESKTOP_PICTURE_CONTROLS_H_
 #define CRA_DESKTOP_PICTURE_CONTROLS_H_
 
+#include <string>
+
 namespace base {
 class FilePath;
 }
 
 namespace cra_desktop {
+
+// The subtitles over the window there is; "" for none. A new window has none.
+void ShowPictureCaption(const std::u16string& lines);
 
 // From now on Picture in Picture's window has them, and opens where it was left: `folder` keeps that.
 void InstallPictureControls(const base::FilePath& folder);

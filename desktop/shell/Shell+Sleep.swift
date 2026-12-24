@@ -234,11 +234,14 @@ enum PageProbes {
         """
     }
 
-    /// The engine has one script for that world: this and the ad blocking's, when it has one.
+    /// The subtitles of a video in Picture in Picture; another word for each run.
+    private static let captions = DesktopPictureCaptions.source(channel: "cra" + UUID().uuidString.replacingOccurrences(of: "-", with: ""))
+
+    /// The engine has one script for that world: these and the ad blocking's, when it has one.
     static func tell(shield new: String? = nil) {
         lock.lock()
         defer { lock.unlock() }
         if let new { shield = new }
-        CraEngineRuntime.orders?("quietScript", recorder + "\n" + shield, nil, nil)
+        CraEngineRuntime.orders?("quietScript", [recorder, captions, shield].joined(separator: "\n"), nil, nil)
     }
 }

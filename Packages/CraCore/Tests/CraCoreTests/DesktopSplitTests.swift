@@ -81,6 +81,9 @@ import Testing
         // The bottom edge is y's far end here.
         #expect(split([a]).proposal(x: 500, y: 600, sidebarSide: true) == .insert(.init(index: 1, orientation: .vertical)))
         #expect(split([a, b]).proposal(x: 250, y: 600, sidebarSide: false) == .stack(.init(index: 0, after: true)))
+        // A link has the page's edges and leaves it the rest.
+        #expect(split([a]).proposal(x: 950, y: 300, sidebarSide: true, link: true) == .insert(.init(index: 1, orientation: .horizontal)))
+        #expect(split([a]).proposal(x: 900, y: 300, sidebarSide: true, link: true) == nil && split([a]).proposal(x: 900, y: 300, sidebarSide: true) != nil)
         var over = split([a, b])
         over.drop = over.proposal(x: 250, y: 300, sidebarSide: false)
         #expect(over.drop == .replace(index: 0))
@@ -91,8 +94,39 @@ import Testing
         let it = split([a, b]) { $0.data.orientation = .vertical }
         #expect(it.neighbor(of: a, .down, recent: []) == b)
         #expect(it.neighbor(of: a, .up, recent: []) == nil)
-        #expect(it.swapTarget(of: a, x: 20, y: 600) == b)
-        #expect(it.swapTarget(of: a, x: 20, y: 20) == nil)
+    }
+
+    /// Dragged by its bar the pane shows where it would land, and nothing is kept until it is let go (PaneMoveDrag).
+    @Test func aPaneDraggedByItsBarShowsWhereItWouldLand() throws {
+        let it = split([a, b, c])
+        var move = try #require(it.lifting(a, x: 160, y: 10))
+        #expect(it.showing(move) == it, "home")
+        let moved = move.move(to: it.point(850, 300))
+        #expect(moved)
+        #expect(it.showing(move).ids == [b, c, a])
+        #expect(it.showing(move).frames[a]?.x == it.frames[c]?.x)
+        let back = move.move(to: it.point(160, 300))
+        #expect(back && it.showing(move).ids == [a, b, c], "and back")
+        #expect(split([a, b]).showing(move) == split([a, b]), "the split changed under it")
+        #expect(split([a]).lifting(a, x: 1, y: 1) == nil)
+        // Two panes near the bottom turn the other way.
+        let two = split([a, b])
+        var turned = try #require(two.lifting(a, x: 250, y: 10))
+        let turns = turned.move(to: two.point(250, 600))
+        #expect(turns)
+        #expect(two.showing(turned).data.orientation == .vertical && two.showing(turned).ids == [b, a])
+    }
+
+    @Test func theRoomOpensAlongTheSplitAndAStackedOneAcross() {
+        var it = split([a, b])
+        it.drop = .insert(.init(index: 1, orientation: .horizontal))
+        #expect(it.regionSideways)
+        it.drop = .stack(.init(index: 0, after: true))
+        #expect(!it.regionSideways)
+        it.data.orientation = .vertical
+        #expect(it.regionSideways)
+        it.drop = .insert(.init(index: 0, orientation: .vertical))
+        #expect(!it.regionSideways)
     }
 
     @Test func anUnfocusedPanesBarHoldsBackAllButTheEssentials() {

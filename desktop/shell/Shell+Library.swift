@@ -76,7 +76,7 @@ extension Shell {
         case .boosts: boosts = DesktopBoosts.rows(BoostStore.shared.boosts, query: library.query)
         default: break
         }
-        let empty = page == .easels ? easels?.tiles.isEmpty == true ? DesktopEasels.empty(any: !shared.easelList.isEmpty) : nil : page == .boosts ? boosts?.isEmpty == true ? DesktopBoosts.empty(any: !BoostStore.shared.boosts.isEmpty) : nil : page == .media ? mediaFiles.flatMap { $0.isEmpty && store.settings.mediaLibraryEnabled ? DesktopMedia.empty(scanned: $0, query: library.query) : nil }
+        let empty = page == .easels ? easels?.tiles.isEmpty == true ? DesktopEasels.empty(any: !shared.easelList.isEmpty) : nil : page == .boosts ? boosts?.isEmpty == true ? DesktopBoosts.empty(any: !BoostStore.shared.boosts.isEmpty) : nil : page == .media ? mediaContent == .nothing ? DesktopMedia.empty(scanned: [], query: library.query) : mediaFiles.flatMap { $0.isEmpty && store.settings.mediaLibraryEnabled ? DesktopMedia.empty(scanned: $0, query: library.query) : nil }
             : days.isEmpty && page != .spaces ? library.empty(any: any) : nil
         let questions = library.filtering ? library.questions(spaces: store.spaceOrder.compactMap { store.space($0).map { ($0.id, $0.title) } },
                                                               profiles: [("Default", store.profileName(nil))] + store.profiles.map { ($0.directoryName, $0.name) }) : nil

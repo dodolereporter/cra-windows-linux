@@ -123,11 +123,31 @@ public struct DesktopSplit: Equatable {
         return (out, snapped)
     }
 
-    /// What letting a tab go at (`x`, `y`) would do, from what is proposed now (`drop`).
-    public func proposal(x: Double, y: Double, sidebarSide: Bool, sidebarOn: SidebarSide = .left) -> SplitDropProposal.Target? {
-        SplitDropProposal.propose(at: CGPoint(x: x, y: Double(area.height) - y), ids: ids, frames: result().frames, orientation: data.orientation,
+    /// What letting a tab go at (`x`, `y`) would do, from what is proposed now (`drop`). `link`: a page's link, which only a pane's edges take.
+    public func proposal(x: Double, y: Double, sidebarSide: Bool, sidebarOn: SidebarSide = .left, link: Bool = false) -> SplitDropProposal.Target? {
+        SplitDropProposal.propose(at: point(x, y), ids: ids, frames: result().frames, orientation: data.orientation,
                                   area: CGRect(origin: .zero, size: area), region: result(drop).frames[Self.regionID], current: drop,
-                                  sidebarSide: sidebarSide, sidebarOn: sidebarOn, paneLimit: limit, stacking: canStack, lines: lines)
+                                  sidebarSide: sidebarSide, sidebarOn: sidebarOn, link: link, paneLimit: limit, stacking: canStack, lines: lines)
+    }
+
+    /// The room opens along the split, a stacked one across it (`ShellView.setDropPreview`): from a sliver at its middle.
+    public var regionSideways: Bool { (drop?.insert?.orientation ?? (data.orientation == .horizontal ? .vertical : .horizontal)) == .horizontal }
+
+    /// `pane` dragged by its bar from (`x`, `y`) (`PaneMoveDrag`); nil when it has no other to move among.
+    public func lifting(_ pane: UUID, x: Double, y: Double) -> SplitPaneMove? {
+        SplitPaneMove(pane: pane, children: ids, data: data, frames: result().frames, area: CGRect(origin: .zero, size: area),
+                      stacking: stacking, grid: showsGrid, start: point(x, y))
+    }
+
+    /// Where the pointer is, as the panes' decisions take it: y up.
+    public func point(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: Double(area.height) - y) }
+
+    /// As it would be with the pane carried by `move` let go now; `self` once its panes are no longer those that `move` began with.
+    public func showing(_ move: SplitPaneMove?) -> DesktopSplit {
+        guard let move, move.children == ids, let result = move.result(from: data) else { return self }
+        var out = self
+        (out.ids, out.data) = (result.children, result.data)
+        return out
     }
 
     /// The pane on that side of `pane` (Focus Pane Left, Right, Up, Down).
@@ -135,11 +155,6 @@ public struct DesktopSplit: Equatable {
         SplitPaneFocus.neighbor(of: pane, direction, frames: result().frames, recent: recent)
     }
 
-    /// The other pane at (`x`, `y`), which a pane dragged there by its bar trades places with.
-    public func swapTarget(of pane: UUID, x: Double, y: Double) -> UUID? {
-        let point = CGPoint(x: x, y: Double(area.height) - y)
-        return result().frames.first { $0.key != pane && $0.value.contains(point) }?.key
-    }
 }
 
 /// A page's bar (`PaneToolbarView`) as the interface draws it: every button it can carry, those it shows only while the

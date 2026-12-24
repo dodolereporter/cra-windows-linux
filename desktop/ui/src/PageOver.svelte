@@ -8,6 +8,7 @@
   import Favicon from "./Favicon.svelte";
   import type { Command, PageExtras } from "./host";
   import { cutMiddle } from "./middle";
+  import { go as leave, grow } from "./motion";
   import look from "./page.json";
   import Reader from "./Reader.svelte";
   import { over } from "./pages.svelte";
@@ -144,7 +145,7 @@
 {#if history && hangs}
   <div class="veil" role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) act("historyClosed"); }}>
     <div class="history" role="menu" tabindex="-1" bind:this={list} onkeydown={step} style:left="{hangs.x}px" style:top="{hangs.y}px" style:width="{h.width}px" style:padding-block="{h.padding}px" style:border-radius="{h.corner}px"
-      style:--fill={history.fill} style:--over={history.hover} style:--ink={history.ink}>
+      style:--fill={history.fill} style:--over={history.hover} style:--ink={history.ink} style:transform-origin="{hangs.tail}px {-h.tail}px" onpointerleave={() => (picked = -1)} in:grow|global out:leave|global>
       <svg class="tail" width={2 * h.tailHalf} height={h.tail} style:left="{hangs.tail - h.tailHalf}px" style:top="{1 - h.tail}px" aria-hidden="true"><path d="M0 {h.tail}L{h.tailHalf} 0L{2 * h.tailHalf} {h.tail}Z" fill="var(--fill)" /></svg>
       {#each history.rows as row, i (row.n)}
         <button role="menuitem" class={{ picked: i === picked }} style:height="{h.row}px" style:margin-inline="{h.rowInset}px" style:width="{h.width - 2 * h.rowInset}px" style:border-radius="{h.rowCorner}px"
@@ -175,7 +176,7 @@
   .find button:hover { background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1)); }
   .count ~ .close { margin-left: 6px; }
   .veil { position: absolute; inset: 0; z-index: 5; }
-  .history { position: absolute; box-sizing: border-box; outline: 0; color: var(--ink); background: var(--fill); filter: drop-shadow(0 1.5px 3px rgb(0 0 0 / 0.2)); }
+  .history { --blank: 0.35; position: absolute; box-sizing: border-box; outline: 0; color: var(--ink); background: var(--fill); filter: drop-shadow(0 1.5px 3px rgb(0 0 0 / 0.2)); }
   .tail { position: absolute; }
   .history button { display: flex; align-items: center; padding-right: 12px; font-size: 13px; font-weight: 500; text-align: left; }
   .history button.picked { background: var(--over); }

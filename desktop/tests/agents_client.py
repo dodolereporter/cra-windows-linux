@@ -133,6 +133,45 @@ if not WINDOWS:
         given = file.read().splitlines()
     check("a call opens it for the agent, on that folder", "CRA_LAUNCHED_BY_AGENT=1" in given and f"CRA_DATA_DIR={folder}" in given, given)
     waiting.process.kill()
+
+    # A Yor that restarts keeps its agents (#2567): what it hadn't answered fails, and the next call reaches the new one,
+    # after the same greeting. This one is a stand-in that only answers.
+    where, heard = os.path.join(folder, "mcp.sock"), []
+
+    def yor(answers):
+        listener = socket.socket(socket.AF_UNIX)
+        listener.bind(where)
+        listener.listen()
+
+        def serve():
+            peer, _ = listener.accept()
+            with peer, peer.makefile("rb") as reader:
+                for each in reader:
+                    asked = json.loads(each)
+                    heard.append(asked["method"])
+                    if "id" in asked and (answers or asked["method"] != "tools/call"):
+                        peer.sendall(json.dumps({"jsonrpc": "2.0", "id": asked["id"], "result": {"content": [{"type": "text", "text": "here"}]}}).encode() + b"\n")
+                    elif asked["method"] == "tools/call":
+                        # It quits, as for an update.
+                        listener.close()
+                        os.remove(where)
+                        peer.shutdown(socket.SHUT_RDWR)
+                        return
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        return thread
+
+    first = yor(answers=False)
+    lasting = Agent(where=where)
+    lasting.begin()
+    failed, text = lasting.call("tabs_list")
+    first.join(20)
+    check("a call it quits on fails, and the agent keeps its helper", failed and lasting.process.poll() is None, text)
+    heard.clear()
+    yor(answers=True)
+    check("the next one reaches the Yor that is back", lasting.call("tabs_list") == (False, "here"), heard)
+    check("greeted as the first was", heard == ["initialize", "notifications/initialized", "tools/call"], heard)
+    lasting.end()
     os.remove(browser)
 
 tell("on")

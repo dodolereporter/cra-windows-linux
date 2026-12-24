@@ -85,6 +85,7 @@ final class Shared {
     @ObservationIgnored var shown: Set<UUID> = []
     /// Goes up as a page comes or goes, for what lists the loaded tabs.
     var loadedTurns = 0
+    var mediaIntroductionClosed = false
     /// The pages asked "Leave site?", and the pop-ups Chromium holds back (Shell+Page.swift).
     @ObservationIgnored var leaves = DesktopPageLeaves()
     var popups: [UUID: BlockedPopups] = [:]
@@ -432,8 +433,10 @@ final class Shared {
                         shell.settlePeeks()
                         shell.trimSidePanels()
                         shell.settlePicks()
+                        shell.settleNewSpace()
                         shell.settleHome(active: id == active)
                         shell.settleBar()
+                        shell.settleSiteControls()
                         if let tab = store.selectedTabID(in: store.focusedSpaceID(window: id), window: id) { shown.formUnion([tab] + store.paneTabIDs(for: tab)) }
                         shell.settleFloating()
                         shell.settleSync()
