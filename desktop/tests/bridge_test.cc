@@ -144,6 +144,8 @@ int main() {
     Expect(near(ScrubberTrack(w, h), track) && (area.height == 0 ? ScrubberArea(w, h).height == 0 : near(ScrubberArea(w, h), area)), "the scrubber at " #w); \
     Expect(LabelsBackToTab(w) == (back_width > 26), "Back to Tab's words at " #w);                                          \
   }
+#define CAPTION(w, h, font, rest, shown) Expect(CaptionFont(w) == font && near({0, CaptionBottom(w, h, false), 0, 0}, {0, rest, 0, 0}) && near({0, CaptionBottom(w, h, true), 0, 0}, {0, shown, 0, 0}), "the subtitles at " #w);
+#define CAPTIONBOX(alpha, radius) Expect(kCaptionAlpha == alpha && kCaptionRadius == radius, "their box");
 #define RATE(up, rate) Expect(ScrubberRate(up) == rate, "the seek rate at " #up);
 #define FRAME(aspect, free, left, frame) Expect(near(PictureFrame(aspect, free, left), frame), "where it opens: " #aspect " " #left);
 #define THROWN(frame, speed, free, to) Expect(near(ThrownTo(frame, speed, free), to), "thrown: " #speed);

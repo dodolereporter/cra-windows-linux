@@ -126,6 +126,8 @@ struct ShellCommand: Decodable {
         case home, filePicked
         /// From the engine (Shell+PictureInPicture.swift): what a page said of its video (`title`), and whether it is in the window.
         case pictureFound, pictureInPicture
+        /// Its page's subtitles changed (`title`).
+        case pictureLines
         /// From the engine: the window is out of sight, or no more (`on`); a call shares the page `id` (`on`), or can switch to it (`n`).
         /// Then "Share this tab instead" on its row.
         case windowCovered, pageSharing, shareInstead
@@ -988,7 +990,7 @@ final class Shell {
         }
         if let ran = run(little: command) { return ran }
         if let id = command.id, peeks[id] != nil, let ran = run(peekPage: command, id) { return ran }
-        if ![.pointer, .fetches, .fetched, .hiddenPage, .agentPage, .rulesTaken, .pageCommitted, .pageGone, .popupOpens, .pageChanged, .pageAudible, .evaluated, .pictureFound, .pictureInPicture, .pageSharing, .windowCovered, .pageNav, .pageCapturing, .paneArea, .download, .downloadRemoved, .downloadStarted, .extensions, .captured, .capture, .activateWindow, .deactivateWindow, .windowFrame, .pageLanguage, .translator].contains(command.do) { tellArchived() }
+        if ![.pointer, .fetches, .fetched, .hiddenPage, .agentPage, .rulesTaken, .pageCommitted, .pageGone, .popupOpens, .pageChanged, .pageAudible, .evaluated, .pictureFound, .pictureInPicture, .pictureLines, .pageSharing, .windowCovered, .pageNav, .pageCapturing, .paneArea, .download, .downloadRemoved, .downloadStarted, .extensions, .captured, .capture, .activateWindow, .deactivateWindow, .windowFrame, .pageLanguage, .translator].contains(command.do) { tellArchived() }
         switch command.do {
         case .openTab:
             guard let url = command.url, !url.isEmpty else { return false }
@@ -1037,7 +1039,7 @@ final class Shell {
         case .easel: return run(easel: command)
         case .easelLive: return shared.easelLive(command, from: self)
         case .filePicked: return command.path.flatMap(pickedForEasel) ?? picked(file: command.path)
-        case .pictureFound, .pictureInPicture: return shared.picture(command)
+        case .pictureFound, .pictureInPicture, .pictureLines: return shared.picture(command)
         case .windowCovered:
             covered = command.on == true
             NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: nil)

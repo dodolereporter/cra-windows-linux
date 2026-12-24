@@ -67,6 +67,17 @@ inline Box ScrubberArea(double width, double height) {
   return bottom > top ? Box{track.x, top, track.width, bottom - top} : Box{};
 }
 
+// PictureInPictureCaptions: the subtitles' type, and how far above the window's bottom edge they are: clear of the
+// scrubber while the controls show.
+inline constexpr double kCaptionAlpha = 0.6, kCaptionRadius = 4, kCaptionWidth = 0.9;
+
+inline double CaptionFont(double width) { return std::clamp(std::round(width * 0.042), 11.0, 32.0); }
+
+inline double CaptionBottom(double width, double height, bool controls) {
+  const double rest = std::max(6.0, std::round(height * 0.05));
+  return controls ? std::max(rest, height - ScrubberTrack(width, height).y + 8) : rest;
+}
+
 // The seek rate with the pointer `up` above where it was pressed.
 inline double ScrubberRate(double up) {
   return 1.0 / (1 << std::clamp(static_cast<int>(std::round(up / 60)), 0, 4));

@@ -167,6 +167,11 @@ struct DesktopPictureInPictureTests {
                 + "(Box\(box(bar.back))), (Box\(box(bar.minimize))), (Box\(box(bar.close))), (Box\(box(bar.address ?? .zero))), "
                 + "(Box\(box(PictureInPictureScrubber.track(in: size), in: size.height))), (Box\(box(PictureInPictureScrubber.dragArea(in: size), in: size.height))))\n"
         }
+        for size in [CGSize(width: 224, height: 126), CGSize(width: 440, height: 248), CGSize(width: 900, height: 506), CGSize(width: 224, height: 398)] {
+            text += "CAPTION(\(size.width), \(size.height), \(PictureInPictureCaptions.fontSize(width: size.width)), "
+                + "\(PictureInPictureCaptions.bottom(in: size, controlsShown: false)), \(PictureInPictureCaptions.bottom(in: size, controlsShown: true)))\n"
+        }
+        text += "CAPTIONBOX(\(PictureInPictureCaptions.boxAlpha), \(PictureInPictureCaptions.boxRadius))\n"
         for up in [-50.0, 0, 29, 31, 95, 200, 900] { text += "RATE(\(up), \(PictureInPictureScrubber.rate(above: up)))\n" }
         let screen = CGRect(x: 0, y: 0, width: 1728, height: 1117), free = CGRect(x: 0, y: 40, width: 1728, height: 1044)
         for aspect in [16.0 / 9, 1, 9.0 / 16, 21.0 / 9] {
