@@ -477,6 +477,8 @@ struct ShellState: Encodable {
     var hidesDock: Bool?
     /// Folders are cards, and called groups.
     var cards: Bool?
+    /// Panes a split holds, where that isn't Arc's four.
+    var splitMost: Int?
     /// The open tab's split takes no more pages.
     var splitFull: Bool?
     /// Where a Blank Window's tabs can move.
@@ -720,6 +722,13 @@ final class Shell {
     /// A divider being dragged: written to the store once it is let go.
     var dividerDrag: (split: UUID, start: SplitData, now: SplitData)?
     var paneDrop: SplitDropProposal.Target?
+    /// A pane dragged by its bar (PaneMoveDrag), and its split.
+    var paneMove: (split: UUID, move: SplitPaneMove)?
+    /// A tab dragged over a page alone: the page has a frame to slide from, and back to for `PaneSlide.lasts` after it left.
+    var makesRoom = false
+    /// The tab on screen before the last press (SidebarUIState.tabBeforePress); over the page it is shown again in the pressed one's place.
+    @ObservationIgnored var tabBeforePress: UUID?
+    @ObservationIgnored var swapped: UUID?
     var slide: PaneSlide?
     /// The empty pane the bar is open to fill.
     @ObservationIgnored var barEmptyPane: UUID?
@@ -890,7 +899,7 @@ final class Shell {
            renaming: renaming.flatMap { store.item($0) == nil && store.space($0) == nil ? nil : $0 }, makingSpace: makingSpace, switcher: switcherState, settings: showsSheets ? settingsState : nil,
            theme: themeEditor.map { DesktopThemeEditorLook($0.editor, systemDark: shownDark) }, forcedDark: forcedDark, permission: permissionState, downloads: downloadsState, siteControls: siteControlsState, developerExtensions: developerExtensionsState, notifyMe: notifyMeState, translate: translateState, watches: store.settings.notifyMe && !incognito ? true : nil, sharePanel: Self.sharing == "panel" ? true : nil,
            panes: panesState, loosePins: loosePins, extensionIcons: extensionIcons, library: libraryState, peek: peekState, peeks: peeks.all.map { .init(id: $0.id, url: $0.url, profile: profileFolder(of: $0.source)) } + littleLeaving, importing: showsSheets ? importFlow?.state(systemDark: systemDark) : nil, dialog: elsewhere ? nil : asking.map { $0.dialog.look(held: $0.held) }, profiles: profileRows, profileDialog: elsewhere ? nil : profileDialogState, pops: pops, home: homeState, easels: easelStates, easelShrink: store.activeWindowID == window ? shared.easelShrink : nil, slide: slide, boost: boostState, boosted: isBoosted ? true : nil, page: pageExtras, back: goesBack(shownPage, nav), forward: nav.forward, loading: nav.loading,
-           hidesDock: store.hidesSpaceIcons(store.focusedSpaceID) ? true : nil, cards: store.settings.folderCards ? true : nil, splitFull: store.selectedTabID.map { store.paneTabIDs(for: $0).count >= store.splitPaneLimit } == true ? true : nil, moveTo: moveTargets,
+           hidesDock: store.hidesSpaceIcons(store.focusedSpaceID) ? true : nil, cards: store.settings.folderCards ? true : nil, splitMost: store.splitPaneLimit == SplitPaneLimit.arc ? nil : store.splitPaneLimit, splitFull: store.selectedTabID.map { store.paneTabIDs(for: $0).count >= store.splitPaneLimit } == true ? true : nil, moveTo: moveTargets,
            newTabBelow: store.settings.newTabButtonAtTop ? nil : true, newTabPaste: newTabPaste, look: appearance, favoritesPerRow: store.settings.favoritesPerRow > FavoritesLayout.arcPerRow ? store.settings.favoritesPerRow : nil,
             stretchesFavorites: store.settings.stretchLastFavoritesRow ? true : nil, swipeOff: store.settings.swipeBetweenSpaces ? nil : true, tabCards: store.settings.tabHoverCard ? true : nil, tipKeys: tipKeys, tip: tip, picks: picksState, extensionLook: DesktopExtensionLook(store.settings, offset: shared.extensionLook.offset ?? .init()), sidePanel: sidePanel, sidePanels: sidePanelPages, groups: groupsState, player: playerState, fullScreen: store.window(window).fullScreen ? true : nil, addressInBar: top.address ? nil : true, navigationInBar: top.navigation ? nil : true, refreshMenu: top.refreshMenu ? true : nil,
            appMenu: appMenu, reloadMenu: reloadMenu, editAddress: editAddress, update: updateWindow, updateCard: incognito ? nil : shared.updates.banner, essentials: essentials, capture: captureState, shutter: shutters == 0 ? nil : shutters, portrait: portraitState, shares: sharesState, shareCra: elsewhere ? nil : shareCraState, launches: launches ? true : nil, loadingSince: store.selectedTabID.flatMap { pageNavs[$0]?.since }, loadingStill: LoadingIndicator.animates(isKey: false, isMain: inFront, powerSaving: shared.savesPower) ? nil : true, agents: agents.pills.state, headers: headerBanners, icons: shared.icons.turns)
@@ -1251,11 +1260,12 @@ final class Shell {
 
     private func run(_ command: ShellCommand, tab id: UUID) -> Bool {
         switch command.do {
-        // `on`: Chromium went there itself, as "back to tab" does. `title`: "row", a plain click on its row (SpaceListView.clickTab).
+        // `on`: Chromium went there itself, as "back to tab" does. `title`: "row", a plain click on its row (SpaceListView.clickTab); "press", one that may become a drag.
         case .selectTab where command.title == "row" && store.openPinnedTabInToday(id, window: window): clearPicks()
         case .selectTab:
             if command.on != true { clearPicks(anchor: id) }
             switcherRing = nil
+            if command.title == "press" { tabBeforePress = store.selectedTabID }
             store.selectTab(id, in: command.on == true ? shared.pictures.home(of: id) : nil)
         case .closeTab:
             hand.picks.picks.remove(id)

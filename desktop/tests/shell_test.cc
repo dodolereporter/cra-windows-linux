@@ -1226,6 +1226,13 @@ void Split() {
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"layout:rows"})") && Has("\"height\":300,\"width\":1010") && Has("\"vertical\":true"), "stacked");
   Expect(Send(R"({"do":"paneAct","id":")" + two + R"(","title":"flip"})") && Has("\"vertical\":false"), "and back");
   Expect(Send(R"({"do":"paneMove","id":")" + two + R"(","x":20,"y":300})") && state.find("\"id\":\"" + two) < state.find("\"id\":\"" + page), "dragged onto the other they swap");
+  // [PaneMoveDrag] On the way there the window shows the split as it would be, and its place empty.
+  const auto pane = [&](const char* title, const std::string& at) { return Send(R"({"do":"paneMove","id":")" + two + R"(","title":")" + title + "\"" + at + "}"); };
+  Expect(pane("lift", R"(,"x":100,"y":10)") && Has("\"lifted\":true") && Has("\"region\":{") && Has("\"dividers\":[]"), "lifted by its bar its place is empty");
+  Expect(pane("drag", R"(,"x":900,"y":300)") && state.find("\"id\":\"" + page) < state.find("\"id\":\"" + two), "the panes make room");
+  Expect(pane("cancel", "") && state.find("\"id\":\"" + two) < state.find("\"id\":\"" + page) && !Has("\"lifted\":true") && !Has("\"region\":{"), "Esc puts it back");
+  Expect(pane("lift", R"(,"x":100,"y":10)") && pane("drag", R"(,"x":900,"y":300)") && pane("drop", "") && state.find("\"id\":\"" + page) < state.find("\"id\":\"" + two), "let go it stays");
+  Expect(!pane("drop", "") && Send(R"({"do":"paneMove","id":")" + two + R"(","x":20,"y":300})"), "once; and as it was");
 
   orders.clear();
   Expect(Send(R"({"do":"paneAct","id":")" + page + R"(","title":"reload"})") && orders == R"({"run":{"do":"reload","id":")" + page + "\"}}", "a bar acts on its own page");
@@ -1261,6 +1268,13 @@ void Split() {
   Expect(Send(R"({"do":"act","id":")" + split + R"(","title":"separateAll"})") && !Has("3 Tabs") && !Has("\"panes\":{"), "Separate All Tabs");
   Expect(Send(R"({"do":"combine","id":")" + three + R"(","url":")" + two + R"(","on":true})") && In("today", "2 Tabs") && Selected() == three, "two rows make one");
   Expect(Send(R"({"do":"closeTab","id":")" + three + R"("})") && !Has("2 Tabs"), "closing one leaves the other a tab");
+  // [PageSplitDrop.swapped] The press opened the dragged tab: over the page the one from before it is back, and they split.
+  Expect(Send(R"({"do":"selectTab","id":")" + page + R"("})") && Send(R"({"do":"selectTab","id":")" + two + R"(","title":"press"})") && Selected() == two, "a press opens a tab");
+  const auto over = [&](const char* at) { return Send(R"({"do":"paneDrag","id":")" + two + "\"" + at + "}"); };
+  Expect(over(R"(,"x":1000,"y":300)") && Selected() == page && Has("\"region\":{") && Has("\"sideways\":true"), "over the page the one before it is shown again");
+  Expect(over("") && Selected() == two && !Has("\"region\":{") && Has("\"panes\":{"), "it leaves: it is open, and its page has a place to slide from");
+  Expect(over(R"(,"x":1000,"y":300)") && Send(R"({"do":"paneDrop","id":")" + two + R"("})") && Selected() == two && In("today", "2 Tabs"), "let go, the two are a split");
+  Expect(Send(R"({"do":"perform","title":"separateFromSplit"})") && !Has("2 Tabs"), "a tab again");
   Expect(Send(R"({"do":"selectTab","id":")" + page + R"("})") && Send(R"({"do":"openLinkInSplit","url":"https://split.test/four","id":")" + page + R"("})") &&
              Has("split.test/four") && Has("\"panes\":{"), "a link's Open Link in Split View");
   Expect(Send(R"({"do":"perform","title":"closeSplitPane"})") && !Has("\"panes\":{") && Selected() == page, "Close this Split Pane");

@@ -43,7 +43,7 @@
   import { over as pageOver } from "./pages.svelte";
   import PanelWindow from "./PanelWindow.svelte";
   import Panes from "./Panes.svelte";
-  import { drag, endDrag } from "./TabRow.svelte";
+  import { drag, endDrag } from "./drag.svelte";
   import Dialog from "./Dialog.svelte";
   import Permission from "./Permission.svelte";
   import Essentials from "./Essentials.svelte";

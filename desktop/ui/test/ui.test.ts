@@ -12,7 +12,6 @@ import { favoriteColumns, favoriteGrid } from "../src/favorites";
 import { engineHost, type Command, type HomeState, type Host, type LittleState, type PeekState, type Row, type ShellState, type WindowTold } from "../src/host";
 import { arc, look as boostLook, sparkAt, star } from "../src/boosts";
 import { rightAlt, shellKey } from "../src/keys";
-import { spot } from "../src/drop";
 import { layBar } from "../src/toolbar";
 import type { BarItem } from "../src/host";
 import { icon as mediaIcon, inPanel, inTile, look as mediaLook, onto, overhang, panelIn, tileSide } from "../src/media";
@@ -302,7 +301,7 @@ describe("the window", () => {
       };
       expect(drop("Hacker News", row("Story 1"))).toEqual([]);
       expect(drop("Hacker News", header(), 0.5)).toEqual([]);
-      expect(drop("Hacker News", header())).toEqual([expect.objectContaining({ do: "moveItem", url: "studio-pinned" })]);
+      expect(drop("Yor — A calmer way to browse", header())).toEqual([expect.objectContaining({ do: "moveItem", url: "studio-pinned" })]);
       expect(drop("Story 2", row("Story 1"))).toEqual([{ do: "moveItem", id: "story-2", url: "news", n: 0 }]);
     });
     it("asks for its address with an example in the field", () => {
@@ -1978,7 +1977,9 @@ describe("the window", () => {
       expect(document.querySelector(".combine")).toBeNull();
       vi.advanceTimersByTime(1);
       flushSync();
-      expect(document.querySelector(".combine")!.textContent).toContain("OKLCH");
+      // [CombineDropPreview] The one it is let go on keeps its name; a slot is where the other lands.
+      expect(document.querySelector(".combine")!.textContent).toBe("Yor — A calmer way to browse");
+      expect(document.querySelector(".combine .landing")).not.toBeNull();
       drags("drop", document.querySelector(".combine")!);
     } finally { vi.useRealTimers(); }
     expect(sent).toContainEqual(expect.objectContaining({ do: "combine", on: false }));
@@ -2026,10 +2027,23 @@ describe("the window", () => {
     pointer("pointermove", bar, 11, 10);
     expect(document.querySelector(".card")).toBeNull();
     pointer("pointermove", bar, 700, 40);
-    expect(document.querySelector(".card")).not.toBeNull();
+    const card = document.querySelector(".card")!;
+    expect(card.textContent).toBe(panes()[0]!.getAttribute("aria-label"));
+    const id = panes()[0]!.dataset.pane!;
+    const moves = () => sent.filter((c) => c.do === "paneMove");
+    expect(moves().slice(-2)).toEqual([{ do: "paneMove", id, title: "lift", x: 10, y: 10 }, { do: "paneMove", id, title: "drag", x: 700, y: 40 }]);
     pointer("pointerup", bar, 700, 40);
-    expect(sent).toContainEqual(expect.objectContaining({ do: "paneMove", x: 700, y: 40 }));
-    expect(document.querySelector(".card")).toBeNull();
+    expect(moves().at(-1)).toEqual({ do: "paneMove", id, title: "drop" });
+    pointer("pointermove", bar, 720, 40);
+    expect([moves().at(-1), document.querySelector(".card")]).toEqual([{ do: "paneMove", id, title: "drop" }, null]);
+    // Esc puts it back, and the rest of that drag does nothing.
+    pointer("pointerdown", bar, 10, 10);
+    pointer("pointermove", bar, 700, 40);
+    press("Escape", 27);
+    expect(moves().at(-1)).toEqual({ do: "paneMove", id, title: "cancel" });
+    pointer("pointermove", bar, 710, 40);
+    pointer("pointerup", bar, 710, 40);
+    expect([moves().at(-1), document.querySelector(".card")]).toEqual([{ do: "paneMove", id, title: "cancel" }, null]);
   });
   it("tells the shell where a tab is over the page, and that it left", () => {
     const main = document.querySelector("main")!;
@@ -2096,16 +2110,6 @@ describe("keys", () => {
     expect(rightAlt(new KeyboardEvent("keydown", { code: "AltRight" }), false)).toBe(true);
     expect(rightAlt(new KeyboardEvent("keydown", { code: "KeyN" }), true)).toBe(true);
     expect(rightAlt(new KeyboardEvent("keyup", { code: "AltRight" }), true)).toBe(false);
-  });
-});
-
-describe("dropping a row", () => {
-  it("beside a row, or in a folder's middle", () => {
-    expect(spot("today", 3, 0.2)).toEqual({ list: "today", index: 3 });
-    expect(spot("today", 3, 0.8)).toEqual({ list: "today", index: 4 });
-    expect(spot("pinned", 1, 0.5, "folder")).toEqual({ list: "folder", index: 0, into: true });
-    expect(spot("pinned", 1, 0.9, "folder")).toEqual({ list: "pinned", index: 2 });
-    expect(spot("pinned", 1, 0.9, "folder", true)).toEqual({ list: "folder", index: 0 });
   });
 });
 

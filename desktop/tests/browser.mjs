@@ -126,6 +126,13 @@ export const real = (line) => new Promise((done, fail) => {
 /** Where in `box` (x, y, width, height on the screen) the picture is another than when `real("keep")` was said; undefined: nowhere. */
 export const changed = async (box) => { const at = await real(`changed ${box.map(Math.round).join(" ")}`); return at ? at.split(" ").map(Number) : undefined; };
 
+/** What the screen shows while `steps` run, picture by picture in <folder>/film/<name> [film.py]; only with FILM=1. */
+export async function film(name, box, steps) {
+  const camera = process.env.FILM && spawn("python3", [new URL("film.py", import.meta.url).pathname, `${out}/film/${name}`, ...box.map((n) => String(Math.round(n)))], { stdio: "inherit" });
+  if (camera) await sleep(250);
+  try { return await steps(); } finally { camera && camera.kill(); }
+}
+
 /** Another Cra beside it, on data of its own; `env`: more for it. Its interface, and how it ends. */
 export async function another(name, env = {}) {
   const port = PORT + 1, data = `${out}/${name}`;

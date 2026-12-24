@@ -3306,3 +3306,5 @@
 "Reset to default" = "Rétablir l’adresse par défaut";
 "Reset %@ to default" = "Rétablir l’adresse par défaut de %@";
 "Change the address" = "Modifier l’adresse";
+"Drop to Pin" = "Déposer pour épingler";
+"Add to Split" = "Ajouter à la vue partagée";

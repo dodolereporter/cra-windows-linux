@@ -340,6 +340,8 @@ export interface ShellState {
   back: boolean; forward: boolean; loading: boolean;
   /** Hide Space Header, with one space: its icon goes too. */
   hidesDock?: boolean;
+  /** Panes a split holds, when that isn't Arc's four. */
+  splitMost?: number;
   /** Folders are cards, and called groups. */
   cards?: boolean;
   /** Where a Blank Window's tabs can move. */
@@ -442,10 +444,11 @@ export interface Place { x: number; y: number; width: number; height: number }
 export interface BarItem { kind: "back" | "forward" | "reload" | "extension" | "toggleSidebar" | "sites" | "translate" | "reader" | "addSplit" | "options" | "close" | "none" | "copyURL" | "divider" | "capturePortrait" | "capturePage" | "jsConsole" | "networkPanel" | "inspectElement" | "extensions"; enabled: boolean; id?: string; onHover: boolean; /** Reader is open; the page is translated. */ on?: boolean }
 export interface PaneBarState { left: BarItem[]; right: BarItem[]; lead: string; host: string; path: string; loading: boolean; fill?: string; ink?: string; dim?: string; hover?: string; /** Under the address. */ addressHover?: string; rule?: string; /** Arc's, over a Developer Mode site; `typed`: what it reads was typed there and left. */ developer?: { address: string; typed?: boolean; glyph: "lock" | "info" | "insecure"; divider: string; selection: string } }
 export interface PaneMenuRow { action: string; title: string; /** Its picture. */ layout?: SplitPicture; keys?: string; on?: boolean; under?: PaneMenuRow[] }
-export interface PaneState { id: string; title: string; /** Its whole address, for its tip. */ url?: string; frame: Place; focused: boolean; empty: boolean; easel?: boolean; /** Its whole address, when a click edits it in place. */ edit?: string; /** Its address's own menu. */ addressMenu?: PaneMenuRow[][]; bar?: PaneBarState; /** Its bar hides until it is needed (`floatBar`), and the page has its room. */ floats?: boolean; options: PaneMenuRow[][] }
+export interface PaneState { id: string; title: string; /** Its whole address, for its tip. */ url?: string; frame: Place; focused: boolean; empty: boolean; easel?: boolean; /** Its whole address, when a click edits it in place. */ edit?: string; /** Its address's own menu. */ addressMenu?: PaneMenuRow[][]; bar?: PaneBarState; /** Its bar hides until it is needed (`floatBar`), and the page has its room. */ floats?: boolean; /** Dragged by its bar: its place is the room. */ lifted?: boolean; options: PaneMenuRow[][] }
 export interface PanesState {
   panes: PaneState[]; pins: Tile[]; dividers: { frame: Place; sideways: boolean }[]; /** How far past its gap a divider is grabbed. */ grab?: number; pill: number; pillHover: number; ring?: string; ringed?: string; glow: boolean;
-  region?: { frame: Place; label?: string }; replaces?: string;
+  /** `sideways`: it opens along the width. */
+  region?: { frame: Place; label?: string; sideways?: boolean }; replaces?: string;
 }
 /** The Peek over the page (Shell+Peek.swift); `origin` and `target` (x, y, width, height) are where it grows from and goes to, the whole area when there is none. */
 /** A Little Window (Shell+Little.swift): `card` is only its command bar. */
@@ -538,7 +541,7 @@ export type Command =
   | { do: "update"; title: string }
   /** Settings ▸ Profiles: choose, rename, delete or page, of the profile `id` (none: Default). */
   | { do: "profile"; title: string; id?: string; url?: string }
-  | { do: "selectTab"; id: string; title?: "row" }
+  | { do: "selectTab"; id: string; title?: "row" | "press" }
   | { do: "selectTab" | "closeTab" | "pinTab" | "unpinTab" | "favoriteTab" | "focusSpace" | "toggleFolder"; id: string }
   | { do: "createSpace"; title: string; emoji: string }
   /** One of `emoji`, `title` (a symbol) and `path` (a picture, tinted when `on`), or none of them. */
@@ -669,7 +672,8 @@ export type Command =
   | { do: "peekPlace"; id: string; at: number[][]; on: boolean }
   | { do: "pageScale"; x: number; y: number }
   /** The pane `id` let go at (`x`, `y`) by its bar. */
-  | { do: "paneMove"; id: string; x: number; y: number }
+  | { do: "paneMove"; id: string; title: "lift" | "drag"; x: number; y: number }
+  | { do: "paneMove"; id: string; title: "drop" | "cancel" }
   /** The tab `id` on the middle of the row `url`, on its left half when `on`. */
   | { do: "combine"; id: string; url: string; on: boolean }
   /** To the engine: a key pressed in the interface, or a modifier let go, as cra_shell_key takes it. */
