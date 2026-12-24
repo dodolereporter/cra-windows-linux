@@ -46,6 +46,12 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   id > "$to/ENGINE"
 }
 
+# The engines' release, made once: GitHub would make two of one tag for both systems published at the same time.
+release() {
+  (flock 9; gh release view "$1" >/dev/null 2>&1 || gh release create "$1" --prerelease --latest=false --target "$(git rev-parse HEAD)" \
+    --title "Engine $(id)" --notes "Chromium $CHROMIUM_TAG with Yor's bridge, compiled, for the desktop releases. Not a browser to install: see the desktop-v releases.") 9> "${TMPDIR:-/var/tmp}/cra-engine-release.lock"
+}
+
 case "${1:-}" in
   id) id ;;
   pack) platform "${2:-}"; pack "$2" "${3:?folder}" ;;
@@ -56,8 +62,7 @@ case "${1:-}" in
     grep -rqaE 'AIza[0-9A-Za-z_-]{35}' "$work/engine" || { echo "this engine has no Safe Browsing key: build it where the key's file is" >&2; exit 1; }
     tag="desktop-engine-$(id)"
     tar -C "$work/engine" --zstd -cf "$work/engine-$2-x64.tar.zst" .
-    gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --latest=false --target "$(git rev-parse HEAD)" \
-      --title "Engine $(id)" --notes "Chromium $CHROMIUM_TAG with Yor's bridge, compiled, for the desktop releases. Not a browser to install: see the desktop-v releases."
+    release "$tag"
     gh release upload "$tag" "$work/engine-$2-x64.tar.zst" --clobber
     echo "$tag" ;;
   fetch)
