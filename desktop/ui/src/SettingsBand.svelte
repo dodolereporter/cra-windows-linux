@@ -17,9 +17,10 @@
 </div>
 
 <style>
-  /* Across the page, over its margins. A scallop every 17 points, 4 high. */
+  /* Across the page, over its margins: from edge to edge, or to the scroll bar. A scallop every 17 points, 4 high. */
   .band { position: relative; display: grid; place-items: center; overflow: hidden; margin: -20px -64px 24px;
     mask: linear-gradient(#000 0 0) top / 100% calc(100% - 4px) no-repeat, radial-gradient(9.600px 4px at 50% 0, #000 96%, #0000) bottom / 17px 4px repeat-x; }
+  :global(.body):has(> .band) { scrollbar-gutter: auto !important; padding-inline: 64px !important; }
   .band.little { height: 135px; background: light-dark(rgb(255 161 163), rgb(222 125 133)); }
   .band.agents { height: 125px; margin-bottom: 20px; background: rgb(97 79 219); }
   .band > * { grid-area: 1 / 1; }
