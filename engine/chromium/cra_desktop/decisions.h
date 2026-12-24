@@ -3,6 +3,7 @@
 #ifndef CRA_DESKTOP_DECISIONS_H_
 #define CRA_DESKTOP_DECISIONS_H_
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -118,6 +119,58 @@ inline Plan PlanPages(const Tabs& tabs, const std::set<std::string>& open) {
     }
   }
   return plan;
+}
+
+// The window's buttons as `buttons` below has them, from those the interface drew: the desktop's order is its own, and it may
+// have fewer. The place of one that isn't there is empty.
+template <typename Rect>
+std::vector<Rect> ButtonsByName(const std::vector<Rect>& places, const std::vector<std::string>& names) {
+  std::vector<Rect> all;
+  if (places.empty() || places.size() != names.size()) {
+    return all;
+  }
+  for (const std::string_view name : {"minimize", "maximize", "close"}) {
+    const auto found = std::ranges::find(names, name);
+    all.push_back(found == names.end() ? Rect() : places[static_cast<size_t>(found - names.begin())]);
+  }
+  return all;
+}
+
+// Whether the desktop has a title bar's buttons of its own to look like, by its XDG_CURRENT_DESKTOP. One that only tiles
+// windows, or none at all, has not: GTK would answer with its own for any.
+inline bool HasOwnButtons(std::string_view desktops) {
+  static constexpr std::array<std::string_view, 17> kKnown = {"gnome", "gnome-classic", "unity", "x-cinnamon", "cinnamon", "pantheon", "xfce", "mate", "budgie",
+                                                              "lxde", "lxqt", "kde", "cosmic", "deepin", "dde", "ukui", "zorin"};
+  while (!desktops.empty()) {
+    const size_t end = desktops.find(':');
+    std::string one(desktops.substr(0, end));
+    std::ranges::transform(one, one.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+    if (std::ranges::find(kKnown, one) != kKnown.end()) {
+      return true;
+    }
+    desktops = end == std::string_view::npos ? std::string_view() : desktops.substr(end + 1);
+  }
+  return false;
+}
+
+// What a button's glyph is drawn in, "dark" or "light", by its picture (0xAARRGGBB, not multiplied); "" when it is a colour,
+// which is good over any ground.
+inline std::string_view InkOf(const std::vector<uint32_t>& pixels) {
+  double seen = 0, coloured = 0, bright = 0;
+  for (const uint32_t pixel : pixels) {
+    const double alpha = (pixel >> 24) / 255.0;
+    if (alpha < 0.3) {
+      continue;
+    }
+    const int r = pixel >> 16 & 0xFF, g = pixel >> 8 & 0xFF, b = pixel & 0xFF;
+    seen += alpha;
+    coloured += std::max({r, g, b}) - std::min({r, g, b}) > 64 ? alpha : 0;
+    bright += alpha * (0.299 * r + 0.587 * g + 0.114 * b);
+  }
+  if (seen == 0 || coloured * 2 > seen) {
+    return "";
+  }
+  return bright / seen < 128 ? "dark" : "light";
 }
 
 // What part of the window `point` is in: a button (`buttons`: minimise, maximise, close, or none at all), the title bar, or
