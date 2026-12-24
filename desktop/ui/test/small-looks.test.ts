@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import { core, css, mac, number } from "./mac";
 
 describe("Settings ▸ Shortcuts [ShortcutKeyCap]", () => {
+  it("a menu over a page that can't be blurred shows none of its words", () => {
+    expect(css("Menu.svelte", ".menu")).toContain("--fill: light-dark(rgb(246 246 246), rgb(40 40 42));");
+  });
   it("has the Mac's big keys, its rule and its way to the basics", () => {
     const pane = mac("Settings/ShortcutsPane"), of = (s: string) => css("Settings.svelte", s);
     expect(pane).toContain(".frame(width: 64, height: 64)");
@@ -18,6 +21,10 @@ describe("Settings ▸ Shortcuts [ShortcutKeyCap]", () => {
     expect(file).toContain(`opacity: ${n("strength")}; animation-timing-function`);
     expect(file).toContain(`${Math.round((n("duration") / n("period")) * 1e5) / 1e3}%, 100% { inset: ${-1 - n("reach")}px;`);
   });
+});
+
+describe("Reader's menu [ReaderSettingsController]", () => {
+  it("each choice's name is in its middle", () => expect(css("Reader.svelte", ".segments button")).toContain("text-align: center;"));
 });
 
 describe("under the pointer, as the Mac measured Arc", () => {

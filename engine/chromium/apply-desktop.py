@@ -11,6 +11,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # python3 -I leaves the script's folder out
 import boost_tint  # noqa: E402
+import drag_edits  # noqa: E402
 import glass_edits  # noqa: E402
 import mac_patches  # noqa: E402
 import page_edits  # noqa: E402
@@ -530,7 +531,11 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
     ("chrome/browser/chrome_browser_field_trials.cc", "  variations::FeatureOverrides feature_overrides(*feature_list);\n",
      "  variations::FeatureOverrides feature_overrides(*feature_list);\n"
      "  feature_overrides.EnableFeature(features::kWebContentsDiscard);\n"
-     "  feature_overrides.EnableFeature(performance_manager::features::kInfiniteTabsFreezing);\n"),
+     "  feature_overrides.EnableFeature(performance_manager::features::kInfiniteTabsFreezing);\n"
+     # ChromiumStartFeatures.extensionPriority: extensions stay quick on a busy computer (#2499).
+     "  feature_overrides.EnableFeature(performance_manager::features::kExtensionServiceWorkerVoter);\n"
+     "  feature_overrides.EnableFeature(performance_manager::features::kPMLoadingPageVoterV2);\n"
+     "  feature_overrides.EnableFeature(performance_manager::features::kPMWithheldFromViewVoter);\n"),
     # Chromium never says that a Linux computer runs short of memory: the free memory at which it says so on Windows.
     ("components/memory_pressure/system_memory_pressure_evaluator.cc", "#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)\n#include",
      "#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)\n#include"),
@@ -542,7 +547,7 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
      '        "//chrome/browser:chrome_process_singleton",\n        "//chrome/browser:process_singleton",\n        "//cra_desktop",\n'),
     ("chrome/BUILD.gn", '      "//chrome/browser/win/isolated_browser:isolated_browser_support",\n      "//chrome/chrome_elf",\n',
      '      "//chrome/browser/win/isolated_browser:isolated_browser_support",\n      "//chrome/chrome_elf",\n      "//cra_desktop",\n'),
-] + yor_name.EDITS + boost_tint.edits() + page_edits.EDITS + webext_edits.EDITS + safe_browsing_edits.EDITS
+] + yor_name.EDITS + boost_tint.edits() + page_edits.EDITS + drag_edits.EDITS + webext_edits.EDITS + safe_browsing_edits.EDITS
 
 
 def chromes(src: pathlib.Path, name: str) -> str:

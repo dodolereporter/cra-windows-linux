@@ -4,6 +4,7 @@
   import { t } from "./l10n";
   import type { Command, LibraryState, MediaFile, MediaState } from "./host";
   import { fileMenu, icon, inTile, look, overhang, tileSide, type Size } from "./media";
+  import { takesFile } from "./fileDrag";
   import Icon from "./Icon.svelte";
   import MediaPicture from "./MediaPicture.svelte";
   import type { MenuItem } from "./menus";
@@ -49,7 +50,7 @@
       style:--grow={G.hoverScale} style:--time="{G.hoverDuration}s">
       {#each media.files as file (file.path)}
         {const box = $derived(inTile(side, sizes[key(file)]))}
-        <button class="tile" title={file.name} aria-label={file.name} style:height="{side}px" onclick={(e) => picked(e, file)} oncontextmenu={(e) => menu(e, file)}>
+        <button class="tile" title={file.name} aria-label={file.name} style:height="{side}px" draggable="true" ondragstart={(e) => takesFile(e, e.currentTarget.querySelector(".picture"), 0, send, file.cloud ? undefined : { do: "library", title: "mediaDrag", url: file.path })} onclick={(e) => picked(e, file)} oncontextmenu={(e) => menu(e, file)}>
           <span class="rim" style:left="{box.x - G.frame}px" style:top="{box.y - G.frame}px" style:width="{box.w + 2 * G.frame}px" style:height="{box.h + 2 * G.frame}px" style:border-radius="{G.rimRadius}px"></span>
           <span class="picture" data-media={file.path} style:left="{box.x}px" style:top="{box.y}px" style:width="{box.w}px" style:height="{box.h}px">
             {#key key(file)}

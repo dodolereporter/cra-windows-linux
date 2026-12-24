@@ -341,7 +341,7 @@
   {#if shell.downloads.renamed}{#key shell.downloads.renamed.n}<DownloadRenameCard card={shell.downloads.renamed} dark={space.palette.dark} {library} {send} />{/key}{/if}
   </div>
 
-  {#if shell.updateCard}<UpdateCard card={shell.updateCard} dark={space.palette.dark} {send} />{/if}
+  {#if shell.updateCard}<UpdateCard card={shell.updateCard} palette={space.palette} {send} />{/if}
   {#if pager.shown}<NewSpacePlus {pager} dark={space.palette.dark} />{/if}
 
   <footer>

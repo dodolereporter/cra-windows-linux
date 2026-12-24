@@ -67,7 +67,7 @@
   .row > span, output { color: light-dark(rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.55)); font-size: 12px; font-weight: 500; }
   .segments, .size, .themes { align-self: stretch; }
   .segments { display: flex; padding: 1px; border-radius: 6px; background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.09)); }
-  .segments button { flex: 1; height: 22px; padding: 0 4px; border-radius: 5px; white-space: nowrap; }
+  .segments button { flex: 1; height: 22px; padding: 0 4px; border-radius: 5px; text-align: center; white-space: nowrap; }
   .segments button[aria-checked="true"] { background: light-dark(#fff, rgb(255 255 255 / 0.22)); box-shadow: 0 0.5px 1.5px rgb(0 0 0 / 0.25); }
   /* [ReaderSettingsController.swatch] 38 wide: the ground 5 in, and a ring round the one in use. */
   .themes { display: grid; grid-template-columns: repeat(4, 1fr); }

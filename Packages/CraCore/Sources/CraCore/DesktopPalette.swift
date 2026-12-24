@@ -42,6 +42,8 @@ public struct DesktopPalette: Codable, Equatable, Sendable {
         public var fill, hover, separator, shortcut, disabled, ink: String
     }
     public var menu: Menu
+    /// The cards above its foot.
+    public var banner: BannerTones
     /// "Clear" on the line above Today.
     public var clear: String
     /// A row's speaker and its ✕.
@@ -112,6 +114,7 @@ public struct DesktopPalette: Codable, Equatable, Sendable {
         rowGlyph = Self.css(SidebarTones.rowGlyph(dark: dark, close: false))
         rowClose = Self.css(SidebarTones.rowGlyph(dark: dark, close: true))
         let accent = theme.accent ?? theme.colors.first ?? "#DDDDDD"
+        banner = BannerTones(theme: accent, dark: dark, ink: ink, secondaryInk: secondaryInk, tertiaryInk: "rgb(255 255 255 / 0.36)")
         badge = dark ? HexColor.components(accent).map { Self.css(.init($0.r, $0.g, $0.b)).replacingOccurrences(of: ")", with: " / 0.6)") } ?? "transparent"
             : Self.css(FolderTones(themeColor: accent, dark: false).front)
         // LibraryView.accent and its rail's icons.

@@ -900,6 +900,8 @@
 "Saturation and brightness" = "Saturation et luminosité";
 "Opacity" = "Opacité";
 "Hue" = "Teinte";
+"Share your card" = "Partager votre carte";
+"My Cra card" = "Ma carte Cra";
 "Import your extensions" = "Importez vos extensions";
 "Pick your essentials. Their pages in the Chrome Web Store come in a folder, for you to add each to Cra." = "Choisissez les indispensables. Leurs pages du Chrome Web Store arrivent dans un dossier, pour ajouter chacune à Cra.";
 
@@ -2241,7 +2243,6 @@
 "The update wasn’t installed" = "Mise à jour non installée";
 "Click to see why" = "Cliquez pour savoir pourquoi";
 "Cra updated!" = "Cra est à jour !";
-"See what’s new in %@" = "Voir les nouveautés de la %@";
 
 /* EssentialShortcuts.swift */
 "Open a New Tab" = "Ouvrir un nouvel onglet";
@@ -3317,3 +3318,5 @@
 "%@ and %@ more" = "%@ et %@ de plus";
 "Drop to Pin" = "Déposer pour épingler";
 "Add to Split" = "Ajouter à la vue partagée";
+"This .crx is in an older format (version %@) that Chrome no longer installs. Get a current build of the extension." = "Ce fichier .crx est dans un ancien format (version %@) que Chrome n’installe plus. Prenez une version actuelle de l’extension.";
+"That file isn't a Chrome extension package (.crx)." = "Ce fichier n’est pas une extension Chrome (.crx).";

@@ -230,7 +230,7 @@ class MacPatches(unittest.TestCase):
         text = (ROOT / "engine/chromium/apply-desktop.py").read_text()
         menu = (ROOT / "desktop/ui/src/Menu.svelte").read_text()
         for css, engine in (("border-radius: 10px", "corner_radius = auxiliary_corner_radius = 10;"), ("height: 24px", "minimum_text_item_height = 24;"),
-                            ("font-size: 13px", "DeriveWithSizeDelta(13 -"), ("light-dark(#2f7cf6, #2f6fe0)", "SkColorSetRGB(0x2F, 0x6F, 0xE0) : SkColorSetRGB(0x2F, 0x7C, 0xF6)"),
+                            ("font-size: 13px", "gfx::Font::NORMAL, 13, gfx::Font::Weight::NORMAL"), ("light-dark(#2f7cf6, #2f6fe0)", "SkColorSetRGB(0x2F, 0x6F, 0xE0) : SkColorSetRGB(0x2F, 0x7C, 0xF6)"),
                             ("light-dark(#1c1c1e, #ececec)", "SkColorSetRGB(0xEC, 0xEC, 0xEC) : SkColorSetRGB(0x1C, 0x1C, 0x1E)")):
             self.assertIn(css, menu)
             self.assertIn(engine, text)
@@ -247,6 +247,37 @@ class MacPatches(unittest.TestCase):
         window = edits["chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc"]
         self.assertIn("return views::DesktopWindowTreeHostWin::ShouldWindowContentsBeTransparent()", window)
         self.assertIn("cra_desktop::g_draws_buttons(browser_view_->browser())", window)
+
+    def test_windows_gives_the_picture_of_a_drag_back_before_the_next_window(self):
+        """The next one may be another program's, which draws nothing itself."""
+        edits = load("drag_edits", "engine/chromium/drag_edits.py")
+        target = [(old, new) for file, old, new in edits.EDITS if file == edits.TARGET + ".cc"]
+        back = [old for old, new in target if new.startswith("  CraShowDragImage(true);\n")]
+        self.assertEqual(sorted(re.findall("we (moved out|dropped)", " ".join(back))), ["dropped", "moved out"])
+        # Nobody has tried it on a real Windows: only when asked for.
+        self.assertIn("!!BUILDFLAG(IS_LINUX)", (ROOT / "engine/chromium/cra_desktop/drag_picture.cc").read_text())
+
+    def test_the_interface_and_the_engine_say_the_same_of_a_drag(self):
+        """The row's id in a type's name, the edits' functions, and the verbs between them."""
+        here = lambda path: (ROOT / path).read_text()  # noqa: E731
+        picture, view, host = here("engine/chromium/cra_desktop/drag_picture.cc"), here("engine/chromium/cra_desktop/cra_view.cc"), here("desktop/ui/src/host.ts")
+        self.assertEqual(re.search('kRow = "(.*)"', picture)[1], re.search('rowType = "(.*)"', here("desktop/ui/src/drop.ts"))[1])
+        for verb in ("carry", "dragFrom"):
+            self.assertIn(f'*verb == "{verb}"', view)
+            self.assertIn(f'do: "{verb}"', host)
+        told = re.search("interface DragTold {(.*)}", host)[1]
+        self.assertEqual(set(re.findall(r"(\w+)\?:", told)), {"row", "link", "gone", "stays"})
+        for name, text in (("row", picture), ("link", picture), ("gone", picture), ("stays", view)):
+            self.assertRegex(text, f'"{name}"')
+        self.assertIn('.Set("carries", CanHideDragPicture())', view)
+        made = " ".join(new for _, _, new in load("drag_edits", "engine/chromium/drag_edits.py").EDITS)
+        self.assertEqual(made.count("bool CraShowDragImage("), 2)
+        self.assertIn("g_page_dragged_over)(content::WebContents* page, const ui::OSExchangeData* data)", here("engine/chromium/cra_desktop/cra_desktop_hooks.h"))
+        self.assertEqual(made.count("g_page_dragged_over(web_contents_, nullptr)"), 2)
+
+    def test_an_engine_is_another_with_other_drag_edits(self):
+        self.assertIn("engine/chromium/drag_edits.py", (ROOT / "scripts/desktop-engine.sh").read_text())
+        self.assertIn("+ drag_edits.EDITS +", (ROOT / "engine/chromium/apply-desktop.py").read_text())
 
 
 class SafeBrowsingKey(unittest.TestCase):

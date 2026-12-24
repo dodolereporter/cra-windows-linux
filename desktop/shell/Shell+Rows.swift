@@ -72,10 +72,15 @@ extension Shell {
     /// Text, a link or a file let go in a list (SpaceListView.dropLink): a new tab behind the page. `rows` is what each thing dragged holds.
     func drop(link command: ShellCommand) -> Bool {
         guard let list = command.id, let into = store.item(list), !into.isLiveFolder, !into.isTab, !into.isSplit, store.spaceID(ofItem: list) == store.focusedSpaceID else { return false }
-        let item = SidebarLinkDrop.Item(url: command.url, name: command.name, text: command.text, file: command.path)
-        guard let tab = SidebarLinkDrop.tab(from: [item], search: { [commandBar] in commandBar.engine.searchURL($0) }, searchName: commandBar.engine.searchEngine.name) else { return false }
+        guard let tab = tab(of: command) else { return false }
         store.createTab(url: tab.url, title: tab.title, in: store.focusedSpaceID, select: false, parent: list, index: command.n ?? into.children.count, window: window, fresh: true)
         return true
+    }
+
+    /// What was let go, as a tab.
+    func tab(of link: ShellCommand) -> SidebarLinkDrop.Tab? {
+        let item = SidebarLinkDrop.Item(url: link.url, name: link.name, text: link.text, file: link.path)
+        return SidebarLinkDrop.tab(from: [item], search: { [commandBar] in commandBar.engine.searchURL($0) }, searchName: commandBar.engine.searchEngine.name)
     }
 
     /// The row let go on another space's icon.

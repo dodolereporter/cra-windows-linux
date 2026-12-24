@@ -34,6 +34,16 @@ struct UBlockOriginTests {
         #expect(UBlockOrigin.package(updateManifest: "<gupdate/>") == nil)
     }
 
+    /// Windows and Linux read the same manifest without an XML parser.
+    @Test func theDesktopReadsTheSameManifest() {
+        #expect(DesktopUBlockOrigin.package(updateManifest: Self.manifest)?.absoluteString == "https://github.com/gorhill/uBlock/releases/download/1.77.4/uBlock0_1.77.4.chromium.crx")
+        for (from, to) in [("fkgkibajhfbepljeaefdnfnegdcjomkh", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), ("https://github.com/gorhill/uBlock/releases/download/", "https://example.com/gorhill/uBlock/releases/download/"),
+                           ("https://github.com", "http://github.com"), ("<updatecheck", "<!--<updatecheck"), ("codebase", "xcodebase")] {
+            #expect(DesktopUBlockOrigin.package(updateManifest: Self.manifest.replacingOccurrences(of: from, with: to)) == nil, "\(to)")
+        }
+        #expect(DesktopUBlockOrigin.package(updateManifest: "<gupdate/>") == nil && !DesktopUBlockOrigin.isPackage(Data("Cr24".utf8)))
+    }
+
     /// The ID a package says it is, from its signed header (Chrome checks that the signature covers it): uBlock Origin's
     /// GitHub release 1.77.4, whose header is the fixture.
     @Test func aPackageSaysWhichExtensionItIs() throws {

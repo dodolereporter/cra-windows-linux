@@ -27,7 +27,7 @@
   import MediaPreview from "./MediaPreview.svelte";
   import { createMenu, hexOf, rowMenu, shareMenu, type MenuItem } from "./menus";
   import { fingers, lifted } from "./touch";
-  import { lingers, moves, sidebarEase, sidebarMs, spaceMs } from "./motion";
+  import { lingers, moves, sidebarEase, sidebarMs, spaceMs, turns } from "./motion";
   import { Pager } from "./pager.svelte";
   import { colours as coloursOf } from "./palette";
   import { pressPin } from "./pins";
@@ -43,7 +43,10 @@
   import { over as pageOver } from "./pages.svelte";
   import PanelWindow from "./PanelWindow.svelte";
   import Panes from "./Panes.svelte";
-  import { drag, endDrag } from "./drag.svelte";
+  import { drag, dropsNowhere, endDrag, follows, overNothing, pageHas, strays } from "./drag.svelte";
+  import { dropped as letGo, isOutside } from "./drop";
+  import Ghost from "./Ghost.svelte";
+  import LinkEdges from "./LinkEdges.svelte";
   import Dialog from "./Dialog.svelte";
   import Permission from "./Permission.svelte";
   import Essentials from "./Essentials.svelte";
@@ -83,6 +86,7 @@
   let shell = $state.raw<ShellState>();
   /** The + menu, over its button. */
   let making = $state.raw<{ middle: number; top: number }>();
+  const turn = { dialog: turns(), translate: turns(), selection: turns(), notify: turns(), controls: turns(), icon: turns(), colour: turns() };
   /** A narrow sidebar's ••• is open, under there. */
   let more = $state.raw<{ middle: number; bottom: number }>();
   let menu = $state.raw<{ items: MenuItem[]; x: number; y: number; up?: boolean; end?: boolean }>();
@@ -304,6 +308,10 @@
   const send = host.send;
   // svelte-ignore state_referenced_locally
   host.window?.((state) => { told = state; });
+  /** The engine can take the system's picture of a drag away, until it says otherwise. */
+  let carries = $state(true);
+  // svelte-ignore state_referenced_locally
+  host.drag?.((what) => { if (what.stays) carries = false; else pageHas(what, (id) => find((shell?.spaces ?? []).flatMap((s) => [...s.favorites, ...s.pinned, ...s.today]), id)); });
   // svelte-ignore state_referenced_locally
   host.captions?.((look) => { desktops.told = look; });
   // svelte-ignore state_referenced_locally
@@ -423,10 +431,10 @@
   $effect(() => { const s = `${back.x} ${back.y}`; if (s !== toldScale) { toldScale = s; send({ do: "pageScale", x: back.x, y: back.y }); } });
   /** Where a page is in the window, as it stands. */
   const spot = (id: string) => {
-    if (id === peek?.id) return peekHole;
+    if (id === peek?.id) return peekHole && { ...peekHole, barred: !!peekBar };
     const pane = panes?.panes.find((p) => p.id === id), bar = pane ? barOf(pane) : 0;
     if (!hole || (panes && !pane)) return undefined;
-    return pane ? { x: hole.x + pane.frame.x, y: hole.y + pane.frame.y + bar, w: pane.frame.width, h: pane.frame.height - bar } : { x: hole.x, y: hole.y, w: hole.width, h: hole.height };
+    return pane ? { x: hole.x + pane.frame.x, y: hole.y + pane.frame.y + bar, w: pane.frame.width, h: pane.frame.height - bar, barred: bar > 0 } : { x: hole.x, y: hole.y, w: hole.width, h: hole.height };
   };
   /** Where the pages are, all of them. */
   const whole = $derived(hole && { x: hole.x, y: hole.y, w: hole.width, h: hole.height });
@@ -569,27 +577,42 @@
   // A tab over the panes: a room opens where it would go.
   let last = "";
   function overPanes(event: DragEvent) {
-    if (!drag.tab || !page) return;
+    // [PageSplitDrop.opensNewTab] A link on a window with no page opens in a tab there.
+    if (!drag.id && !row && isOutside(event.dataTransfer)) { event.preventDefault(); event.dataTransfer!.dropEffect = "copy"; return; }
+    if (!drag.tab && !drag.link || !page) return;
     event.preventDefault();
+    if (drag.link) event.dataTransfer!.dropEffect = "copy";
     drag.over = drag.combine = undefined;
     const box = page.getBoundingClientRect(), x = Math.round(event.clientX - box.x), y = Math.round(event.clientY - box.y);
-    if (last !== (last = `${x} ${y}`)) send({ do: "paneDrag", id: drag.tab.id, x, y });
+    if (last !== (last = `${x} ${y}`)) send({ do: "paneDrag", ...carried(), x, y });
   }
+  const carried = () => drag.link ? { url: drag.link.url } : { id: drag.tab!.id };
   function leavePanes(event: DragEvent) {
-    if (!drag.tab || page?.contains(event.relatedTarget as Node)) return;
+    if (!drag.tab && !drag.link || page?.contains(event.relatedTarget as Node)) return;
     last = "";
-    send({ do: "paneDrag", id: drag.tab.id });
+    send({ do: "paneDrag", ...carried() });
   }
   function dropOnPanes(event: DragEvent) {
-    event.preventDefault();
     const id = drag.tab?.id;
     last = "";
-    endDrag();
-    if (id) send({ do: "paneDrop", id });
+    if (!drag.id && (drag.link || !row) && isOutside(event.dataTransfer)) {
+      const got = letGo(event.dataTransfer!);
+      event.preventDefault();
+      endDrag();
+      if (got) send(got === "files" ? { do: "dropFiles", id: space!.todayList, n: 0 } : { do: "paneDrop", ...got });
+      return;
+    }
+    if (!id) return;
+    event.preventDefault();
+    // Where no room is open nothing takes it, unless the shell just opened one.
+    if (roomy) endDrag(); else dropsNowhere(event);
+    send({ do: "paneDrop", id });
   }
   // Esc ends a drag with no drop.
-  let dragged: string | undefined;
-  $effect(() => { if (drag.tab) dragged = drag.tab.id; else if (dragged && last) { last = ""; send({ do: "paneDrag", id: dragged }); } });
+  let dragged: { id: string } | { url: string } | undefined;
+  $effect(() => { if (drag.tab || drag.link) dragged = carried(); else if (dragged && last) { last = ""; send({ do: "paneDrag", ...dragged }); } });
+  /** What is dragged over the panes would land in a room, or on a pane. */
+  const roomy = $derived(!!shell?.panes?.region || !!shell?.panes?.replaces);
   const windows = navigator.userAgent.includes("Windows");
   let altRight = false;
   function released(event: KeyboardEvent) {
@@ -650,13 +673,13 @@
 <!-- What a screen reader says as it comes: its place is there before the words are. -->
 <div class="said" role="status">{said}</div>
 <!-- The wheel's button on a list that scrolls starts Windows' scrolling by the pointer, which took the click that closes a tab. A field keeps it: Linux pastes with it. -->
-<svelte:window onmousedown={(e) => { if (e.button === 1 && !(e.target as Element).closest?.("input, textarea")) e.preventDefault(); }} bind:innerWidth={around} bind:innerHeight={tall} ondragenter={(e) => { if (drag.id) e.preventDefault(); }} onpointerdowncapture={(e) => { if (shell?.ring) send({ do: "ringEnd" }); if (!shell?.theme) { click = e.clientY; const card = (e.target as Element).closest?.(".card")?.getBoundingClientRect(); cardEdge = card && (right ? Math.max(0, card.left - 382) : Math.min(card.right, around - 380)); } }} onkeydown={key} onkeyup={released} oncontextmenu={(e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }} />
+<svelte:window onmousedown={(e) => { if (e.button === 1 && !(e.target as Element).closest?.("input, textarea")) e.preventDefault(); }} bind:innerWidth={around} bind:innerHeight={tall} ondragenter={(e) => { if (drag.id) e.preventDefault(); }} ondragovercapture={follows} ondragover={overNothing} ondragleave={strays} ondrop={dropsNowhere} onpointerdowncapture={(e) => { if (shell?.ring) send({ do: "ringEnd" }); if (!shell?.theme) { click = e.clientY; const card = (e.target as Element).closest?.(".card")?.getBoundingClientRect(); cardEdge = card && (right ? Math.max(0, card.left - 382) : Math.min(card.right, around - 380)); } }} onkeydown={key} onkeyup={released} oncontextmenu={(e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }} />
 
 {#snippet captures()}
   {#if shell?.capture}{const at = $derived(spot(shell.capture.page))}{#if at}{#key shell.capture.n}<Capture capture={shell.capture} {at} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />{/key}{/if}{/if}
   {#if shell?.portrait}{const at = $derived(spot(shell.portrait.page))}{#if at}{#key shell.portrait.n}<Portrait portrait={shell.portrait} {at} width={around} height={tall} {send} />{/key}{/if}{/if}
-  {#if shell?.translate?.popover}{const popover = $derived(shell.translate.popover)}{#key popover.page}<Translate {popover} field={popover.field && beside && !shell.addressInBar ? { x: right ? around - off - width : off, w: width } : undefined} spot={spot(popover.page)} menu={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} />{/key}{/if}
-  {#if shell?.translate?.selection}<TranslateSelection selection={shell.translate.selection} spot={spot(shell.translate.selection.page)} {send} />{/if}
+  {#key turn.translate(shell?.translate?.popover)}{#if shell?.translate?.popover}{const popover = $derived(shell.translate.popover)}{#key popover.page}<Translate {popover} field={popover.field && beside && !shell.addressInBar ? { x: right ? around - off - width : off, w: width } : undefined} spot={spot(popover.page)} menu={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} />{/key}{/if}{/key}
+  {#key turn.selection(shell?.translate?.selection)}{#if shell?.translate?.selection}<TranslateSelection selection={shell.translate.selection} spot={spot(shell.translate.selection.page)} {send} />{/if}{/key}
 {/snippet}
 {#if shell?.little && space}
   <div class={["window", { caption: shell.caption, full }]} style={colours} style:--captionWidths="{captionsWidth()}px" style:color-scheme="light dark" bind:this={frame} {@attach fingers}>
@@ -665,7 +688,7 @@
     <Agents headers={shell.headers} handoff={shell.handoff} {spot} {whole} {cover} {send} />
     {@render captures()}
     {#if shell.bar}<CommandBar bar={shell.bar} dark={shell.little.card} little={shell.little.card ? "card" : "window"} {send} />{/if}
-    {#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}
+    {#key turn.dialog(shell.dialog)}{#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}{/key}
     {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} colour={pickColour} close={closeMenu} />{/if}
     {#if shell.permission}<div class="under">{#key shell.permission.n}<Permission permission={shell.permission} sidebar={false} width={0} {cover} {send} />{/key}</div>{/if}
     {#if shell.caption && !shell.little.card && (!shell.little.floats || shell.floatBar?.out)}<WindowButtons dark={!shell.little.tones.light} {told} {send} />{/if}
@@ -727,8 +750,9 @@
       {:else if row && away(row.id)}{#key row.id}<Elsewhere window={shell.window} id={row.id} {send} />{/key}
       {:else if easel}{#key easel.board.id}<Easel {easel} {send} open={(items, x, y) => (menu = { items, x, y })} />{/key}
         {#if library?.besideLeaves}<div class="over" data-beside role="presentation" onpointerdown={leaveBeside}></div>{/if}
-      {:else if drag.tab}<div class="over" {@attach cover()}></div>
+      {:else if drag.id || drag.returns}<div class="over" {@attach cover()}></div>
       {:else if tab && !shell.home && library?.besideLeaves}<div class="over" data-beside {@attach cover(wide, reveal === 1, around)} role="presentation" onpointerdown={leaveBeside}></div>{/if}
+      {#if drag.link && !away(row?.id ?? "")}<LinkEdges panes={panes?.panes.length ? panes.panes : undefined} {cover} />{/if}
       {#if shell.boost?.shelf}<ZapShelf shelf={shell.boost.shelf} zapped={shell.boost.editor.zapped} {send} />{/if}
     </main>
     {#if panelled}<SidePanel panel={shell.sidePanel!} above={!!shell.extensionLook?.headerAbove} width={panelled} gap={panelGap} most={panelRoom - panelGap - shell.sidePanel!.pages} {right} {send} bind:body={panelPage} />{/if}
@@ -752,24 +776,25 @@
     {#if shell.theme}<ThemeEditor blurs={!!told.blurs} above={shell.caption ? buttonsEnd + 6 : 0} theme={shell.theme} palette={space.palette} left={cardEdge ?? (right ? around - (beside ? column + off : 0) - 382 : beside ? column + off : 0)} {click} {send} />{/if}
     {#if shell.switcher}<Switcher switcher={shell.switcher} {send} />{/if}
     {#if shell.permission}{#key shell.permission.n}<Permission permission={shell.permission} sidebar={shell.sidebar && !shell.addressInBar} width={right ? around : column} at={barSites} {cover} {send} />{/key}{/if}
-    {#if shell.notifyMe}<NotifyMe ask={shell.notifyMe} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} menu={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
+    {#key turn.notify(shell.notifyMe)}{#if shell.notifyMe}<NotifyMe ask={shell.notifyMe} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} menu={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}{/key}
     {#if shell.developerExtensions}<DeveloperExtensions list={shell.developerExtensions} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
-    {#if shell.siteControls}<SiteControls controls={shell.siteControls} blurs={!!told.blurs} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
+    {#key turn.controls(shell.siteControls)}{#if shell.siteControls}<SiteControls controls={shell.siteControls} blurs={!!told.blurs} sidebar={beside && !shell.addressInBar} width={right ? around - off : column + off} at={barSites} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}{/key}
     {#if media}<MediaPreview library={shell.library} {...media} width={around} height={tall} still={!!menu} {send} open={(items, x, y) => (menu = { items, x, y })} close={() => (media = undefined)} />{/if}
     {#if more}<MoreMenu {...more} developer={!!shell.refreshMenu} page={!!tab} {right} tones={space.palette.menu} keys={shell.tipKeys} width={around} {send} close={() => (more = undefined)} />{/if}
     {#if making}<CreateMenu {...making} rows={createMenu(space, shell)} tones={space.palette.menu} keys={shell.tipKeys} width={around} {send} close={() => (making = undefined)} />{/if}
     {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} colour={pickColour} close={closeMenu} />{/if}
-    {#if picking && picked}<IconPicker {...picking} {...picked} {send} close={() => (picking = undefined)} />{/if}
-    {#if colouring && coloured}{const { row } = $derived(coloured)}{const group = $derived(colouring.act === "colour")}{const { id, act } = $derived(colouring)}
+    {#key turn.icon(picking && picked)}{#if picking && picked}<IconPicker {...picking} {...picked} {send} close={() => (picking = undefined)} />{/if}{/key}
+    {#key turn.colour(colouring && coloured)}{#if colouring && coloured}{const { row } = $derived(coloured)}{const group = $derived(colouring.act === "colour")}{const { id, act } = $derived(colouring)}
       <ColorPicker start={hexOf(group ? row.tint?.id : row.tile ?? "#FFFFFF", shell.groups?.swatches ?? [], space.palette.dark)} wide={group} own={group ? (row.tint?.own && row.tint.id.startsWith("#") ? row.tint.id : undefined) : undefined} recents={group ? shell.groups?.recents : []}
-        row={colouring.row} picks={(hex, again) => send({ do: "act", id, title: again ? "noColour" : `${act}:${hex}` })} back={colourBack} close={() => (colouring = undefined)} />{/if}
+        row={colouring.row} picks={(hex, again) => send({ do: "act", id, title: again ? "noColour" : `${act}:${hex}` })} back={colourBack} close={() => (colouring = undefined)} />{/if}{/key}
     {#if shell.update}<Update update={shell.update} {send} />{/if}
     {#if shell.shareCra}<ShareCra share={shell.shareCra} {send} />{/if}
     {#if shell.essentials}<Essentials rows={shell.essentials} {send} />{/if}
     {#if shell.profileDialog}<ProfileDialog asked={shell.profileDialog} spaces={shell.spaces} profiles={shell.profiles ?? []} {send} />{/if}
-    {#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}
+    {#key turn.dialog(shell.dialog)}{#if shell.dialog}{#key shell.dialog.title}<Dialog dialog={shell.dialog} {send} />{/key}{/if}{/key}
     {#if shell.downloads.flight && beside && !reveal}{#key shell.downloads.flight.n}<DownloadFlight flight={shell.downloads.flight} {cover} />{/key}{/if}
     {#if landing && page}<DownloadLanding flight={shell.downloads.flight} page={landing} {right} {cover} {send} gone={() => (landing = undefined)} />{/if}
+    <Ghost {space} card={roomy} carries={!!told.carries && carries} {send} />
     <Tips off={over || !!drag.id} keys={shell.tip} {send} cards={!!shell.tabCards} edge={reveal ? column : beside ? width + off : 0} {right} width={around} height={tall} {cover} />
     <!-- Its row's menu, and its own, are not in its way. -->
     <FolderPreview preview={shell.folderPreview} enabled={!!shell.folderPreviews} off={!!drag.id || !!reveal || (over && !menu)} rows={anyRow} x={right ? around - off - width : off + width} {right} height={tall} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />

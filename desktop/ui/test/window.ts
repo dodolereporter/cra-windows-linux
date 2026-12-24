@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach } from "vitest";
 import App from "../src/App.svelte";
 import { demoHost } from "../src/demo";
-import type { CaptionsTold, Command, Host, Row, ShellState, WindowTold } from "../src/host";
+import type { CaptionsTold, Command, DragTold, Host, Row, ShellState, WindowTold } from "../src/host";
 
 export function theWindow() {
   let app: Record<string, unknown>, shell: Host, now: ShellState;
@@ -14,13 +14,15 @@ export function theWindow() {
     place: (_: WindowTold) => {},
     /** And of the desktop's own buttons. */
     captions: (_: CaptionsTold) => {},
+    /** What the engine says a page has of a drag. */
+    pageHas: (_: DragTold) => {},
     sent: [] as Command[],
     get now() { return now; },
     /** The window as the shell would tell it, changed; nothing reaches the stand-in from then on. */
     retell(change: (s: ShellState) => ShellState) {
       unmount(app);
       let told: ((s: ShellState) => void) | undefined;
-      app = mount(App, { target: document.body, props: { host: { listen: (t) => { told = t; t(now = change(now)); }, send: (c) => w.sent.push(c), wheel: (t) => { w.fingers = t; }, captions: (t) => { w.captions = (c) => { t(c); flushSync(); }; }, window: (t) => { w.place = (s) => { t(s); flushSync(); }; } } } });
+      app = mount(App, { target: document.body, props: { host: { listen: (t) => { told = t; t(now = change(now)); }, send: (c) => w.sent.push(c), wheel: (t) => { w.fingers = t; }, captions: (t) => { w.captions = (c) => { t(c); flushSync(); }; }, window: (t) => { w.place = (s) => { t(s); flushSync(); }; }, drag: (t) => { w.pageHas = (s) => { t(s); flushSync(); }; } } } });
       flushSync();
       return (s: ShellState) => { told!(now = s); flushSync(); };
     },

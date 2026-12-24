@@ -297,6 +297,42 @@ void Add(const std::string& id, const std::string& token, Profile* profile) {
   installer->Start();
 }
 
+// One the store doesn't have, from its own signed file, without a question: the person has it in another profile. Chrome
+// checks the signature, that it is that extension and that it asks for no more than the copy there is, then updates it
+// from its own address.
+void AddPackage(const std::string& id, const base::FilePath& file, const std::string& token, Profile* profile) {
+  const auto say = [&](const std::string& wrong) { Answer("", token, base::Value(wrong)); };
+  if (!profile || profile->IsOffTheRecord()) {
+    return say("no profile");
+  }
+  if (ExtensionRegistry::Get(profile)->GetInstalledExtension(id)) {
+    return say("");
+  }
+  const Extension* model = nullptr;
+  for (Profile* other : g_browser_process->profile_manager()->GetLoadedProfiles()) {
+    if (const Extension* one = ExtensionRegistry::Get(other)->GetInstalledExtension(id)) {
+      model = one;
+    }
+  }
+  if (!model) {
+    return say("no profile has it");
+  }
+  std::unique_ptr<extensions::InstallApproval> approval = extensions::InstallApproval::CreateWithNoInstallPrompt(
+      profile, id, model->manifest()->value()->Clone(), /*strict_manifest_check=*/false);
+  scoped_refptr<extensions::CrxInstaller> installer = extensions::CrxInstaller::Create(profile, nullptr, approval.get());
+  installer->set_allow_silent_install(true);
+  installer->set_error_on_unsupported_requirements(true);
+  installer->set_off_store_install_allow_reason(extensions::CrxInstaller::OffStoreInstallAllowedFromSettingsPage);
+  installer->set_install_immediately(true);
+  installer->AddInstallerCallback(base::BindOnce(
+      [](const std::string& token, const std::optional<extensions::CrxInstallError>& error) {
+        const std::string wrong = error ? base::UTF16ToUTF8(error->message()) : std::string();
+        Answer("", token, base::Value(error && wrong.empty() ? "install failed" : wrong));
+      },
+      token));
+  installer->InstallCrx(file);
+}
+
 void Drop(const std::string& id, const std::string& token, Profile* profile) {
   std::u16string error;
   if (profile && ExtensionRegistry::Get(profile)->GetInstalledExtension(id) &&
@@ -376,6 +412,8 @@ bool RunProfileExtensions(const base::DictValue& run) {
     WithExtensions(folder, base::BindOnce(&List, token));
   } else if (verb == "addExtension" && text) {
     WithExtensions(folder, base::BindOnce(&Add, *text, token));
+  } else if (const std::string* file = run.FindString("json"); verb == "addPackage" && text && file) {
+    WithExtensions(folder, base::BindOnce(&AddPackage, *text, base::FilePath::FromUTF8Unsafe(*file), token));
   } else if (verb == "loadExtension" && text) {
     // One a profile runs from a folder, for a container.
     WithExtensions(folder, base::BindOnce(

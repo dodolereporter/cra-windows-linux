@@ -80,7 +80,7 @@
 
 <svelte:window onkeydowncapture={key} />
 <div class="veil" role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) close(); }}>
-  <div class={["popover", { up, group: group || replaces !== undefined }]} role="dialog" aria-label={t("Space icon")} style:left="{LEFT}px" style:top={up ? undefined : `${y + 11}px`} style:bottom={up ? `${innerHeight - y + 11}px` : undefined} style:--arrow="{x - LEFT}px" style:transform-origin="{x - LEFT}px {up ? "calc(100% + 11px)" : "-11px"}" in:unfold|global out:fold|global onoutrostart={() => (gone = true)}>
+  <div class={["popover", { up, group: group || replaces !== undefined }]} role="dialog" aria-label={t("Space icon")} style:left="{LEFT}px" style:top={up ? undefined : `${y + 11}px`} style:bottom={up ? `${innerHeight - y + 11}px` : undefined} style:--arrow="{x - LEFT}px" style:transform-origin="{x - LEFT}px {up ? "calc(100% + 11px)" : "-11px"}" in:unfold|global out:fold|global={() => (gone = true)}>
     <div class="top">
       {#if plain}<b>{t("Icon")}</b>{:else}<div class="tabs" role="radiogroup" aria-label={t("Kind")} style:width={pictures ? "160px" : "108px"}>
         {#each pictures ? [t("Emoji"), t("Icon"), t("Image")] : [t("Emoji"), t("Icon")] as name, i (name)}<button role="radio" aria-checked={tab === i} onclick={() => (tab = i)}>{name}</button>{/each}

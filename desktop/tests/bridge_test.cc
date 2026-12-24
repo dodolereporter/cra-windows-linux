@@ -3,6 +3,7 @@
 #include "../../engine/chromium/cra_desktop/picture_layout.h"
 #include "../../engine/chromium/cra_desktop/picture_throw.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -152,6 +153,8 @@ int main() {
     Expect(near(ScrubberTrack(w, h), track) && (area.height == 0 ? ScrubberArea(w, h).height == 0 : near(ScrubberArea(w, h), area)), "the scrubber at " #w); \
     Expect(LabelsBackToTab(w) == (back_width > 26), "Back to Tab's words at " #w);                                          \
   }
+#define CAPTION(w, h, font, rest, shown) Expect(CaptionFont(w) == font && near({0, CaptionBottom(w, h, false), 0, 0}, {0, rest, 0, 0}) && near({0, CaptionBottom(w, h, true), 0, 0}, {0, shown, 0, 0}), "the subtitles at " #w);
+#define CAPTIONBOX(alpha, radius) Expect(kCaptionAlpha == alpha && kCaptionRadius == radius, "their box");
 #define RATE(up, rate) Expect(ScrubberRate(up) == rate, "the seek rate at " #up);
 #define FRAME(aspect, free, left, frame) Expect(near(PictureFrame(aspect, free, left), frame), "where it opens: " #aspect " " #left);
 #define THROWN(frame, speed, free, to) Expect(near(ThrownTo(frame, speed, free), to), "thrown: " #speed);
@@ -188,6 +191,15 @@ int main() {
   Expect(WaitForLists({.on = false}, 0) == 0 && WaitForLists({.on = true}, 0) > 0, "not with blocking off");
   Expect(WaitForLists({.on = true, .domains = true}, 0) > 0 && WaitForLists({.on = true, .rules = true}, 0) > 0 && WaitForLists({.on = true, .domains = true, .rules = true}, 0) == 0, "for the domains and the rules");
   // The interface loads again when its process ends, but not without end.
+  // Skip back's and ahead's rings: under the arrow head, and open past its tip only.
+  for (const bool ahead : {false, true}) {
+    const SkipRing ring = SkipRingFor(ahead);
+    const double way = ahead ? 1 : -1, tip = SkipRing::kTip / SkipRing::kRadius * 180 / 3.14159265;
+    Expect(ring.start == -90 && ring.sweep * way < 0, "a ring starts at its head and goes the other way round");
+    const double open = 360 - std::abs(ring.sweep);
+    Expect(open > tip + 15 && open < 90, "its gap is after the tip");
+  }
+
   InterfaceReturns returns;
   Expect(returns.Again(0) && returns.Again(1) && returns.Again(2) && !returns.Again(3), "three times in a minute");
   Expect(returns.Again(100), "and again later");

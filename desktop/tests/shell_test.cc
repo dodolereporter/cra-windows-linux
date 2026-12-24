@@ -630,6 +630,7 @@ void Media() {
   Expect(act("mediaOpen", of(picture)) && orders == "{\"run\":{\"do\":\"openFile\",\"text\":\"" + picture + "\"}}", "opens one in its app");
   orders.clear();
   Expect(act("mediaCopy", of(picture)) && act("mediaShow", of(film)) && orders.find("copyFile") != std::string::npos && orders.find("showFile") != std::string::npos, "copies, shows");
+  Expect(act("mediaDrag", of(film)) && orders.find("\"dragFile\",\"text\":\"" + film) != std::string::npos && !act("mediaDrag", of("/etc/passwd")), "takes one along with the pointer");
   Expect(!act("mediaOpen", of(folder + "/other.txt")) && !act("mediaHide", of("/etc/passwd")), "only what is there");
   Expect(act("mediaHide", of(film)) && !Has("film.mp4"), "hides one");
   Until([] { return Has("Sunset.PNG"); }, "alone");
@@ -1279,6 +1280,12 @@ void Split() {
   Expect(over("") && Selected() == two && !Has("\"region\":{") && Has("\"panes\":{"), "it leaves: it is open, and its page has a place to slide from");
   Expect(over(R"(,"x":1000,"y":300)") && Send(R"({"do":"paneDrop","id":")" + two + R"("})") && Selected() == two && In("today", "2 Tabs"), "let go, the two are a split");
   Expect(Send(R"({"do":"perform","title":"separateFromSplit"})") && !Has("2 Tabs"), "a tab again");
+  // A page's link: the page has it but at its edges [SplitDropProposal.linkEdgeBand].
+  const auto link = [&](const char* verb, const char* more) { return Send(std::string(R"({"do":")") + verb + R"(","url":"https://split.test/dropped")" + more + "}"); };
+  Expect(Send(R"({"do":"selectTab","id":")" + page + R"("})") && link("paneDrag", R"(,"x":600,"y":300)") && !Has("\"region\":{") && !link("paneDrop", ""), "a link is the page's");
+  Expect(link("paneDrag", R"(,"x":1000,"y":300)") && Has("\"region\":{"), "but not at its edge");
+  Expect(link("paneDrop", R"(,"name":"Dropped")") && In("today", "2 Tabs") && Has("split.test/dropped") && !Has("\"region\":{"), "let go there it is a pane");
+  Expect(Send(R"({"do":"perform","title":"closeSplitPane"})") && !Has("2 Tabs") && Selected() == page, "closed");
   Expect(Send(R"({"do":"selectTab","id":")" + page + R"("})") && Send(R"({"do":"openLinkInSplit","url":"https://split.test/four","id":")" + page + R"("})") &&
              Has("split.test/four") && Has("\"panes\":{"), "a link's Open Link in Split View");
   Expect(Send(R"({"do":"perform","title":"closeSplitPane"})") && !Has("\"panes\":{") && Selected() == page, "Close this Split Pane");
@@ -2079,6 +2086,9 @@ void Pictures() {
   Expect(page("pictureFound", film, "\"title\":\"video\"") && told("\"do\":\"pictureRequest\"") && told("requestPictureInPicture"), "which goes out");
   orders.clear();
   Expect(page("pictureInPicture", film, "\"on\":true") && !told("pictureExit"), "into its window");
+  Expect(told("\"do\":\"pictureLines\""), "whose subtitles the engine watches");
+  Expect(page("pictureLines", film, R"("title":"[\"\",\" Bonjour \"]")") && told(R"("do":"pictureCaption")") && told(R"("text":"Bonjour")"), "and shows");
+  Expect(page("pictureLines", film, R"("title":"")") && told(R"("do":"pictureCaption")") && told(R"("text":"")"), "until there are none");
   Expect(page("selectTab", film, "\"on\":true") && told("\"do\":\"pictureExit\"") && page("pictureInPicture", film, "\"on\":false"), "and home with its tab");
   orders.clear();
   Expect(Send("{\"do\":\"siteControls\",\"on\":true}") && Has("\"Automatic Picture-In-Picture\"") && Has("\"Allowed\""), "the site's own switch");
@@ -2351,6 +2361,11 @@ void Texts(bool french) {
 void Update(const std::string& what) {
   if (what == "after") {
     Expect(Has("\"title\":\"Yor updated!\""), "the new version says so");
+    // Its rows open their pages, and it stays for the others.
+    const auto row = [](const std::string& id) { return Send("{\"do\":\"update\",\"title\":\"row\",\"url\":\"" + id + "\"}"); };
+    Expect(Has("{\"id\":\"whatsNew\",\"title\":\"What\u2019s new\"},{\"id\":\"sponsor\",\"title\":\"Sponsor Yor\"},{\"id\":\"star\""), "with what there is to do");
+    Expect(row("sponsor") && Has("yorbrowser.com/support") && row("star") && Has("\"https://github.com/yorbrowser/yor\"") && !row("none"), "each opens its page");
+    Expect(Has("\"title\":\"Yor updated!\"") && Has("\"id\":\"star\""), "and it is still there");
     Expect(Send("{\"do\":\"update\",\"title\":\"banner\"}") && Has("/tag/desktop-v0.1.0-alpha.3"), "and its card opens its page");
     Expect(!Has("Yor updated!"), "once");
     Expect(Send("{\"do\":\"perform\",\"title\":\"checkForUpdates\"}") && Has("Checking for updates"), "Check for Updates… shows its window at once");
@@ -2462,6 +2477,7 @@ int main(int argc, char** argv) {
   }
   Expect(cra_shell_start(&Listen, nullptr) == 1 && calls == 0, "starts, with no window yet");
   Expect(orders.find("\"do\":\"quietScript\"") != std::string::npos, "the engine has what Cra sees in pages (the text typed in them) from the start");
+  Expect(orders.find("__craCaptions") != std::string::npos, "and a video's subtitles (#2485)");
   Expect(cra_shell_start(&Listen, nullptr) == 0, "starts once");
   Expect(Send("{\"do\":\"fetches\",\"on\":true}") && Send("{\"do\":\"fetches\",\"on\":false}"), "the engine says before any window that it makes the requests");
   double frame[4] = {};
