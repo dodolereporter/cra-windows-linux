@@ -75,6 +75,7 @@ a `.deb`, `.rpm` or Arch package, Yor tells you when a version is out, and insta
 | Profiles | ✅ | ✅ | ✅ |
 | Live folders (GitHub, GitLab, Jira, RSS…) | ✅ | ✅ | ✅ |
 | Hidden sidebar that slides out | ✅ | ✅ | ✅ |
+| Window buttons in the sidebar | ✅ | ✅ | ✅ or at the top right, or hidden until you need them |
 | Sidebar on the right, tab size, site colours | ✅ | ✅ | ✅ |
 | Previews on favorites (calendar, mail) | ✅ | ✅ | ✅ |
 | See-through window | ✅ | ✅ | 🟡 blurred on Windows 11 and KDE; not on Windows 10 |
