@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://yorbrowser.com/download"><b>Download the beta</b></a> ·
+  <a href="https://yorbrowser.com/download"><b>Download Yor</b></a> ·
   <a href="https://yorbrowser.com">Website</a> ·
   <a href="https://discord.gg/dT5fgt6yVk">Discord</a> ·
   <a href="#arc-cra-and-yor">What works</a> ·
@@ -17,7 +17,6 @@
 </p>
 
 <p align="center">
-  <img alt="State: beta" src="https://img.shields.io/badge/state-beta-F660C8">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%26%2011-103DDF">
   <img alt="Linux x86-64" src="https://img.shields.io/badge/Linux-x86--64-103DDF">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-4121A4"></a>
@@ -33,9 +32,7 @@ brought to Windows and Linux and kept as close to the Mac's as it can be.
   <img src="docs/screenshots/yor.png" alt="Yor on Linux: favorites, pinned tabs and today's tabs in the sidebar, beside a page" width="820">
 </p>
 
-> [!WARNING]
-> **This is a beta.** Expect bugs, and keep your other browser. Please report what breaks
-> [here](https://github.com/yorbrowser/yor/issues), not to Cra's author.
+Something breaks? Tell us [here](https://github.com/yorbrowser/yor/issues), not Cra's author.
 
 > [!NOTE]
 > **Yor was called "Cra for Windows and Linux" until December 2026.** An installed alpha updates itself to
