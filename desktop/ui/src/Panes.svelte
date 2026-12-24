@@ -101,7 +101,7 @@
   .sliding > * { transition: left 0.2s var(--slide), top 0.2s var(--slide), width 0.2s var(--slide), height 0.2s var(--slide); }
   /* 26 % black, a Gaussian of sigma 3.6, 0.8 low. */
   .pane { border-radius: var(--contentCornerRadius); box-shadow: 0 0.8px 7.2px rgb(0 0 0 / 0.26); }
-  .pane.empty { background: var(--emptyCard); box-shadow: none; }
+  .pane.empty { background: var(--emptyCard); }
   .away { position: absolute; inset: 0; border-radius: var(--contentCornerRadius); }
   .glow { border-radius: var(--contentCornerRadius); box-shadow: 0 0 13px rgb(255 255 255 / 0.46); }
   .ring { position: absolute; inset: 0; border: 2px solid; border-radius: var(--contentCornerRadius); pointer-events: none; }

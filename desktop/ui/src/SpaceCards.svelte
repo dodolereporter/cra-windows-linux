@@ -111,5 +111,12 @@
   .line.target hr { height: 2px; background: var(--ink); }
   .rest { flex: 1 0 24px; }
   .plus { position: absolute; top: calc(50% - 15px); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--addFill); color: var(--addInk); }
+  /* [SpaceManagerAddButton] the disc and its + trade colours, filling from the rim, with a pulse. */
+  .plus { isolation: isolate; }
+  .plus::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 50%; background: var(--addFill); scale: 0; }
+  .plus:hover { background: var(--addInk); color: var(--addFill); animation: pulse 0.2s; }
+  .plus:hover::before { animation: fill 0.15s linear; }
+  @keyframes fill { from { scale: 1; } }
+  @keyframes pulse { 25% { scale: 1; } 62% { scale: 1.13; } }
   .end { position: absolute; width: 37.5px; height: 1px; }
 </style>
