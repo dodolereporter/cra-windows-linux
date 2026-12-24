@@ -159,6 +159,37 @@ describe("the list", () => {
   });
 });
 
+describe("Tidy on the line above Today", () => {
+  const w = theWindow();
+  const tidy = () => document.querySelector<HTMLElement>('section:not([inert]) [aria-label="Tidy"]');
+  const with_ = (state?: "offered" | "running") => w.retell((s) => inSpace(s, { today: [row("t", "One")], tidy: state }));
+  it("stands before Clear while the tabs can be sorted, and asks for it once", () => {
+    with_();
+    expect(tidy()).toBeNull();
+    with_("offered");
+    expect(tidy()!.textContent!.trim()).toBe("Tidy");
+    expect(tidy()!.compareDocumentPosition(document.querySelector('[aria-label="Clear Today"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    tidy()!.click();
+    expect(w.sent).toContainEqual({ do: "act", id: expect.any(String), title: "tidy" });
+    with_("running");
+    w.sent.length = 0;
+    tidy()!.click();
+    expect(w.sent.filter((c) => "title" in c && c.title === "tidy")).toEqual([]);
+  });
+  it("sweeps its broom and waves the line while it sorts, in the Mac's time", () => {
+    with_("running");
+    expect(document.querySelector("section:not([inert]) .wave path")).not.toBeNull();
+    const metrics = rows.slice(rows.indexOf("enum SidebarTidyMetrics"));
+    expect(css("Tidy.svelte", ".tidy.running svg")).toContain(`sweep ${number(metrics, "sweep")}s infinite`);
+    expect(css("Tidy.svelte", ".wave svg")).toContain(`travel ${1 / number(metrics, "cyclesPerSecond")}s linear infinite`);
+    expect(document.querySelector(".wave path")!.getAttribute("d")).toContain(`L${number(metrics, "period") * 2} ${(5).toFixed(2)}`);
+  });
+  it("is gone with no tab under the line", () => {
+    w.retell((s) => inSpace(s, { today: [], tidy: "offered" }));
+    expect(tidy()).toBeNull();
+  });
+});
+
 describe("a space's name", () => {
   const w = theWindow();
   const name = () => document.querySelector("section:not([inert]) h1")!;

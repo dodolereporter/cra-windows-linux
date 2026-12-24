@@ -46,6 +46,8 @@ export interface Space extends IconOf {
   /** Its profile's id; none: Default. */
   profile?: string;
   favoritesList: string; pinnedList: string; todayList: string; favorites: Row[]; /** "Drag to add Favorites" stands where they go. */ favoritesCard?: boolean; pinned: Row[]; today: Row[];
+  /** Tidy on the line above Today: it can sort the tabs, or is at it. */
+  tidy?: "offered" | "running";
   liveFolders?: LiveMenuRow[];
   menu?: SpaceMenuState; containers?: Containers; headerHidden?: boolean; /** Its pinned tabs are folded under its name. */ folded?: boolean;
   /** Where Move to Folder ▸ goes. */

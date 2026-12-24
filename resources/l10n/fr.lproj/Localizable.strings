@@ -3215,3 +3215,16 @@
 "Set (%@)" = "Défini (%@)";
 "That isn't a Kagi session link" = "Ce n’est pas un lien de session Kagi";
 "Copy the private session link from kagi.com ▸ Settings ▸ Account and paste it whole." = "Copiez le lien de session privée depuis kagi.com ▸ Settings ▸ Account et collez-le en entier.";
+"Mail & Calendar" = "Mail et agenda";
+"Development" = "Développement";
+"Travel" = "Voyages";
+"Social" = "Réseaux sociaux";
+"Reference" = "Référence";
+"Searches" = "Recherches";
+"AI Assistants" = "Assistants IA";
+"Money" = "Argent";
+"Games" = "Jeux";
+"With six or more Today tabs, Tidy beside Clear sorts them into groups, by subject and by site. It works on this computer, without AI." = "À partir de six onglets du jour, Ranger, à côté de Purger, les trie en groupes, par sujet et par site. Tout se fait sur cet ordinateur, sans IA.";
+"Tidy" = "Ranger";
+"Tidy Tabs" = "Ranger les onglets";
+"Organize Today Tabs" = "Ranger les onglets du jour";

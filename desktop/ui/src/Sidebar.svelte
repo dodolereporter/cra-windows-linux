@@ -43,6 +43,7 @@
   import PermissionGlyph from "./PermissionGlyph.svelte";
   import Rename from "./Rename.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
+  import Tidy from "./Tidy.svelte";
   import TabRow, { arrives, departs, drag, endDrag, land, overEnd } from "./TabRow.svelte";
 
   let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, settled, gone, glassy = false }: {
@@ -254,7 +255,7 @@
           {#each [band(space)] as b (b?.part)}{#if b}<i class="band" data-part={b.part} style:top="{b.top}px" style:bottom={b.bottom} transition:fade={{ duration: 200 }}></i>{/if}{/each}
           {#each space.pinned as row, i (row.id)}<TabRow {row} selected={space.selectedTab} pinned list={space.pinnedList} index={i} renaming={shell.renaming} ring={shell.ring ?? shell.switcherRing} {send} {menu} />{/each}
           <div class={["line", { target: drag.over?.row === "line" }]} role="presentation" ondragover={(e) => overEnd(e, space.pinnedList, "line", space.pinned.length)}>
-            <hr />{#if space.today.length}<button aria-label={t("Clear Today")} {@attach tip(() => ({ text: t("Clear Today tabs"), keys: shell.tipKeys?.clearToday }))} onclick={() => send({ do: "act", id: space.id, title: "clearToday" })}>{t("Clear")}</button>{/if}
+            <Tidy tidy={space.today.length ? space.tidy : undefined} press={() => send({ do: "act", id: space.id, title: "tidy" })} />{#if space.today.length}<button class={{ after: space.tidy, kept: space.tidy === "running" }} aria-label={t("Clear Today")} {@attach tip(() => ({ text: t("Clear Today tabs"), keys: shell.tipKeys?.clearToday }))} onclick={() => send({ do: "act", id: space.id, title: "clearToday" })}>{t("Clear")}</button>{/if}
           </div>
           {#if !shell.newTabBelow}{@render newTab()}{/if}
           {#each space.today as row, i (row.id)}<TabRow {row} selected={space.selectedTab} pinned={false} list={space.todayList} index={i} renaming={shell.renaming} ring={shell.ring ?? shell.switcherRing} {send} {menu} />{/each}
@@ -388,10 +389,10 @@
   .line { display: flex; align-items: center; height: 18px; padding: 0 calc(18px - var(--rowInset)); }
   nav.pins .line { margin-top: calc(-1 * var(--rowSpacing)); }
   nav.noToday .line { height: 0; margin-top: 0; overflow: hidden; }
-  hr { flex: 1; height: 1px; margin: 0; border: 0; background: var(--separator); }
-  .line.target hr { height: 2px; background: var(--ink); }
   .line button { max-width: 0; margin-left: 0; font-size: 10px; font-weight: 700; line-height: 14px; white-space: nowrap; color: var(--clear); opacity: 0; visibility: hidden; transition: opacity 0.15s ease-out, visibility 0s 0.15s, max-width 0s 0.15s, margin 0s 0.15s; }
   aside:hover .line button { max-width: 200px; margin-left: 10px; opacity: 1; visibility: visible; transition: opacity 0.15s ease-out; }
+  .line button.kept { max-width: 200px; opacity: 1; visibility: visible; }
+  aside:hover .line button.after, .line button.kept { margin-left: 9px; }
   .line button:hover { color: var(--ink); }
   .line button:active { color: color-mix(in srgb, var(--ink) 82%, transparent); }
   .new { position: relative; display: flex; flex: none; align-items: center; gap: 10px; height: var(--rowHeight); padding: 0 var(--rowLeading); margin-bottom: var(--rowSpacing); color: var(--secondary); border: solid transparent; border-width: var(--rowFillInset) 0;

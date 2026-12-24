@@ -384,6 +384,7 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
           else if (command.title === "separateAll") for (const c of all(space.today).find((r) => r.id === command.id)?.children.slice(1) ?? []) unsplit(c.id, true);
           else if (command.title === "archive") close(command.id);
           else if (command.title === "clearToday") space.today = space.today.filter((r) => r.id === space.selectedTab);
+          else if (command.title === "tidy" && space.tidy) { space.tidy = "running"; setTimeout(() => { delete space.tidy; told(structuredClone(state)); }, 900); }
           break;
         case "renameItem": {
           delete state.renaming;

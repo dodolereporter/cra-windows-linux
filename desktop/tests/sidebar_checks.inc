@@ -266,6 +266,24 @@ void Groups() {
   Expect(Act(mail, "removeFavorite") && !Has("\"badges\":"), "a favorite's alone");
 }
 
+// Tidy beside Clear: six tabs in Today, sorted by subject, site and kind of site, and Ctrl+Z takes the groups back.
+void TidiedToday() {
+  Expect(Act(Space(), "clearToday"), "an empty Today");
+  Expect(!Has("\"tidy\":"), "has nothing to tidy");
+  auto open = [](const char* url, const char* title) { Expect(Send(std::string("{\"do\":\"openTab\",\"url\":\"") + url + "\",\"title\":\"" + title + "\"}"), title); };
+  open("https://www.amazon.com/one", "Best 4-Slice Toasters");
+  open("https://github.com/one", "Fix the build");
+  open("https://www.nytimes.com/one", "The toaster we like most");
+  open("https://github.com/two", "Release notes");
+  Expect(!Has("\"tidy\":\"offered\"") && !Act(Space(), "tidy"), "not with a few tabs");
+  open("https://www.google.com/search?q=toaster", "toaster - Google Search");
+  Expect(Has("\"tidy\":\"offered\""), "but from six on");
+  Expect(Act(Space(), "tidy") && Has("\"tidy\":\"running\"") && !Act(Space(), "tidy"), "it sorts them once");
+  Until([] { return In("today", "Toaster") && In("today", "GitHub"); }, "a group for the subject and one for the site");
+  Expect(!Has("\"tidy\":"), "with nothing more to sort");
+  Expect(Key('Z', kCtrl, kInterface) == 1 && !In("today", "GitHub") && In("today", "Fix the build") && Has("\"tidy\":\"offered\""), "Ctrl+Z has the tabs loose again");
+}
+
 // Clear, then Ctrl+Z: every tab it took is back at once.
 void ClearedToday() {
   Tab("Pig"); Tab("Quail");
@@ -336,6 +354,7 @@ void Sidebar() {
   SitePreviews();
   Groups();
   ClearedToday();
+  TidiedToday();
   TornOff();
   Hung();
   Look();
