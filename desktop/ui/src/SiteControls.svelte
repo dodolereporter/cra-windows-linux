@@ -108,6 +108,8 @@
   section:hover h2 button, h2 button:focus-visible { opacity: 1; }
   .cell { position: relative; height: 32px; }
   .tile { display: grid; place-items: center; width: 48px; height: 32px; border-radius: 7px; background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07)); }
+  /* [SiteControlCenterMotion.duration] What brightens under the pointer eases. */
+  .tile, .edit, .secure, .more { transition: background 0.1s ease-in-out, opacity 0.1s ease-in-out; }
   .tile:hover { background: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.09)); }
   .tile svg { color: var(--quiet); }
   .cell:last-child svg { color: inherit; }
@@ -128,7 +130,9 @@
   .sparks { position: absolute; left: 7px; top: 7px; height: 18px; }
   .sparkle { position: absolute; left: 6px; top: 6.500px; }
   .new .sparkle { left: 15px; top: 7px; }
-  .boost .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .boost .text { width: 176px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: width 0.1s ease-in-out; }
+  /* [SiteRowTitle] It makes room for the chevron. */
+  .boost:has(.edit):hover .text { width: 147px; }
   .edit { position: absolute; right: 0; top: 4.5px; display: grid; place-items: center; width: 27px; height: 24px; border-radius: 6px; opacity: 0; }
   .edit:hover { background: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.09)); }
   .edit :global(svg) { rotate: -90deg; }

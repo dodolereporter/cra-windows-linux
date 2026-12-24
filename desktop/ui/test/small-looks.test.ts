@@ -29,6 +29,12 @@ describe("under the pointer, as the Mac measured Arc", () => {
     expect(of(".more:active, button.secure:active")).toContain(`scale: ${number(m, "footerPressedScale")};`);
     expect(of(".pin")).toContain(`rgb(0 0 0 / ${number(m, "badgeOpacity")}), rgb(255 255 255 / ${number(m, "badgeOpacity")})`);
   });
+  it("site controls: what brightens eases, and a boost's name makes room for its chevron [SiteRowTitle]", () => {
+    const m = core("SiteRowTitle"), of = (selector: string) => css("SiteControls.svelte", selector), time = number(core("SiteControlCenterMotion"), "duration");
+    expect(of(".tile, .edit, .secure, .more")).toBe(`transition: background ${time}s ease-in-out, opacity ${time}s ease-in-out;`);
+    expect(of(".boost .text")).toContain(`width: ${number(m, "restWidth")}px;`);
+    expect(of(".boost:has(.edit):hover .text")).toBe(`width: ${number(m, "hoverWidth")}px;`);
+  });
   it("a setting's name keeps to its line", () => expect(css("SiteControls.svelte", ".switch > span")).toContain("text-overflow: ellipsis; white-space: nowrap;"));
   it("the theme editor's Auto, Light and Dark [toggleHoverGlyphScale]", () => {
     expect(css("ThemeEditor.svelte", ".appearance button:not(.on):hover svg")).toBe(`scale: ${number(core("SpaceStyleControls"), "toggleHoverGlyphScale")};`);
