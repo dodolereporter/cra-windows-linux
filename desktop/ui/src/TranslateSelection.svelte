@@ -22,7 +22,7 @@
 <svelte:window bind:innerWidth={wide} bind:innerHeight={tall} onkeydown={(e) => { if (e.key === "Escape" && !gone && !e.defaultPrevented) { e.preventDefault(); say("close"); } }} />
 
 <div class="veil" role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) say("close"); }} onwheel={(e) => { if (e.target === e.currentTarget) say("close"); }}>
-  <div class="popover" role="dialog" aria-label={t("Translation")} style:left="{at.left}px" style:top="{at.top}px" bind:offsetHeight={height} style:transform-origin={at.origin} in:unfold|global out:fold|global onoutrostart={() => (gone = true)}>
+  <div class="popover" role="dialog" aria-label={t("Translation")} style:left="{at.left}px" style:top="{at.top}px" bind:offsetHeight={height} style:transform-origin={at.origin} in:unfold|global out:fold|global={() => (gone = true)}>
     <Arrow at={at.tip} side={at.side} />
     {#if selection.text !== undefined}<p class="text" lang="">{selection.text}</p>{:else}
       {#if selection.asks}<b>{selection.asks}</b>{/if}

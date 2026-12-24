@@ -5,6 +5,7 @@
   import { t } from "./l10n";
   import Badge from "./DownloadBadge.svelte";
   import type { Command, Download } from "./host";
+  import { takesFile } from "./fileDrag";
   import { tray, trayEase } from "./flight";
   import { icon, thumbnail } from "./media";
   import { downloadMenu, type MenuItem } from "./menus";
@@ -14,11 +15,6 @@
   const bare = $state<Record<string, boolean>>({});
   /** Pictures that couldn't be drawn: their file's icon. */
   const plain = $state<Record<string, boolean>>({});
-  /** The file goes with the pointer, to a page, a folder or another program: the engine's own drag, the page has no way to. */
-  function take(event: DragEvent, row: Download) {
-    event.preventDefault();
-    if (row.path) act(row, "drag");
-  }
   const act = (row: Download, title: string) => send({ do: "downloadAct", title, url: row.id });
   function menu(event: MouseEvent, row: Download) {
     event.preventDefault();
@@ -31,7 +27,7 @@
     {const up = $derived(rows.length - 1 - i)}
     {const button = $derived(from?.row === row.id && (shown || row.picture === "badge") ? from : undefined)}
     <li class={{ button }} style:transition-delay="{shown ? 0 : up * tray.apart}ms" style:--x="{button?.x ?? 0}px" style:--from="{button ? button.y + up * 56 : tray.from + up * tray.each}px" style:--small={row.picture === "badge" ? 20 / 24 : 32 / 40}>
-      <button class={["row", { file: row.path }]} draggable={!!row.path} ondragstart={(e) => take(e, row)} oncontextmenu={(e) => menu(e, row)} onclick={() => row.path && act(row, "open")}>
+      <button class={["row", { file: row.path }]} draggable={!!row.path} ondragstart={(e) => takesFile(e, null, 10, send, row.path ? { do: "downloadAct", title: "drag", url: row.id } : undefined)} oncontextmenu={(e) => menu(e, row)} onclick={() => row.path && act(row, "open")}>
         <span class="picture">
           {#if row.picture === "badge"}<Badge progress={row.progress ?? 0} size={24} />
           {:else if row.path && row.stamp !== undefined && !plain[row.path]}<img class="shot" onerror={() => (plain[row.path!] = true)} src={thumbnail({ path: row.path, stamp: row.stamp }, 40)} draggable="false" alt="" />
@@ -65,7 +61,8 @@
   li:hover .row { background: var(--hover); }
   .row.file:active { background: var(--selected); }
   .picture { position: absolute; left: 4px; top: 4px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; overflow: hidden; }
-  .shot { width: 100%; height: 100%; object-fit: cover; }
+  .picture img { width: 100%; height: 100%; object-fit: contain; }
+  .picture .shot { object-fit: cover; }
   .picture i { width: 100%; height: 100%; background: rgb(255 255 255 / 0.9); }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 17px; color: var(--ink); }
   .line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 15px; color: var(--secondary); }

@@ -30,7 +30,7 @@
 <svelte:window bind:innerWidth={wide} onkeydown={(e) => { if (e.key === "Escape" && !gone && !menu && !e.defaultPrevented) { e.preventDefault(); say("close"); } }} />
 
 <div class="veil" role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) say("close"); }}>
-  <div class="popover" role="dialog" aria-label={t("Translation Options")} style:left="{left}px" style:top={place.top && `${place.top}px`} style:width="{across}px" style:transform-origin="{place.middle - left}px -13px" in:unfold|global out:fold|global onoutrostart={() => (gone = true)}>
+  <div class="popover" role="dialog" aria-label={t("Translation Options")} style:left="{left}px" style:top={place.top && `${place.top}px`} style:width="{across}px" style:transform-origin="{place.middle - left}px -13px" in:unfold|global out:fold|global={() => (gone = true)}>
     <Arrow at={place.middle - left} />
     <span class="badge" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 13 5 4h.4L9 13M2.700 10.200h5M10.300 6h5M12.800 4.300V6M10.600 12.800c2-1 3.400-3.300 3.700-6.700M11 7.800c.6 2 2 3.700 4.300 4.700" /></svg></span>
     <p>{popover.prompt}</p>

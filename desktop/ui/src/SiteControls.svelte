@@ -36,7 +36,7 @@
 <svelte:window bind:innerWidth={wide} onkeydown={(e) => { if (e.key === "Escape" && !gone && !e.defaultPrevented) { e.preventDefault(); close(); } }} />
 
 <div class="veil" role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) close(); }}>
-  <div class={["popover", { sidebar, themed: controls.accent, glass: blurs }]} role="dialog" aria-label={t("Site Control Center")} style:left="{left}px" style:top={at && `${at[1]! + at[3]! + 9}px`} style:--theme={controls.accent} style:transform-origin="{middle - left}px -13px" in:unfold|global out:fold|global {@attach blur} onoutrostart={() => (gone = true)}>
+  <div class={["popover", { sidebar, themed: controls.accent, glass: blurs }]} role="dialog" aria-label={t("Site Control Center")} style:left="{left}px" style:top={at && `${at[1]! + at[3]! + 9}px`} style:--theme={controls.accent} style:transform-origin="{middle - left}px -13px" in:unfold|global out:fold|global={() => (gone = true)} {@attach blur}>
     {#if at || sidebar}<Arrow at={middle - left} />{/if}
     <div class="actions">
       <button aria-label={t("Share")} title={t("Share")} onclick={() => site("share")}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9.600V1.900M5.300 4.300 8 1.700l2.700 2.600M5 6.300H3.600v7.700h8.800V6.300H11" /></svg></button>

@@ -52,6 +52,7 @@
   import PermissionGlyph from "./PermissionGlyph.svelte";
   import Rename from "./Rename.svelte";
   import ScrollEdge from "./ScrollEdge.svelte";
+  import PeekBadge from "./PeekBadge.svelte";
   import SplitTile from "./SplitTile.svelte";
   import SidePin from "./SidePin.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
@@ -88,6 +89,7 @@
   /** CollapsedPinnedDrop: the name takes a tab of Today while its pinned tabs are folded. */
   const takes = (s: Space) => !!s.folded && !drag.outside && !!drag.id && s.today.some((r) => r.id === drag.id);
 
+  const peeked = (f: Row) => f.peek ?? f.children.find((p) => f.split && p.peek)?.peek;
   /** The open favorite, or the one with the open pane. */
   const chosen = (f: Row, space: Space) => f.id === space.selectedTab || !!f.split && f.children.some((p) => p.id === space.selectedTab);
   function menu(event: MouseEvent, row: Row, pinned: boolean) {
@@ -214,9 +216,9 @@
   const spans = (s: Space, i: number) => { const g = gridOf(s); return g.span > 1 || g.wide > 1 ? `span ${i < g.short ? g.span : g.wide}` : undefined; };
   /** The open favorite in its site's colours, or one in a colour of its own. */
   function tile(f: Row, s: Space): string | undefined {
-    const own = f.tile, dark = own ? isDark(own) : s.palette.dark, open = f.id === s.selectedTab;
+    const own = f.tile, dark = own ? isDark(own) : s.palette.dark, open = chosen(f, s), of = (f.split && f.children.find((p) => p.id === s.selectedTab)) || f;
     return [own ? `--tile: ${own}; --shade: ${dark ? "rgb(255 255 255 / 0.12)" : "rgb(0 0 0 / 0.07)"}` : "",
-      open ? tileStyle(tintOf(f.icon ? `data:image/png;base64,${f.icon}` : iconSource(f.url, f)), dark, shell.look?.logoOutline) : ""].filter(Boolean).join("; ") || undefined;
+      open ? tileStyle(tintOf(of.icon ? `data:image/png;base64,${of.icon}` : iconSource(of.url, of)), dark, shell.look?.logoOutline) : ""].filter(Boolean).join("; ") || undefined;
   }
   /** The favorites take a tab, and a split as one tile; one dragged over the space's name brings their closed card back [FavoritesEmptyCardDrop]. */
   const canFavorite = $derived.by(() => { const row = drag.id ? drag.tab ?? findRow(drag.id) : undefined; return !!row && !row.folder; });
@@ -297,7 +299,7 @@
               <button style={tile(f, space)} class={{ selected: chosen(f, space), painted: f.tile, faded: f.faded, waits: slot?.of === space.id && f.id === drag.id, ringed: (shell.ring ?? shell.switcherRing) === f.id }} {@attach tip(() => (f.previews && !chosen(f, space) ? { text: "", site: f.id } : { text: f.title, at: "pointer" }))} data-tile={f.id} aria-label={f.title} draggable="true" style:order={slot ? placed(space, f, i) : undefined} style:grid-column={spans(space, placed(space, f, i))}
                 ondragstart={(e) => begin(e, f, space.favoritesList, i, findRow)} ondragend={(e) => ends(e, f, send)}
                 oncontextmenu={(e) => menu(e, f, true)} onclick={(e) => clickFavorite(e, f, send)}
-                onauxclick={(e) => { if (e.button === 1) send({ do: "act", id: f.id, title: "middleClick" }); }}>{#if f.split && f.children.length > 1}<SplitTile row={f} />{:else}<Favicon url={f.url} row={f} />{/if}{#if f.badge}<i class="dot" transition:fade={{ duration: moves() ? 300 : 0, easing: quadOut }} style:--day={f.badge[0]} style:--night={f.badge[1]}></i>{/if}{#if f.countdown}<small>{f.countdown}</small>{:else if f.unread && !chosen(f, space)}<i class="unread"></i>{/if}{#if atWork.faces.has(f.id) || f.split && f.children.some((p) => atWork.faces.has(p.id))}<i class={["agent", atWork.mark]} role="img" aria-label={t("Agent working")}><AgentFace side={11} eyes={space.palette.dark ? "#000" : "#fff"} /></i>{/if}</button>
+                onauxclick={(e) => { if (e.button === 1) send({ do: "act", id: f.id, title: "middleClick" }); }}>{#if f.split && f.children.length > 1}<SplitTile row={f} />{:else}<Favicon url={f.url} row={f} />{/if}{#if peeked(f)}<PeekBadge url={peeked(f)!} dark={space.palette.dark} />{/if}{#if f.badge}<i class="dot" transition:fade={{ duration: moves() ? 300 : 0, easing: quadOut }} style:--day={f.badge[0]} style:--night={f.badge[1]}></i>{/if}{#if f.countdown}<small>{f.countdown}</small>{:else if f.unread && !chosen(f, space)}<i class="unread"></i>{/if}{#if atWork.faces.has(f.id) || f.split && f.children.some((p) => atWork.faces.has(p.id))}<i class={["agent", atWork.mark]} role="img" aria-label={t("Agent working")}><AgentFace side={11} eyes={space.palette.dark ? "#000" : "#fff"} /></i>{/if}</button>
             {/each}
             {#if slot?.of === space.id && !space.favorites.some((f) => f.id === drag.id)}<span class="slot" style:order={slot.at} style:grid-column={spans(space, slot.at)}></span>{/if}
           </div>
@@ -339,7 +341,7 @@
   {#if shell.downloads.renamed}{#key shell.downloads.renamed.n}<DownloadRenameCard card={shell.downloads.renamed} dark={space.palette.dark} {library} {send} />{/key}{/if}
   </div>
 
-  {#if shell.updateCard}<UpdateCard card={shell.updateCard} dark={space.palette.dark} {send} />{/if}
+  {#if shell.updateCard}<UpdateCard card={shell.updateCard} palette={space.palette} {send} />{/if}
   {#if pager.shown}<NewSpacePlus {pager} dark={space.palette.dark} />{/if}
 
   <footer>

@@ -123,11 +123,11 @@ public struct DesktopSplit: Equatable {
         return (out, snapped)
     }
 
-    /// What letting a tab go at (`x`, `y`) would do, from what is proposed now (`drop`).
-    public func proposal(x: Double, y: Double, sidebarSide: Bool, sidebarOn: SidebarSide = .left) -> SplitDropProposal.Target? {
+    /// What letting a tab go at (`x`, `y`) would do, from what is proposed now (`drop`). `link`: a page's link, which only a pane's edges take.
+    public func proposal(x: Double, y: Double, sidebarSide: Bool, sidebarOn: SidebarSide = .left, link: Bool = false) -> SplitDropProposal.Target? {
         SplitDropProposal.propose(at: point(x, y), ids: ids, frames: result().frames, orientation: data.orientation,
                                   area: CGRect(origin: .zero, size: area), region: result(drop).frames[Self.regionID], current: drop,
-                                  sidebarSide: sidebarSide, sidebarOn: sidebarOn, paneLimit: limit, stacking: canStack, lines: lines)
+                                  sidebarSide: sidebarSide, sidebarOn: sidebarOn, link: link, paneLimit: limit, stacking: canStack, lines: lines)
     }
 
     /// The room opens along the split, a stacked one across it (`ShellView.setDropPreview`): from a sliver at its middle.

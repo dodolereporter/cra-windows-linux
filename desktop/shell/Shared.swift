@@ -205,6 +205,7 @@ final class Shared {
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .iso8601
         if let version = updates.updatedTo { store.settings.homePage.noteUpdate(to: version.description) }
+        updates.updatedRows = UpdatedCardRow.rows(store.settings)
         bindings.offers = { [weak self] id in self.map { Shell.offers(id, store: $0.store) } ?? false }
         downloads = DesktopDownloads(entries: downloadsFile.load(or: { [] }))
         if !store.settings.restoreWindows, !updates.restarted { store.keepOnlyActiveWindow() }

@@ -3,7 +3,7 @@ import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Row, ShellState } from "../src/host";
 import { cells, cut, cutMask } from "../src/favorites";
-import { comes } from "../src/motion";
+import { comes, peekSpring } from "../src/motion";
 import { core, css, mac, number } from "./mac";
 import { inSpace, row, theWindow } from "./window";
 
@@ -75,9 +75,24 @@ describe("a split kept as a favorite", () => {
     w.retell((s) => inSpace(s, { selectedTab: "p2", favorites: [{ ...row("s", "Two"), url: undefined, split: { vertical: false, named: false, full: false }, children: [row("p1", "One"), row("p2", "Other")] }] }));
     const tile = one("[data-tile=s]")!;
     expect(tile.classList.contains("selected")).toBe(true);
+    expect(tile.style.getPropertyValue("--openFill")).not.toBe("");
     expect([...tile.querySelectorAll<HTMLElement>("[data-pane]")].map((e) => e.dataset.pane)).toEqual(["p1", "p2"]);
     w.fire(tile.querySelector("[data-pane=p1]")!, "click");
     expect(w.last("selectTab")).toEqual({ do: "selectTab", id: "p1" });
+  });
+});
+
+describe("a tab whose page opened a Peek", () => {
+  it("wears its page's icon: over a favorite's corner, a split's too, and at a row's end", () => {
+    expect(peekSpring.outMs / 1000).toBe(number(core("FavoritePeekBadgeMotion"), "outDuration"));
+    expect(core("FavoritePeekBadgeMotion")).toContain("inResponse: Double = 0.4");
+    expect(core("FavoritePeekBadgeMotion")).toContain("inDampingRatio: Double = 0.6");
+    const peek = "https://b.example/", split = { ...row("s", "Two"), url: undefined, split: { vertical: false, named: false, full: false }, children: [row("p1", "One"), { ...row("p2", "Other"), peek }] };
+    const tell = w.retell((s) => inSpace(s, { favorites: [{ ...row("f", "F"), peek }, split, row("g", "G")], today: [{ ...row("t", "T"), peek }] }));
+    expect([...document.querySelectorAll("section:not([inert]) [data-tile]")].map((e) => !!e.querySelector(".peek"))).toEqual([true, true, false]);
+    expect(document.querySelectorAll("section:not([inert]) nav .row .peek")).toHaveLength(1);
+    tell(inSpace(w.now, { favorites: [row("f", "F")], today: [row("t", "T")] }));
+    expect(one("section:not([inert]) .peek")).toBeNull();
   });
 });
 

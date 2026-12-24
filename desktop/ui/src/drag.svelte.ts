@@ -2,7 +2,8 @@
 import numbers from "./drag.json";
 import { dropped, isOutside, landing, markRow, rowFrom, scrolls, type Carried, type Place } from "./drop";
 import { hand } from "./hand.svelte";
-import type { Command, Row } from "./host";
+import { lifted as fingers } from "./touch";
+import type { Command, DragTold, Row } from "./host";
 
 type Send = (c: Command) => void;
 /** `row`: what it is beside or in: a row, or "favorites", "name" (the space's), "pin" (Drop to Pin) or "end". */
@@ -12,7 +13,8 @@ export const drag = $state<{
   id?: string; /** The list it comes from, and its place there. */ from?: string; at?: number;
   /** All that goes, in the list's order; and those with what is in them. */ rows: Row[]; own: ReadonlySet<string>;
   /** A tab, with a page of its own. */ tab?: Row; /** From another program, or a page. */ outside?: boolean; /** From another window of Cra. */ far?: boolean;
-  /** Its picture was taken: the row shows that it is on its way. */ lifted?: boolean; /** The pointer is over a list. */ listed?: boolean;
+  /** Its picture was taken: the row shows that it is on its way. */ lifted?: boolean; /** The pointer is over a list. */ listed?: boolean; /** Refused, it slides home. */ returns?: boolean;
+  /** The pointer has it over this window, or a finger, for which the system draws nothing. */ inside?: boolean; finger?: boolean; /** A link over a page, whose edges take it. */ link?: { url: string; title: string };
   over?: Over; /** [SidebarSplitHold] The two make a split, the dragged one on the left when `leading`. */ combine?: { row: string; leading: boolean };
 }>({ rows: [], own: new Set() });
 
@@ -36,16 +38,67 @@ export function nowhere() {
 export function endDrag() {
   nowhere();
   stopScrolling();
-  drag.id = drag.from = drag.at = drag.tab = drag.outside = drag.far = drag.lifted = drag.listed = undefined;
+  drag.id = drag.from = drag.at = drag.tab = drag.outside = drag.far = drag.lifted = drag.listed = drag.inside = drag.finger = drag.link = undefined;
   if (drag.rows.length) [drag.rows, drag.own] = [[], new Set()];
 }
 
 const inside = (row: Row): string[] => [row.id, ...row.children.flatMap(inside)];
 /** `rows`: with the others picked, in the list's order. */
 export function carry(id: string, rows: Row[], from?: string, at?: number) {
+  last = undefined;
   [drag.id, drag.from, drag.at, drag.rows, drag.own] = [id, from, at, rows, new Set(rows.flatMap(inside))];
   const row = rows.find((r) => r.id === id);
   drag.tab = row && !row.folder && !row.split ? row : undefined;
+}
+/** Who draws what follows the pointer (Ghost.svelte): as it is lifted, and as it goes home from where it was let go. */
+interface Painter { lifts: (event: DragEvent, node: HTMLElement) => void; /** A row of another window. */ adopts: (id: string) => void; follows: (at: Point) => void; returns: (id: string, at: Point) => void }
+interface Point { x: number; y: number }
+let painter: Painter | undefined;
+export function paints(by: Painter) { painter = by; return () => { painter = undefined; }; }
+/** Where the pointer is, and since when it is out of the window: Esc says it left, just before the end. */
+let last: (Point & { gone?: number }) | undefined, seen = 0;
+export function follows(event: DragEvent) {
+  last = { x: event.clientX, y: event.clientY };
+  seen = performance.now();
+  if (!drag.inside) [drag.inside, drag.finger] = [true, fingers()];
+  painter?.follows(last);
+}
+export function strays(event: DragEvent) {
+  if (event.relatedTarget) return;
+  if (last) last.gone = performance.now();
+  drag.inside = undefined;
+  // What isn't this window's: gone on to a page of it, which says so again, or elsewhere.
+  if (drag.far || drag.link) endDrag();
+}
+/** The engine: a page has what is dragged. A row of another window is the interface's to take, and a link at the page's edges. */
+export function pageHas(what: DragTold, find: (id: string) => Row | undefined) {
+  if (what.gone) {
+    // To the interface, over the page's edge, or out of the window.
+    const from = performance.now();
+    setTimeout(() => { if ((drag.far || drag.link) && seen < from) endDrag(); }, 100);
+  } else if (drag.id) return;
+  else if (what.row) comes(what.row, find);
+  else if (what.link) [drag.outside, drag.link] = [true, what.link];
+}
+function comes(id: string, find: (id: string) => Row | undefined) {
+  const row = find(id);
+  carry(id, row ? [row] : []);
+  drag.far = true;
+  painter?.adopts(id);
+}
+/** Nothing took it: its picture goes back to its row [NSDraggingSession.animatesToStartingPositionsOnCancelOrFail]. */
+function refused() { if (drag.id && !drag.far && last && (!last.gone || performance.now() - last.gone < 100)) painter?.returns(drag.id, last); }
+/** Over a part of the window that takes nothing: a row of ours may be let go there, and goes home, under no forbidding pointer. */
+export function overNothing(event: DragEvent) {
+  if (!drag.id || event.defaultPrevented) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+}
+export function dropsNowhere(event: DragEvent) {
+  if (!drag.id) return;
+  event.preventDefault();
+  refused();
+  endDrag();
 }
 /** A row's or a favorite's `dragstart`. */
 export function begin(event: DragEvent, row: Row, list: string, index: number, find: (id: string) => Row | undefined) {
@@ -58,6 +111,7 @@ export function begin(event: DragEvent, row: Row, list: string, index: number, f
   markRow(data, row.id);
   if (row.url) data.setData("text/uri-list", row.url);
   data.effectAllowed = "copyMove";
+  painter?.lifts(event, event.currentTarget as HTMLElement);
 }
 
 /** Ctrl, as everywhere on Windows and Linux, or Alt as on the Mac: a copy of the tab goes there [SidebarOptionDrop]. */
@@ -67,11 +121,8 @@ export function arrives(event: DragEvent, find: (id: string) => Row | undefined)
   const data = event.dataTransfer;
   if (drag.id || drag.outside) { if (data) data.dropEffect = drag.outside || copies(event) ? "copy" : "move"; return; }
   const id = rowFrom(data);
-  if (id) {
-    const row = find(id);
-    carry(id, row ? [row] : []);
-    drag.far = true;
-  } else if (isOutside(data)) drag.outside = true;
+  if (id) comes(id, find);
+  else if (isOutside(data)) drag.outside = true;
 }
 /** It went on without being let go here. */
 export function departs(event: DragEvent) {
@@ -149,6 +200,9 @@ export function overPlace(event: DragEvent, list: string, index: number, row: st
 export function land(event: DragEvent, send: Send) {
   event.preventDefault();
   const { id, over, combine, outside, tab, rows } = drag, data = event.dataTransfer;
+  // A click whose pointer slipped is a click still (#7).
+  const slips = !!tab && rows.length < 2 && (event.target as Element).closest?.<HTMLElement>("[data-row]")?.dataset.row === id;
+  if (!over && !combine && !slips) refused();
   endDrag();
   if (outside) {
     const got = over && data ? dropped(data) : undefined;
@@ -158,12 +212,12 @@ export function land(event: DragEvent, send: Send) {
   if (!id) return;
   if (combine || over?.split) send({ do: "combine", id, url: combine?.row ?? over!.list, on: !!combine?.leading });
   else if (over) send({ do: "moveItem", id, url: over.list, n: over.index, ...(copies(event) ? { on: true } : {}) });
-  // A click whose pointer slipped is a click still (#7).
-  else if (tab && rows.length < 2 && (event.target as Element).closest?.<HTMLElement>("[data-row]")?.dataset.row === id) send({ do: "selectTab", id });
+  else if (slips) send({ do: "selectTab", id });
 }
-/** [TabTearOff] a tab let go where nothing took it: the shell knows whether that is outside its windows. */
+/** The end of it, wherever. [TabTearOff] a tab let go where nothing took it: the shell knows whether that is outside its windows. */
 export function ends(event: DragEvent, row: Row, send: Send) {
   const tab = drag.tab?.id === row.id;
+  refused();
   endDrag();
   // Some Wayland desktops don't say where: it stays.
   if (tab && event.dataTransfer?.dropEffect === "none" && (event.screenX || event.screenY)) send({ do: "tearOff", id: row.id, x: event.screenX, y: event.screenY });

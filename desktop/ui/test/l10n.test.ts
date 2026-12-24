@@ -55,15 +55,16 @@ describe("the start", () => {
     expect(heard.length).toBe(2);
     expect(heard[1]!.loading).toBe(true);
   });
-  it("passes on what the engine tells of a touch pad's fingers and of the window", async () => {
+  it("passes on what the engine tells of a touch pad's fingers, of a drag and of the window", async () => {
     for (const language of [undefined, "fr"]) {
       const s = shell(language), told: unknown[] = [], tell: Record<string, (what: never) => void> = {};
       const from = (name: string) => (listener: (what: never) => void) => { tell[name] = listener; };
-      const host = await translated({ ...s.host, wheel: from("wheel"), window: from("window") });
+      const host = await translated({ ...s.host, wheel: from("wheel"), drag: from("drag"), window: from("window") });
       host.wheel?.((what) => told.push(what));
+      host.drag?.((what) => told.push(what));
       host.window!((what) => told.push(what));
-      for (const name of ["wheel", "window"]) tell[name]?.(name as never);
-      expect(told).toEqual(["wheel", "window"]);
+      for (const name of ["wheel", "drag", "window"]) tell[name]?.(name as never);
+      expect(told).toEqual(["wheel", "drag", "window"]);
     }
   });
   it("has the translations first in another language, and keeps them out of the state", async () => {
@@ -109,7 +110,7 @@ describe("the app's name", () => {
 });
 
 /** Text that is the same in every language, or that nobody reads. */
-const same = new Set(["Yor", "CRA", "CSS", "JS", "Aa", "Tab", "Ctrl", "yorbrowser.com", "Control", "Shift", "Alt", "Meta", "Enter", "Escape", "Windows", "Auto", "White", "Black", "button square", "button wide", "note in", "./App.svelte", "./CodeField.svelte"]);
+const same = new Set(["Yor", "My Yor Card.png", "CRA", "CSS", "JS", "Aa", "Tab", "Ctrl", "yorbrowser.com", "Control", "Shift", "Alt", "Meta", "Enter", "Escape", "Windows", "Auto", "White", "Black", "button square", "button wide", "note in", "./App.svelte", "./CodeField.svelte"]);
 const reads = (text: string) => { const s = text.replaceAll("%@", " ").trim(); return /[A-Z][a-z]|[a-z]{2,}\s+[a-z]{2,}|^[A-Z]{2,}/.test(s) && !/^(?:[a-z0-9]+(?:[-_.:/][A-Za-z0-9]*)*|[A-Za-z0-9]*[a-z][A-Z][A-Za-z0-9]*|[a-z][\w+.-]*:\S*)$/.test(s); };
 type Node = { type: string; start: number; end: number; [key: string]: unknown };
 

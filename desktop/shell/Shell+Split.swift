@@ -232,9 +232,9 @@ extension Shell {
             return act(name, onPane: id)
         // The dragged tab `id` at (`x`, `y`) in the panes' area; nowhere once it leaves them.
         case .paneDrag:
-            guard let x = command.x, let y = command.y, let id = command.id else { closeRoom(); break }
-            showBeforePress(id)
-            let drop = proposal(for: id, x: x, y: y)
+            guard let x = command.x, let y = command.y, command.id != nil || command.url != nil else { closeRoom(); break }
+            if let id = command.id { showBeforePress(id) }
+            let drop = proposal(for: command.id, x: x, y: y)
             guard drop != paneDrop else { break }
             // Told first where the page is alone: it slides from there.
             if panesState == nil { makesRoom = true; shared.publish() }
@@ -243,7 +243,8 @@ extension Shell {
             paneDrop = drop
         case .paneDrop:
             defer { (paneDrop, makesRoom) = (nil, false) }
-            guard let id = command.id, let split, let target = paneDrop else { closeRoom(); return false }
+            guard let id = command.id else { return dropOnPanes(link: command) }
+            guard let split, let target = paneDrop else { closeRoom(); return false }
             swapped = nil
             // A tab of another space, on another profile, loads its page anew here.
             return moving([id], toSpace: store.focusedSpaceID) { [weak self] in
@@ -315,9 +316,23 @@ extension Shell {
         return true
     }
 
-    private func proposal(for id: UUID, x: Double, y: Double) -> SplitDropProposal.Target? {
-        guard let split, store.item(id)?.isTab == true, !split.ids.contains(id) else { return nil }
-        return split.proposal(x: x, y: y, sidebarSide: sidebarVisible, sidebarOn: store.settings.sidebarSide)
+    /// No `id`: a link.
+    private func proposal(for id: UUID?, x: Double, y: Double) -> SplitDropProposal.Target? {
+        guard let split else { return nil }
+        if let id { guard store.item(id)?.isTab == true, !split.ids.contains(id) else { return nil } }
+        return split.proposal(x: x, y: y, sidebarSide: sidebarVisible, sidebarOn: store.settings.sidebarSide, link: id == nil)
+    }
+
+    /// A link let go: in the room it opened, or in a new tab where no page shows (`PageSplitDrop.openInNewTab`).
+    private func dropOnPanes(link command: ShellCommand) -> Bool {
+        guard let tab = tab(of: command) else { closeRoom(); return false }
+        guard let split else {
+            guard store.selectedTabID == nil else { return false }
+            store.createTab(url: tab.url, title: tab.title, select: true, window: window, fresh: true)
+            return true
+        }
+        guard let target = paneDrop else { closeRoom(); return false }
+        return SplitDropEdit.drop(.link(tab), at: target, panes: split.ids, splitOrientation: split.data.orientation, store: store, window: window) != nil
     }
 
     private func divide(_ command: ShellCommand) -> Bool {

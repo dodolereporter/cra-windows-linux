@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import { core, css, mac, number } from "./mac";
 
 describe("Settings ▸ Shortcuts [ShortcutKeyCap]", () => {
+  it("a menu over a page that can't be blurred shows none of its words", () => {
+    expect(css("Menu.svelte", ".menu")).toContain("--fill: light-dark(rgb(246 246 246), rgb(40 40 42));");
+  });
   it("has the Mac's big keys, its rule and its way to the basics", () => {
     const pane = mac("Settings/ShortcutsPane"), of = (s: string) => css("Settings.svelte", s);
     expect(pane).toContain(".frame(width: 64, height: 64)");

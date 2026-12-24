@@ -36,6 +36,7 @@
 #include "cra_desktop/blocking.h"
 #include "cra_desktop/cra_layout.h"
 #include "cra_desktop/cra_view.h"
+#include "cra_desktop/drag_picture.h"
 #include "cra_desktop/easel_live.h"
 #include "cra_desktop/install_hook.h"
 #include "cra_desktop/install_prompt.h"
@@ -314,6 +315,7 @@ void Install() {
   g_is_cra = [](const BrowserWindowInterface* browser) { return CraView::ShowingFor(browser) != nullptr; };
   g_page_window = &CraView::PageWindow;
   g_page_menu_built = &BuildPageMenu;
+  g_page_dragged_over = &PageDraggedOver;
   g_menu_comes_up = &MenuComesUp;
   g_starts_away = &WindowsStartAway;
   g_page_menu_command = &RunPageMenu;

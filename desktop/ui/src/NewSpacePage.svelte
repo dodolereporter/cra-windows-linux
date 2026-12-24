@@ -158,7 +158,7 @@
   .stacked .pill { position: absolute; left: 8px; right: 8px; top: 29px; height: 23px; margin: 0; }
   .stacked .pill span { flex: 1; }
   footer { flex: none; margin-top: auto; padding-top: 12px; text-align: center; }
-  .create { width: 100%; height: 35.5px; border-radius: 8px; background: var(--fill); color: #fff; font-size: 12.5px; font-weight: 600; }
+  .create { width: 100%; text-align: center; height: 35.5px; border-radius: 8px; background: var(--fill); color: #fff; font-size: 12.5px; font-weight: 600; }
   .create:disabled { background: color-mix(in srgb, var(--fill) 42%, transparent); color: rgb(255 255 255 / 0.45); }
   .create:active:not(:disabled) { scale: 0.98; }
   .cancel { height: 20px; margin: 12.5px 0 14px; font-size: 12px; font-weight: 500; opacity: 0.6; }

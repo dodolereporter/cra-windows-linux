@@ -11,6 +11,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # python3 -I leaves the script's folder out
 import boost_tint  # noqa: E402
+import drag_edits  # noqa: E402
 import glass_edits  # noqa: E402
 import mac_patches  # noqa: E402
 import page_edits  # noqa: E402
@@ -546,7 +547,7 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
      '        "//chrome/browser:chrome_process_singleton",\n        "//chrome/browser:process_singleton",\n        "//cra_desktop",\n'),
     ("chrome/BUILD.gn", '      "//chrome/browser/win/isolated_browser:isolated_browser_support",\n      "//chrome/chrome_elf",\n',
      '      "//chrome/browser/win/isolated_browser:isolated_browser_support",\n      "//chrome/chrome_elf",\n      "//cra_desktop",\n'),
-] + yor_name.EDITS + boost_tint.edits() + page_edits.EDITS + webext_edits.EDITS + safe_browsing_edits.EDITS
+] + yor_name.EDITS + boost_tint.edits() + page_edits.EDITS + drag_edits.EDITS + webext_edits.EDITS + safe_browsing_edits.EDITS
 
 
 def chromes(src: pathlib.Path, name: str) -> str:

@@ -17,6 +17,8 @@ export interface Row {
   live?: { icon?: string; busy?: boolean; warning?: { symbol: string; help: string }; help: string; status?: { text: string; url?: string }; menuTitle: string; menu: LiveMenuRow[][] };
   /** A live folder's tab: its plugin, whose icon it shows; and the line under a title. */
   liveIcon?: string; subtitle?: string;
+  /** The page of the Peek it opened. */
+  peek?: string;
   /** An easel, which the interface draws: it has no address. */
   easel?: boolean;
   /** Its own icon, a PNG in base64; `inked`: black, light in a dark space. */
@@ -38,7 +40,7 @@ export interface Row {
 export interface LiveMenuRow { title: string; action?: string; name?: string; value?: string; id?: string; on?: boolean; off?: boolean; note?: boolean; under?: LiveMenuRow[][] }
 export interface Palette {
   dark: boolean; ground: string; /** In a window that isn't in front, for a theme with no `glass`. */ resting?: string; grain?: { texture: string; opacity: number; blend: "multiply" | "screen" | "hard-light" }; /** Where the desktop shows through [DesktopGlass]. */ glass?: { blurred: string; sharp?: string; resting: string }; ink: string; secondaryInk: string; hover: string; selected: string; separator: string; pill: string;
-  pillHover: string; address: string; placeholder: string; sectionTitle: string; /** [ArcMenuTones] the + menu's, light or dark as the window. */ menu?: { fill: string; hover: string; separator: string; shortcut: string; disabled: string; ink: string }; /** [ToastTones] */ toast?: { fill: string; top: string; bottom: string; ink: string }; clear: string; rowGlyph: string; rowClose: string; badge: string; emptyCard: string; cardInk: string; cardStar: string; cardEdge: string; tipFill: string; tipEdge: string; tipTitle: string; tipCap: string; tipGlyph: string; tipCapEdge: string; addFill: string; addInk: string; railLines: string; railInside: string; folderTint: string; folderFill: string; folderBack: string; floatingDark: boolean;
+  pillHover: string; address: string; placeholder: string; sectionTitle: string; /** [ArcMenuTones] the + menu's, light or dark as the window. */ menu?: { fill: string; hover: string; separator: string; shortcut: string; disabled: string; ink: string }; /** [BannerTones] the cards above its foot. */ banner?: { title: string; secondary: string; tertiary: string; accent: string; icon: string; hoverIcon: string; heart: string; tile: string }; /** [ToastTones] */ toast?: { fill: string; top: string; bottom: string; ink: string }; clear: string; rowGlyph: string; rowClose: string; badge: string; emptyCard: string; cardInk: string; cardStar: string; cardEdge: string; tipFill: string; tipEdge: string; tipTitle: string; tipCap: string; tipGlyph: string; tipCapEdge: string; addFill: string; addInk: string; railLines: string; railInside: string; folderTint: string; folderFill: string; folderBack: string; floatingDark: boolean;
 }
 /** SpaceIcon: `symbol` is an SF Symbol's name, `image` a PNG in base64, `tinted` in the theme's ink. */
 export interface IconOf { emoji: string; symbol?: string; image?: string; tinted?: boolean }
@@ -113,7 +115,7 @@ export interface PinShortcut { id: string; name: string; detail: string; keys: s
 export interface ShortcutRow { id: string; name: string; /** What it does. */ detail: string; keys: string[]; custom: boolean; priority: string; /** Whose its keys are too, in words. */ conflict?: string }
 export type LibraryPage = "media" | "downloads" | "easels" | "spaces" | "boosts" | "archive";
 export type LibraryAct = "open" | "show" | "leave" | "search" | "more" | "filter" | "chip" | "restore" | "preview" | "view" | "remove" | "copyLink" | "openFolder" | "moveSpace"
-  | "easelOpen" | "easelShare" | "easelDelete" | "mediaOn" | "mediaClosed" | "mediaFolder" | "mediaOpen" | "mediaCopy" | "mediaShow" | "mediaHide";
+  | "easelOpen" | "easelShare" | "easelDelete" | "mediaOn" | "mediaClosed" | "mediaFolder" | "mediaOpen" | "mediaCopy" | "mediaShow" | "mediaHide" | "mediaDrag";
 export interface LibraryRow { id: string; title: string; detail: string; url?: string; download?: Download; tip?: string }
 /** Library ▸ Media (Shell+Media.swift): its folders on every page, its files on its own. */
 export interface MediaFile { path: string; name: string; video: boolean; age: string; stamp: number; cloud?: boolean }
@@ -334,7 +336,7 @@ export interface ShellState {
   icons?: Record<string, number>;
   slide?: { n: number; curve: number[] };
   peek?: PeekState;
-  update?: UpdateState; updateCard?: { title: string; subtitle: string };
+  update?: UpdateState; updateCard?: { title: string; subtitle: string; /** "Yor updated!" has them in the place of a subtitle. */ rows?: { id: "whatsNew" | "sponsor" | "star"; title: string }[] };
   page?: PageExtras;
   /** The Boost editor (Shell+Boosts.swift), and whether the page has one on. */
   boost?: BoostState; boosted?: boolean;
@@ -421,7 +423,9 @@ export interface CaptionLook {
 }
 /** The desktop's, in its order; `ink`: what its glyphs are made of, unless it paints them. */
 export interface CaptionsTold { restored?: CaptionLook[]; maximized?: CaptionLook[]; ink?: "dark" | "light" }
-export interface WindowTold { active: boolean; maximized: boolean; hovered: string; pressed: string; behind?: "opaque" | "sharp" | "blurred"; blurs?: boolean }
+export interface WindowTold { active: boolean; maximized: boolean; hovered: string; pressed: string; behind?: "opaque" | "sharp" | "blurred"; blurs?: boolean; /** It can take the system's picture of a drag away. */ carries?: boolean }
+/** What of a drag a page has: a row of another window, a link; `gone`: no longer. And that the system's picture stays after all. */
+export interface DragTold { row?: string; link?: { url: string; title: string }; gone?: boolean; stays?: boolean }
 /** DesktopSidePanels.Shown: `pages` is what the pages need beside it. */
 export interface SidePanelState { key: string; name: string; icon?: string; width: number; pages: number }
 /** The home page (Shell+Home.swift): places are x, y, width, height in the card. */
@@ -670,8 +674,12 @@ export type Command =
   /** Does `title` to a pane: its bar's buttons and its menu. */
   | { do: "paneAct"; id: string; title: string }
   /** The tab `id` over the panes at (`x`, `y`), or no more; then let go there. */
-  | { do: "paneDrag"; id: string; x?: number; y?: number }
-  | { do: "paneDrop"; id: string }
+  | { do: "paneDrag"; id?: string; /** A link. */ url?: string; x?: number; y?: number }
+  /** To the engine: the picture for the file dragged next is this part of the window. */
+  | { do: "dragFrom"; at: number[][]; corner: number }
+  /** To the engine: what is dragged is drawn here, over this window. */
+  | { do: "carry"; on: boolean }
+  | { do: "paneDrop"; id?: string; url?: string; name?: string; text?: string }
   /** What happens to the Peek `id`, and its bar's buttons (`on`: Expand with Ctrl held). */
   | { do: "peek"; id: string; title: string; on?: boolean; x?: number; y?: number }
   /** `title` done to this Little Window; `url` is the space it opens in. */
@@ -727,12 +735,14 @@ export interface Host {
   captions?(told: (look: CaptionsTold) => void): void;
   /** A touch pad's fingers come down or leave it, or a mouse's wheel turns. */
   wheel?(told: (what: WheelTold) => void): void;
+  /** A drag over a page. */
+  drag?(told: (what: DragTold) => void): void;
 }
 
 declare global {
   interface Window {
     /** The engine (engine/chromium/cra_desktop), at chrome://yor; it calls onState. */
-    craEngine?: { send(json: string): void; onState?: (json: string) => void; onWindow?: (json: string) => void; onButtons?: (json: string) => void; onWheel?: (json: string) => void };
+    craEngine?: { send(json: string): void; onState?: (json: string) => void; onWindow?: (json: string) => void; onButtons?: (json: string) => void; onWheel?: (json: string) => void; onDrag?: (json: string) => void };
     chrome?: { send?: (message: string, args: string[]) => void };
   }
 }
@@ -750,5 +760,6 @@ export function engineHost(): Host | undefined {
     window: (told) => { engine.onWindow = (json) => told(JSON.parse(json) as WindowTold); },
     captions: (told) => { engine.onButtons = (json) => told(JSON.parse(json) as CaptionsTold); },
     wheel: (told) => { engine.onWheel = (json) => told(JSON.parse(json) as WheelTold); },
+    drag: (told) => { engine.onDrag = (json) => told(JSON.parse(json) as DragTold); },
   };
 }
