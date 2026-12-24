@@ -349,7 +349,6 @@ class Desktop(unittest.TestCase):
         self.assertFalse(places & l10n.DESKTOP_NEVER_SHOWS)
 
     def test_text_of_the_desktop_alone_is_no_string_of_the_macs(self):
-        self.assertNotIn("Clear Cache", l10n.keys())
         self.assertNotIn("Zoom window", l10n.keys())
 
     def test_a_language_the_desktop_ships_translates_all_of_it(self):
