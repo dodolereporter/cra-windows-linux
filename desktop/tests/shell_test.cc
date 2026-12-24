@@ -457,6 +457,12 @@ void Settings() {
   orders.clear();
   Expect(Send("{\"do\":\"setSetting\",\"title\":\"searchEngine\",\"url\":\"dict\"}") && Has("\"blocked\":{") && Has("Takeover") && Has("\"value\":\"google.com\"") && orders.empty(), "which is asked about first");
   Expect(Send("{\"do\":\"engine\",\"title\":\"turnOff\"}") && orders.find("turnOffExtension") != std::string::npos && Has("\"value\":\"dict\"") && !Has("\"blocked\":{"), "then turned off");
+  // The sites Tab searches by themselves, each with an address that can be changed (Discussion #2190).
+  Expect(Has(R"({"address":"https://www.youtube.com/results?search_query=%s","host":"youtube.com","name":"YouTube"})"), "the sites Tab searches");
+  Expect(Send(R"({"do":"engine","title":"site","url":"https://tube.example/find?q=%s","keyword":"youtube.com"})") && Has(R"({"address":"https://tube.example/find?q=%s","changed":true,"host":"youtube.com","name":"YouTube"})") && Has("\"taken\":3"), "one changed");
+  Expect(Send(R"({"do":"engine","title":"site","url":"https://tube.example/","keyword":"youtube.com"})") && Has("\"problem\":") && !Has("\"taken\":4"), "not without a place for the words");
+  Expect(!Send(R"({"do":"engine","title":"site","url":"https://a.example/?q=%s","keyword":"nowhere.example"})"), "nor one there isn't");
+  Expect(Send(R"({"do":"engine","title":"siteReset","keyword":"youtube.com"})") && !Has("tube.example/find"), "and back");
   Expect(Send("{\"do\":\"engine\",\"title\":\"remove\",\"id\":\"" + own + "\"}") && !Has("\"address\":\"https://dict.example"), "and removed");
   Expect(Send("{\"do\":\"setSetting\",\"title\":\"searchEngine\",\"url\":\"duckduckgo.com\"}"), "back to another");
   Expect(!Send("{\"do\":\"setSetting\",\"title\":\"searchEngine\",\"url\":\"altavista\"}"), "of those there are");
@@ -1817,6 +1823,7 @@ void Import() {
   const std::string given = orders.substr(at, orders.find('\n', at) - at);
   const auto gave = [&](const char* text) { return given.find(text) != std::string::npos; };
   Expect(gave("correct horse") && gave("b\xC3\xA4tterie staple, of more than one block") && !gave("lost.example") && !gave("never.example"), "the passwords that open");
+  Expect(gave("\\\"scheme\\\":1") && gave("\\\"scheme\\\":0"), "each for its kind of sign-in, a page's form or the browser's own box");
   Expect(gave("\\\"name\\\":\\\"session\\\"") && gave("\\\"value\\\":\\\"in\\\"") && gave("\\\"value\\\":\\\"here\\\"") && !gave("past") && !gave("partitioned"), "and the cookies still good");
   Expect(Ordered("\"do\":\"importIcons\"") && Ordered("https://example.com/docs"), "the icons");
   const size_t id = given.find("\"id\":\"") + 6;
@@ -2393,6 +2400,7 @@ void Update(const std::string& what) {
 #include "address_checks.inc"
 #include "system_checks.inc"
 #include "library_checks.inc"
+#include "follow_more_checks.inc"
 
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "";
@@ -2471,6 +2479,16 @@ int main(int argc, char** argv) {
       BarOverTabs();
       PastSearches();
       SpaceSearches();
+      FolderOfPicks();
+      ReloadTwice();
+      SwitcherFollows();
+      ControlsOfATab();
+      ReopensATab();
+      EveryAction();
+      MediaIntroduction();
+      TypedToLittle();
+      FadedSplits();
+      HistoryFromIncognito();
     } else if (mode == "reading") {
       Reading();
       Follow();

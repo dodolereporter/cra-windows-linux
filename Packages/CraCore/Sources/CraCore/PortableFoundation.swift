@@ -322,7 +322,22 @@ public final class RelativeDateTimeFormatter {
     public func localizedString(for date: Date, relativeTo reference: Date) -> String {
         let past = date < reference
         let (from, to) = past ? (date, reference) : (reference, date)
-        let c = calendar.dateComponents([.year, .month, .weekOfMonth, .day, .hour, .minute, .second], from: from, to: to)
+        return words(calendar.dateComponents([.year, .month, .weekOfMonth, .day, .hour, .minute, .second], from: from, to: to), past: past)
+    }
+
+    /// The largest unit `components` has; a negative one is in the past.
+    public func localizedString(from components: DateComponents) -> String {
+        var size = components
+        var past = false
+        for unit in [Calendar.Component.year, .month, .weekOfMonth, .day, .hour, .minute, .second] {
+            guard let value = components.value(for: unit), value != 0 else { continue }
+            if value < 0 { past = true }
+            size.setValue(abs(value), for: unit)
+        }
+        return words(size, past: past)
+    }
+
+    private func words(_ c: DateComponents, past: Bool) -> String {
         let units: [(Int?, String, String?)] = [
             (c.year, "year", "next year"), (c.month, "month", "next month"),
             (c.weekOfMonth, "week", "next week"), (c.day, "day", "tomorrow"),

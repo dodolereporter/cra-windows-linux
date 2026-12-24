@@ -32,7 +32,7 @@ import Testing
         it.data = moved.data
         #expect(it.frames[a]?.width == 600)
         #expect(try #require(it.dragging(0, by: -95)).snapped)
-        it.data = it.evened
+        it.data = try #require(it.dragging(0, by: nil)).data
         #expect(it.frames[a]?.width == 500)
         #expect(it.dragging(1, by: 5) == nil)
         // Down makes the top pane of a stacked split taller.
@@ -48,7 +48,18 @@ import Testing
         let sideways = grid.dividers.firstIndex(where: \.sideways) ?? -1
         grid.data = try #require(grid.dragging(sideways, by: 60)).data
         #expect(grid.frames[c]?.width == 560)
-        #expect(grid.evened.grid == nil)
+        grid.data = try #require(grid.dragging(sideways, by: nil)).data
+        #expect(grid.frames[c]?.width == 500)
+
+        // Only the two beside the divider change (#2320).
+        var row = split([a, b, c])
+        row.data = try #require(row.dragging(1, by: 90)).data
+        let first = row.frames[a]?.width
+        row.data = try #require(row.dragging(0, by: 40)).data
+        let last = row.frames[c]?.width
+        #expect(first != row.frames[a]?.width)
+        row.data = try #require(row.dragging(0, by: nil)).data
+        #expect(row.frames[a]?.width == row.frames[b]?.width && row.frames[c]?.width == last)
 
         var stacks = split([a, b, c]) { $0.data.stacks = SplitLayoutPreset.mainLeft.stacks([a, b, c]) }
         #expect(stacks.lines == [[a], [b, c]])

@@ -250,8 +250,9 @@ extension Shell {
         }
         guard let n = command.n, split.dividers.indices.contains(n) else { return false }
         if command.title == "even" {
+            guard let evened = split.dragging(n, by: nil) else { return false }
             slides(PaneSlide.even)
-            write(split.evened, to: id)
+            write(evened.data, to: id)
             return true
         }
         // From where the drag began, so the snap doesn't hold the divider.
@@ -271,7 +272,7 @@ extension Shell {
     }
 
     /// A pane's bar and its menu.
-    private func act(_ name: String, onPane id: UUID) -> Bool {
+    func act(_ name: String, onPane id: UUID) -> Bool {
         let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
         // Everything on a bar acts on its own pane, which takes the focus.
         if name != "close", store.selectedTabID != id { store.selectTab(id) }

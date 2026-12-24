@@ -109,12 +109,12 @@ export interface PinShortcut { id: string; name: string; detail: string; keys: s
 export interface ShortcutRow { id: string; name: string; /** What it does. */ detail: string; keys: string[]; custom: boolean; priority: string; /** Whose its keys are too, in words. */ conflict?: string }
 export type LibraryPage = "media" | "downloads" | "easels" | "spaces" | "boosts" | "archive";
 export type LibraryAct = "open" | "show" | "leave" | "search" | "more" | "filter" | "chip" | "restore" | "preview" | "view" | "remove" | "copyLink" | "openFolder" | "moveSpace"
-  | "easelOpen" | "easelShare" | "easelDelete" | "mediaOn" | "mediaFolder" | "mediaOpen" | "mediaCopy" | "mediaShow" | "mediaHide";
+  | "easelOpen" | "easelShare" | "easelDelete" | "mediaOn" | "mediaClosed" | "mediaFolder" | "mediaOpen" | "mediaCopy" | "mediaShow" | "mediaHide";
 export interface LibraryRow { id: string; title: string; detail: string; url?: string; download?: Download; tip?: string }
 /** Library ▸ Media (Shell+Media.swift): its folders on every page, its files on its own. */
 export interface MediaFile { path: string; name: string; video: boolean; age: string; stamp: number; cloud?: boolean }
 export interface MediaMenuRow { action: LibraryAct; title: string }
-export interface MediaState { enabled: boolean; folders: { id: string; title: string; on: boolean }[]; files: MediaFile[]; pictureMenu: MediaMenuRow[][]; videoMenu: MediaMenuRow[][] }
+export interface MediaState { enabled: boolean; /** Its introduction was closed. */ closed?: boolean; folders: { id: string; title: string; on: boolean }[]; files: MediaFile[]; pictureMenu: MediaMenuRow[][]; videoMenu: MediaMenuRow[][] }
 /** A Boost in the Library and in the Site Control Center (CraCore's DesktopBoosts.Row). */
 export interface BoostRow { id: string; name: string; host: string; on: boolean; builtIn: boolean; canShare: boolean }
 /** CraCore's DesktopBoostEditor.State; the wheel's places are from its middle. */
@@ -128,7 +128,7 @@ export interface BoostPick { x: number; y: number; rows: { action: string; title
 export interface BoostState { editor: BoostEditorState; shelf?: Record<"bar" | "separator" | "cream" | "creamHover" | "ink" | "text", string>; pick?: BoostPick }
 /** What an easel has on it, as drawn (CraCore's DesktopEaselEditor.Drawn). */
 export interface EaselItem {
-  id: string; kind: "text" | "ellipse" | "rectangle" | "arrow" | "freehand" | "image" | "link" | "capture"; frame: Place; colour: string; text?: string; size?: number; style?: "standard" | "serif" | "wide" | "mono"; fixed?: boolean;
+  id: string; kind: "text" | "ellipse" | "rectangle" | "arrow" | "freehand" | "image" | "link" | "capture"; frame: Place; colour: string; text?: string; size?: number; style?: "standard" | "serif" | "wide" | "mono"; fixed?: boolean; /** A circle or rectangle without its fill. */ outlined?: boolean;
   /** x and y in turn: an arrow with its two flares, or a stroke. */
   points?: number[]; file?: string; icon?: string; alt?: string; url?: string; title?: string; video?: boolean; live?: boolean;
   buttons?: { name: "open" | "showLive" | "showScreenshot"; title: string; at: Place }[];
@@ -140,7 +140,7 @@ export interface EaselState {
   board: {
     id: string; title: string; titleStyle?: EaselItem["style"]; titleSize: number; items: EaselItem[]; tool: string; picked: string[]; resizes: boolean; titlePicked: boolean; typing?: string;
     band?: Place; preview?: EaselItem; guides: { vertical: boolean; at: number; from: number; to: number }[]; space?: { y: number; line: boolean; moves: string[] };
-    picker?: { box: Place; rows: { shade: string; colour: string; name: string; on?: boolean }[][] };
+    picker?: { box: Place; rows: { shade: string; colour: string; name: string; on?: boolean }[][]; /** Filled and Outline show too; none for some of each. */ fills?: boolean; outlined?: boolean };
     look: Record<"canvas" | "peek" | "ink" | "bar" | "glyph" | "picked" | "hover" | "line" | "pill" | "pillText" | "pillStep", string>;
     menu?: { n: number; x: number; y: number; groups: EaselMenuRow[][] }; zoom?: { n: number; to: "zoomIn" | "zoomOut" | "resetZoom" };
   };
@@ -164,6 +164,10 @@ export interface LibraryState {
 }
 export interface EnginesState {
   list: { id: string; name: string; keyword: string; address: string }[];
+  /** What Tab searches by itself; `changed`: at another address than Cra's. */
+  sites: { name: string; host: string; address: string; changed?: boolean }[];
+  /** The site `problem` is about. */
+  problemHost?: string;
   problem?: string;
   /** For an address with no %s. */
   hint: string;
@@ -255,7 +259,7 @@ export interface ThemeEditorState {
   light: boolean; knobs: { colour: string; x: number; y: number }[]; hex: string; canAdd: boolean; canRemove: boolean; appearance: string; page: number; pages: string[][][];
   controls: boolean; intensity: number; wave: number; thumb: number[]; noise: number; lit: boolean[]; grain?: { texture: string; opacity: number; size: number };
 }
-export interface SwitcherState { cards: { id: string; title: string; url?: string; icon?: string; inked?: boolean; space?: IconOf & { title: string }; /** A split's: where their pictures are in the card's frame. */ panes?: { id: string; url?: string; icon?: string; inked?: boolean; x: number; width: number }[] }[]; selected: number; dark: boolean; highlight: string }
+export interface SwitcherState { cards: { id: string; title: string; url?: string; icon?: string; inked?: boolean; space?: IconOf & { title: string }; /** A split's: where their pictures are in the card's frame. */ panes?: { id: string; url?: string; icon?: string; inked?: boolean; x: number; width: number }[] }[]; selected: number; /** The cards after one that closed come from so many places to the right. */ slide?: { n: number; places: number[]; ms: number; curve: number[] }; dark: boolean; highlight: string }
 /** The updater's window (CraCore's DesktopUpdate.Window); `progress`: -1 while how much there is isn't known. */
 export interface UpdateState {
   version: string; status: string; button?: { title: string; action: string }; plain?: { title: string; action: string };
@@ -562,6 +566,8 @@ export type Command =
   | { do: "importing"; title: string; url?: string; name?: string; n?: number; on?: boolean }
   /** A command of the Mac's KeyBindingRegistry, by its id. */
   | { do: "perform"; title: string }
+  /** Reload pressed with the middle button (`n`: 1), Ctrl (`on`) or Shift (`back`): the tab twice. */
+  | { do: "reloadClick"; id?: string; n: number; on?: boolean; back?: boolean }
   /** A row's menu (Shell+Menu.swift); `url` is the space it goes to. */
   | { do: "act"; id: string; title: string; url?: string }
   /** Done on the easel in the page `id`; "shrunk": a picture of `easelShrink`, for no page. */
@@ -680,7 +686,7 @@ export type Command =
   /** Its edge: "begin", "drag" `x` from there at `y` px/s, "end", or "reset" to its default. */
   | { do: "sidebarResize"; title: string; x?: number; y?: number }
   /** A key with the ring on a row, and what ends it. */
-  | { do: "engine"; title: "add" | "edit" | "remove" | "clear" | "turnOff" | "cancel"; id?: string; url?: string; name?: string; keyword?: string }
+  | { do: "engine"; title: "add" | "edit" | "remove" | "clear" | "turnOff" | "cancel" | "site" | "siteReset"; id?: string; url?: string; name?: string; keyword?: string }
   | { do: "library"; title: LibraryAct; id?: string; url?: string; on?: boolean; n?: number }
   /** `title` done to the Boost `id`, or to the open editor. */
   | { do: "boost"; title: string; id?: string; url?: string; n?: number; x?: number; y?: number; on?: boolean }

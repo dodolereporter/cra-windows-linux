@@ -151,8 +151,7 @@ extension Shell {
         case "newSpace":
             leaveLibrary()
             makingSpace = true
-        case "newFolder":
-            renaming = store.settings.folderCards ? store.newGroup(inSpace: space) : store.newFolder(inSpace: space)?.id
+        case "newFolder": newFolder(in: space)
         case "closeTab":
             switch FileMenu.closeTab(commandBarOpen: commandBar.isOpen, tabSelected: current != nil, barInPage: home.searches) {
             case .commandBar: commandBar.close()
@@ -244,7 +243,7 @@ extension Shell {
         case "languageSettings": store.createTab(url: BrowserLanguages.settingsPage)
         case "clearBrowsingData": store.createTab(url: BrowsingDataClear.pageURL)
         case "manageExtensions": store.createTab(url: "chrome://extensions")
-        case HistoryPage.action: store.createTab(url: HistoryPage.url)
+        case HistoryPage.action: viewHistory()
         case "openLibrary": openLibrary(nil, toggle: true)
         case "viewDownloads": openLibrary(.downloads, toggle: true)
         case "showArchive": openLibrary(.archive, toggle: false)

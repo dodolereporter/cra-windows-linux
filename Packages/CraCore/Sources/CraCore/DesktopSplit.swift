@@ -106,29 +106,21 @@ public struct DesktopSplit: Equatable {
     }
 
     /// The split after divider `index` moved `delta` points (right or down) from where `self` has it, and whether it snapped.
-    public func dragging(_ index: Int, by delta: Double) -> (data: SplitData, snapped: Bool)? {
+    /// Nil, a double-click on it: the two beside it get the same size and the others keep theirs, as in Arc.
+    public func dragging(_ index: Int, by delta: Double?) -> (data: SplitData, snapped: Bool)? {
         var out = data
         let dividers = result().dividers
         guard dividers.indices.contains(index) else { return nil }
-        let snapped: Bool
+        let snapped: Bool, delta = delta.map { CGFloat($0) }
         switch shape() {
         case .row(let l):
-            let moved = l.dragging(dividerAfter: index, by: CGFloat(delta))
+            let moved = l.dragging(dividerAfter: index, by: delta)
             out.widthFactors = moved.factors.mapValues(Double.init)
             snapped = moved.snapped
-        case .grid(let l): (out.grid, snapped) = { ($0.factors, $0.snapped) }(l.draggingSnap(dividers[index], by: CGFloat(delta)))
-        case .stacks(let l): (out.stacks, snapped) = { ($0.stacks, $0.snapped) }(l.draggingSnap(dividers[index], by: CGFloat(delta)))
+        case .grid(let l): (out.grid, snapped) = { ($0.factors, $0.snapped) }(l.draggingSnap(dividers[index], by: delta))
+        case .stacks(let l): (out.stacks, snapped) = { ($0.stacks, $0.snapped) }(l.draggingSnap(dividers[index], by: delta))
         }
         return (out, snapped)
-    }
-
-    /// Equal shares: a divider's double-click.
-    public var evened: SplitData {
-        var out = data
-        if let stacks { out.stacks = SplitStackLayout.evened(stacks) }
-        else if showsGrid { out.grid = nil }
-        else { out.widthFactors = Dictionary(uniqueKeysWithValues: ids.map { ($0, 1 / Double(max(1, ids.count))) }) }
-        return out
     }
 
     /// What letting a tab go at (`x`, `y`) would do, from what is proposed now (`drop`).

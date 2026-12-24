@@ -12,6 +12,12 @@ describe("Settings ▸ Shortcuts [ShortcutKeyCap]", () => {
     expect(of(".line + .line::before")).toContain("left: 24px; right: 24px;");
     expect(of(".basics")).toContain("height: 36px;");
   });
+  it("a chip being recorded sends out Arc's ring [ShortcutChipRipple]", () => {
+    const m = core("ShortcutChipRipple"), file = readFileSync("src/Settings.svelte", "utf8"), n = (name: string) => number(m, name);
+    expect(file).toContain(`animation: ring ${n("period")}s ${n("wait")}s infinite;`);
+    expect(file).toContain(`opacity: ${n("strength")}; animation-timing-function`);
+    expect(file).toContain(`${Math.round((n("duration") / n("period")) * 1e5) / 1e3}%, 100% { inset: ${-1 - n("reach")}px;`);
+  });
 });
 
 describe("under the pointer, as the Mac measured Arc", () => {
@@ -22,6 +28,12 @@ describe("under the pointer, as the Mac measured Arc", () => {
     expect(of(".more:hover, button.secure:hover")).toBe(`scale: ${number(m, "footerHoverScale")};`);
     expect(of(".more:active, button.secure:active")).toContain(`scale: ${number(m, "footerPressedScale")};`);
     expect(of(".pin")).toContain(`rgb(0 0 0 / ${number(m, "badgeOpacity")}), rgb(255 255 255 / ${number(m, "badgeOpacity")})`);
+  });
+  it("site controls: what brightens eases, and a boost's name makes room for its chevron [SiteRowTitle]", () => {
+    const m = core("SiteRowTitle"), of = (selector: string) => css("SiteControls.svelte", selector), time = number(core("SiteControlCenterMotion"), "duration");
+    expect(of(".tile, .edit, .secure, .more")).toBe(`transition: background ${time}s ease-in-out, opacity ${time}s ease-in-out;`);
+    expect(of(".boost .text")).toContain(`width: ${number(m, "restWidth")}px;`);
+    expect(of(".boost:has(.edit):hover .text")).toBe(`width: ${number(m, "hoverWidth")}px;`);
   });
   it("a setting's name keeps to its line", () => expect(css("SiteControls.svelte", ".switch > span")).toContain("text-overflow: ellipsis; white-space: nowrap;"));
   it("the theme editor's Auto, Light and Dark [toggleHoverGlyphScale]", () => {

@@ -29,6 +29,8 @@ struct ShellCommand: Decodable {
         case profile, profileSettings
         /// A command of KeyBindingRegistry's, by `title`.
         case perform
+        /// A click on Reload that may copy the tab (pane `id`'s): button `n`, with Ctrl (`on`) or Shift (`back`).
+        case reloadClick
         case favoriteTab, toggleFolder, moveItem
         /// Row or space `id` takes the name `title`; none keeps its own. `on`: the page has the keys again. And its field, which needs them.
         case renameItem, takeKeys
@@ -690,7 +692,13 @@ final class Shell {
     @ObservationIgnored var clipboardUses: [ClipboardUse] = []
     @ObservationIgnored var peeksClipboard = false
     var newTabPaste: ShellState.NewTabPaste?
-    var siteControls = false { didSet { if !siteControls { developerExtensions = false } } }
+    var siteControls = false {
+        didSet {
+            if !siteControls { developerExtensions = false }
+            siteControlsOrigin = siteControls ? controlsOrigin : nil
+        }
+    }
+    @ObservationIgnored var siteControlsOrigin: SiteControlCenterOrigin?
     /// It is the developer bar's list of extensions that is open.
     var developerExtensions = false
     /// What was typed on a developer bar and left there.
@@ -725,6 +733,7 @@ final class Shell {
     var keyRing: SidebarKeyRing.Stop?
     /// Why the last engine added or changed in Settings wasn't taken.
     var engineProblem: String?
+    var engineProblemHost: String?
     /// A pick that waits for the extension that sets the engine to be turned off.
     var engineWaiting: ChromiumSearchEngine?
     var enginesTaken = 0
@@ -886,11 +895,14 @@ final class Shell {
     var appearance: DesktopAppearance? { .of(store.settings, fullScreen: store.window(window).fullScreen, sidebarShown: sidebarVisible || library.page != nil) }
 
     private func fades(_ item: SidebarItem) -> Bool {
-        guard DesktopFade.isOn(store.settings), item.isTab || item.isFolder else { return false }
+        guard DesktopFade.isOn(store.settings), item.isTab || item.isFolder || item.isSplit else { return false }
         _ = shared.loadedTurns
         let open = Set(store.spaces.keys.compactMap { store.selectedTabID(in: $0) }), pinned = store.isPinned(item.id)
         if item.isFolder { return DesktopFade.folder(store.settings, pinned: pinned, tabs: store.tabs(under: item.id).map { (store.hasPage($0.id), open.contains($0.id)) }) }
-        return DesktopFade.tab(store.settings, favorite: store.isFavorite(item.id), pinned: pinned, awake: store.hasPage(item.id), open: open.contains(item.id))
+        // A split that is open loads every pane.
+        let split = item.isSplit ? item : store.splitContaining(item.id), shown = split.map { !open.isDisjoint(with: $0.children) } ?? open.contains(item.id)
+        if item.isSplit { return !store.isFavorite(item.id) && DesktopFade.split(store.settings, pinned: pinned, open: shown, awake: item.children.map(store.hasPage)) }
+        return DesktopFade.tab(store.settings, favorite: store.isFavorite(item.id), pinned: pinned, awake: store.hasPage(item.id), open: shown)
     }
 
     func isEasel(_ tab: UUID) -> Bool { store.item(tab)?.tab.flatMap { Easel.id(fromURL: $0.url) } != nil }
@@ -996,11 +1008,21 @@ final class Shell {
         case .perform:
             guard let id = command.title, offers(id) else { return false }
             perform(id)
+        case .reloadClick:
+            switch ReloadClick.action(commandHeld: command.on == true, shiftHeld: command.back == true, byMouse: true, middleButton: command.n == 1) {
+            // Not a Peek's page, which has no tab of its own.
+            case .duplicate(let select) where little == nil && (command.id != nil || shownPeek == nil):
+                guard let tab = command.id ?? store.selectedTabID else { return false }
+                return store.duplicateTab(tab, window: window, select: select) != nil
+            default:
+                if let pane = command.id { return store.item(pane)?.isTab == true && act("reload", onPane: pane) }
+                perform("reload")
+            }
         case .barQuery, .barMove, .barHover, .barScrolled, .barPick, .barReturn, .barTab, .barLeaveScope, .barEscape, .barDelete, .barClose, .barNotice:
             return run(bar: command)
         case .switcherHover:
             guard let n = command.n, switcher?.tabs.indices.contains(n) == true else { return false }
-            switcher?.selected = n
+            switcher?.highlighted.point(at: n)
         case .switcherPick: commitSwitcher(at: command.n)
         case .switcherCancel: switcher = nil
         case .openSettings, .closeSettings, .setSetting, .settingsSearch, .folderPicked, .setShortcut, .setShortcutPriority, .resetShortcut, .resetShortcuts:
@@ -1020,7 +1042,9 @@ final class Shell {
         case .easelLive: return shared.easelLive(command, from: self)
         case .filePicked: return command.path.flatMap(pickedForEasel) ?? picked(file: command.path)
         case .pictureFound, .pictureInPicture: return shared.picture(command)
-        case .windowCovered: covered = command.on == true
+        case .windowCovered:
+            covered = command.on == true
+            NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: nil)
         case .pageSharing, .shareInstead: return run(sharing: command)
         case .evaluated: return shared.answered(command)
         case .liveFolder: return run(liveFolder: command)

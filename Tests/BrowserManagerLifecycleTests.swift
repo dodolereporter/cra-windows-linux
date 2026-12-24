@@ -61,6 +61,49 @@ enum BrowserManagerLifecycleTests {
                "a closed page's opens nothing to keep")
     }
 
+    // promise: #2524
+    /// macOS asks to download a language first: the popover steps aside, which ends nothing, and comes back at the same
+    /// place with the translation. Closed meanwhile, it stays away.
+    @MainActor
+    private static func selectionTranslationAsksCase(_ manager: BrowserManager, live: CraBrowser) {
+        let translator = SelectionTranslator.shared
+        var shown: [SelectionTranslation.PopoverAnchor] = []
+        var pendingDone: ((String?) -> Void)?
+        translator.showPopoverHandler = { _, anchor, _ in shown.append(anchor); return true }
+        translator.translateHandler = { _, _, done in pendingDone = done }
+        defer {
+            translator.dismiss()
+            translator.showPopoverHandler = nil
+            translator.translateHandler = nil
+        }
+        live.containerView.frame = NSRect(x: 0, y: 0, width: 1200, height: 800)
+        let selection = NSRect(x: 50, y: 60, width: 150, height: 20)
+        manager.browser(live, requestsTranslationOfText: "Добрий день", at: selection)
+        translator.stepAside()
+        expect(translator.activeState?.status == .asking && shown.count == 1, "the popover waits while macOS asks")
+        pendingDone?("Good day")
+        expect(shown.count == 2 && shown[0] == shown[1] && translator.activeState?.status == .translated("Good day"),
+               "the popover comes back where it was, with the translation")
+        manager.browser(live, requestsTranslationOfText: "Добрий день", at: selection)
+        translator.stepAside()
+        translator.dismiss()
+        pendingDone?("Good day")
+        expect(shown.count == 3 && translator.activeState == nil, "dismissed while macOS asks: nothing comes back")
+
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 800), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView?.addSubview(live.containerView)
+        manager.browser(live, requestsTranslationOfText: "Добрий день", at: selection)
+        translator.stepAside()
+        translator.scrolled(at: NSPoint(x: 600, y: 400), in: window)
+        expect(translator.activeState?.status == .asking, "the page scrolls behind macOS's sheet: the translation goes on")
+        pendingDone?("Good day")
+        translator.scrolled(at: NSPoint(x: 600, y: 400), in: window)
+        expect(translator.activeState == nil, "with the popover back, scrolling the page closes it")
+        live.containerView.removeFromSuperview()
+        window.close()
+    }
+
     // promise: #2131
     @MainActor
     private static func selectionTranslationCase(_ manager: BrowserManager, _ store: SidebarStore, live: CraBrowser, closed: CraBrowser, tab: UUID) {
@@ -455,6 +498,7 @@ enum BrowserManagerLifecycleTests {
         expect(observer.splitLinks.map(\.url) == ["https://example.test/entry"] && observer.splitLinks.first?.tab == id,
                "Open Link in Split View reaches the window with the live page's tab, a closed page's doesn't")
         selectionTranslationCase(manager, store, live: replacement.browser, closed: old.browser, tab: id)
+        selectionTranslationAsksCase(manager, live: replacement.browser)
         await optionClickSplitCase(manager, observer, live: replacement.browser, closed: old.browser, tab: id)
         pageViewTabCase(manager, replacement, tab: id)
         optionCommandLittleWindowCase(manager, store, observer, live: replacement.browser, closed: old.browser, tab: id)
@@ -524,6 +568,7 @@ enum BrowserManagerLifecycleTests {
         await sleepCase("a page holding typed text stays awake", reply: #"{"result":{"type":"string","value":"typed"}}"#) { _, _ in }
         await refusalBackoffCase()
         recentTabsCase()
+        recentTabsOverAllWindowsCase()
         sleptPagesBudgetCase()
         timerAsksSixteenCase()
         freezingVoteCase()
@@ -593,6 +638,7 @@ enum BrowserManagerLifecycleTests {
         await islandHidesOutsideDocumentTimeCase()
         frameLoadKeepsReadingCase()
         await subframeDuringToolbarReadCase()
+        hiddenFrameLoadsCase()
         await frameLoadReadsAskOnPageAgainCase()
         captureAfterAGonePageCase()
         failedReadingReadsAgainCase()
@@ -3136,6 +3182,32 @@ enum BrowserManagerLifecycleTests {
         expect(probed == [true, true, true] + Array(repeating: false, count: 10),
                "the visible tab and the 9 hidden most recently stay awake; only older pages are asked")
         manager.closeAll()
+    }
+
+    /// The 10 tabs used last are counted once over all windows, not 10 in each: freezing and the clock keep the same ones.
+    @MainActor
+    private static func recentTabsOverAllWindowsCase() {
+        let store = SidebarStore()
+        let managers = (0..<2).map { _ in BrowserManager(store: store, favicons: FaviconCache(), container: NSView()) }
+        let windows = managers.enumerated().map { w, manager in
+            let runtimes = (0..<(8 - w)).map { n in
+                manager.ensureRuntime(for: store.createTab(url: "https://example.test/window\(w)-\(n)").id)!
+            }
+            manager.show(runtimes[0].tabID, focus: false)
+            for (n, rt) in runtimes.enumerated().dropFirst() { rt.hiddenAt = Date(timeIntervalSince1970: Double(2 * n + w)) }
+            return runtimes
+        }
+        let recent = BrowserManager.recentlyShown(in: managers)
+        for manager in managers {
+            manager.freezeIdleTabs(hiddenLongerThan: 60, recent: recent)
+            manager.sleepIdleTabs(.timer(.fourHours), recent: recent)
+        }
+        let kept = [[0, 4, 5, 6, 7], [0, 3, 4, 5, 6]]
+        expect(windows.map { tabs in tabs.indices.filter { !tabs[$0].freezeVoted } } == kept,
+               "the tab on screen in each window and the 8 hidden most recently in either get no freezing vote")
+        let asked = { (rt: TabRuntime) in rt.browser.replies.contains { $0.method == isolatedProbe } }
+        expect(windows.map { tabs in tabs.indices.filter { !asked(tabs[$0]) } } == kept, "the same 10 tabs aren't asked to sleep")
+        managers.forEach { $0.closeAll() }
     }
 
     // promise: #136
@@ -6100,6 +6172,67 @@ enum BrowserManagerLifecycleTests {
         rt.browser.setFrameLoading(false)
         expect(observer.updatedTabs.isEmpty, "subframe loads after main document finish do not spam browserManagerDidUpdate")
         manager.closeAll()
+    }
+
+    /// A page behind isn't read for the toolbar until it is on screen, so its frames' loads (a refreshing ad) each
+    /// updated the window and read its history again, for as long as it stayed behind.
+    @MainActor
+    private static func hiddenFrameLoadsCase() {
+        let store = SidebarStore(), clock = ManualScheduler(), observer = Observer()
+        let manager = BrowserManager(store: store, favicons: FaviconCache(), container: NSView(), clock: clock)
+        manager.delegate = observer
+        defer { manager.closeAll() }
+        let id = store.createTab(url: "https://example.test/behind", select: false).id
+        let rt = manager.ensureRuntime(for: id)!, browser = rt.browser
+        func count(_ method: String) -> Int { browser.replies.filter { $0.method == method }.count }
+        func loadFrame() {
+            browser.setFrameLoading(true)
+            browser.setFrameLoading(false)
+            clock.advance(by: 1)
+        }
+
+        browser.setLoading(true)
+        browser.setLoading(false)
+        clock.advance(by: 1)
+        expect(observer.updatedTabs.contains(id) && count("Cra.getHistory") == 1, "a page loaded behind is told and saved")
+
+        observer.updatedTabs = []
+        for _ in 0..<10 { loadFrame() }
+        expect(observer.updatedTabs.isEmpty, "its frames' loads update nothing (\(observer.updatedTabs.count) updates)")
+        expect(count("Cra.getHistory") == 1, "nor read its history again (\(count("Cra.getHistory") - 1) more)")
+
+        browser.setLoading(true)
+        browser.setLoading(false)
+        clock.advance(by: 1)
+        expect(observer.updatedTabs.contains(id) && count("Cra.getHistory") == 2, "its next page is told and saved")
+
+        // loadURL: the navigation counts, the load it replaces ends, then the new document starts.
+        browser.navigationStarts += 1
+        browser.setFrameLoading(false)
+        clock.advance(by: 1)
+        manager.browser(browser, didChangeCommittedLoad: false)
+        browser.setFrameLoading(true)
+        observer.updatedTabs = []
+        let saved = count("Cra.getHistory")
+        browser.setFrameLoading(false)
+        clock.advance(by: 1)
+        expect(observer.updatedTabs == [id] && count("Cra.getHistory") == saved + 1,
+               "the end of the load it replaced doesn't stand for the new page's")
+
+        observer.updatedTabs = []
+        manager.browser(browser, didChangeLoading: false, canGoBack: true, canGoForward: false)
+        clock.advance(by: 1)
+        expect(observer.updatedTabs == [id] && count("Cra.getHistory") == saved + 2, "a frame's new history entry is told and saved")
+        manager.browser(browser, didChangeLoading: false, canGoBack: false, canGoForward: false)
+
+        loadFrame()
+        expect(count("Page.captureScreenshot") == 0, "a page behind isn't read for the toolbar")
+        manager.show(id, focus: false)
+        rt.snapshotWork?.cancel()
+        expect(count("Page.captureScreenshot") == 1, "coming on screen reads it")
+        loadFrame()
+        browser.reply(to: "Page.captureScreenshot", with: screenshot(header: (0x20, 0x30, 0x40), below: (0x20, 0x30, 0x40)))
+        expect(count("Page.captureScreenshot") == 0, "once, whatever its frames load")
     }
 
     /// A frame's load drops what Ask on Page read of the page; its end tells the window, which reads the page again.

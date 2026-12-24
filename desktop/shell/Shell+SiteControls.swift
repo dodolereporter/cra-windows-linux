@@ -68,6 +68,18 @@ extension Shell {
         }
     }
 
+    var controlsOrigin: SiteControlCenterOrigin {
+        let space = store.focusedSpaceID(window: window)
+        return .init(space: space, tab: store.selectedTabID(in: space, window: window))
+    }
+
+    /// It is its tab's: another one shuts it (#2565).
+    func settleSiteControls() {
+        guard siteControls, let opened = siteControlsOrigin, opened != controlsOrigin else { return }
+        siteControls = false
+        extensions.picker = nil
+    }
+
     private func closeOrOpenSiteControls() {
         siteControls.toggle()
         extensions.picker = nil

@@ -237,6 +237,10 @@ extension Shell {
             let destination = TypedDestination.of(loadsInSelectedTab: (mode == .editURL || fillsEmpty) && selected != nil && !leavesPinned,
                                                   route: route, focused: focused, group: group)
             if address { store.recordTyped(url: url, profile: store.profileID(space: destination.space(focused: focused))) }
+            // Its route may be a Little Window, which leaves this window's tab as it is (#2320).
+            if mode == .newTab, destination != .selectedTab, !store.isStandalone(window: window), case .littleWindow(let space)? = store.settings.littleWindow(forTypedURL: url) {
+                return shared.openLittle(url, space: space.flatMap { store.space($0) != nil && !store.isIncognito(space: $0) ? $0 : nil }, from: self)
+            }
             if mode == .newTab, destination != .selectedTab,
                let existing = store.reusableTab(for: url, in: destination.space(focused: focused), fresh: true) {
                 store.selectTab(existing, in: destination.space(focused: focused))

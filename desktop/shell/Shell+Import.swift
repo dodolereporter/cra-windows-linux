@@ -532,7 +532,10 @@ extension Shared {
         let id = UUID()
         return await withCheckedContinuation { answer in
             ImportHandoff.shared.credentials[id] = answer
-            tellEngine("importCredentials", id: id, text: json(credentials))
+            // Chromium offers a password only for the kind of sign-in it was saved for (#2492).
+            var given = credentials
+            for i in given.logins.indices { given.logins[i].scheme = SavedLoginScheme.forImport(source: given.logins[i].scheme, realm: given.logins[i].signonRealm) }
+            tellEngine("importCredentials", id: id, text: json(given))
         }
     }
 

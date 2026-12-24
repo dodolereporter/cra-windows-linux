@@ -264,9 +264,25 @@ extension Shell {
         return TabGroupEdits.undoesFromNameField(renaming: renaming, typed: typed, made: group, name: group.flatMap { store.item($0)?.title }) && id == group && undoNewGroup()
     }
 
+    /// New Folder, a group on cards: the rows picked go in it, as in Arc (#2516), else it is empty.
+    func newFolder(in space: UUID) {
+        let rows = newGroupTargets(open: nil)
+        if store.settings.folderCards {
+            if rows.isEmpty { renaming = store.newGroup(inSpace: space) } else { group(rows) }
+            return
+        }
+        guard let folder = store.newFolder(inSpace: space)?.id else { return }
+        if !rows.isEmpty {
+            store.withPinningWindow(window) { store.moveItems(rows, to: folder, index: nil) }
+            clearPicks()
+        }
+        renaming = folder
+    }
+
     /// New Group with Tab, a command with no key of its own: the rows picked, in the sidebar's order, else the open tab.
-    func newGroupWithTab() {
-        let tabs = newGroupTargets(open: store.selectedTabID)
+    func newGroupWithTab() { group(newGroupTargets(open: store.selectedTabID)) }
+
+    private func group(_ tabs: [UUID]) {
         guard let first = tabs.first, let group = tabs.count == 1 ? store.newGroup(with: first) : store.newGroup(with: tabs) else { return }
         clearPicks()
         renaming = group

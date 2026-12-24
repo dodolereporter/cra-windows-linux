@@ -1958,7 +1958,6 @@
 
 /* Importers.swift */
 "%@ data was not found on this Mac." = "Les données de %@ sont introuvables sur ce Mac.";
-"Could not read %@." = "Impossible de lire %@.";
 
 /* BookmarksFileImporter.swift */
 "Please select a bookmarks .html file." = "Sélectionnez un fichier de marque-pages .html.";
@@ -1991,7 +1990,6 @@
 "Type a web address that starts with https:// or http://" = "Saisissez une adresse web commençant par https:// ou http://";
 
 /* FolderMoveTarget.swift */
-"Pin to " = "Épingler dans ";
 
 /* ImportReport.swift */
 
@@ -3232,3 +3230,55 @@
 "Tidy" = "Ranger";
 "Tidy Tabs" = "Ranger les onglets";
 "Organize Today Tabs" = "Ranger les onglets du jour";
+
+// Sources/Cra/App/AppDelegate.swift
+"Open a Page First" = "Ouvrez d’abord une page";
+"Show Toolbar" = "Afficher la barre d’outils";
+"Expand Pinned Tabs" = "Développer les onglets épinglés";
+"Exit Picture in Picture" = "Quitter l’image dans l’image";
+"Nothing to Cast" = "Rien à diffuser";
+"Hide Cra" = "Masquer Cra";
+"Hide Others" = "Masquer les autres";
+"Show All" = "Tout afficher";
+"AutoFill Verification Code…" = "Remplir automatiquement le code de validation…";
+"New Folder…" = "Nouveau dossier…";
+"Bring All to Front" = "Tout ramener au premier plan";
+
+// Sources/Cra/UI/Sidebar/List/SidebarMenus.swift
+"Copied Folder URL" = "Adresse du dossier copiée";
+
+"%@ is another program, so Cra left it." = "%@ est un autre programme, Cra n’y a donc pas touché.";
+"Cra couldn’t write %@." = "Cra n’a pas pu écrire %@.";
+"%@ is another skill, so Cra left it." = "%@ est une autre compétence, Cra n’y a donc pas touché.";
+"Installed %@ and the skill for %@." = "%@ et la compétence pour %@ sont installées.";
+"Installed %@." = "%@ est installé.";
+"Installed the skill for %@." = "La compétence pour %@ est installée.";
+"If your shell can’t find %@, add ~/%@ to your PATH." = "Si votre terminal ne trouve pas %@, ajoutez ~/%@ à votre PATH.";
+"Local agents are off in Cra. Turn on Settings ▸ AI ▸ Agents ▸ Allow local agents to control Cra before using %@." = "Les agents de cet ordinateur sont désactivés dans Cra. Activez Réglages ▸ IA ▸ Agents ▸ Autoriser les agents de cet ordinateur à piloter Cra avant d’utiliser %@.";
+"Other Bookmarks" = "Autres favoris";
+"Bookmarks Menu" = "Menu des marque-pages";
+"Could not read %@'s spaces." = "Impossible de lire les espaces de %@.";
+"Could not read %@'s spaces and tabs." = "Impossible de lire les espaces et les onglets de %@.";
+"Could not read %@'s sidebar." = "Impossible de lire la barre latérale de %@.";
+"Please select a folder or zip file." = "Choisissez un dossier ou un fichier zip.";
+"The folder is missing required files. Please try again." = "Il manque des fichiers dans ce dossier. Réessayez.";
+"The selected file is invalid. Please try again." = "Le fichier choisi n’est pas valide. Réessayez.";
+"Amber" = "Ambre";
+"My Boost" = "Mon Boost";
+"Pin to %@" = "Épingler dans %@";
+"Neutral" = "Neutre";
+"Rose" = "Rose";
+"this page" = "cette page";
+"Agent" = "Agent";
+"%@ earlier (not isolated for sensitive passwords)" = "%@ plus tôt (pas isolé pour les mots de passe sensibles)";
+"%@ needs a hand" = "%@ a besoin d’aide";
+"Here’s a link to download Cra, the browser I was telling you about!" = "Voici un lien pour télécharger Cra, le navigateur dont je vous parlais !";
+"The page changed." = "La page a changé.";
+"The page changed in the way you asked about." = "La page a changé comme vous l’attendiez.";
+"Filled" = "Rempli";
+"Outline" = "Contour";
+"Site shortcuts" = "Raccourcis de sites";
+"The sites you can search with Tab in the command bar" = "Les sites où vous pouvez chercher avec Tab dans la barre de commandes";
+"Reset to default" = "Rétablir l’adresse par défaut";
+"Reset %@ to default" = "Rétablir l’adresse par défaut de %@";
+"Change the address" = "Modifier l’adresse";

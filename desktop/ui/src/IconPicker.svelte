@@ -42,15 +42,19 @@
     send({ do: "setIcon", id, ...(path ? { path: await path, title: icon.image ? "image" : icon.symbol ? "symbol" : "emoji" } : {}) });
     close();
   }
-  function pick(icon: Partial<IconOf>) {
+  /** A space takes a clicked emoji or symbol at once and the picker stays, to try others (#2320). */
+  function pick(icon: Partial<IconOf>, done = kind !== "space") {
+    strip = undefined;
     if (kind === "tab") { pickForTab(icon); return; }
     if (kind === "folder" && icon.emoji) icon = { symbol: `emoji:${icon.emoji}` };
-     send({ do: "setIcon", id, ...(icon.emoji ? { emoji: icon.emoji } : {}), ...(icon.symbol ? { title: icon.symbol } : {}), ...(icon.image ? { path: icon.image, on: icon.tinted } : {}) }); close(); }
+    send({ do: "setIcon", id, ...(icon.emoji ? { emoji: icon.emoji } : {}), ...(icon.symbol ? { title: icon.symbol } : {}), ...(icon.image ? { path: icon.image, on: icon.tinted } : {}) });
+    if (done) close();
+  }
   async function take(file?: File) {
     if (!file) return;
     const made = await normalized(file);
     failed = !made;
-    if (made) pick({ image: made.png, tinted: colours(made.rgba) });
+    if (made) pick({ image: made.png, tinted: colours(made.rgba) }, true);
   }
   function choose() {
     const field = Object.assign(document.createElement("input"), { type: "file", accept: "image/png,image/svg+xml,image/*", onchange: () => take(field.files?.[0]) });
@@ -79,7 +83,7 @@
       {#if plain}<b>{t("Icon")}</b>{:else}<div class="tabs" role="radiogroup" aria-label={t("Kind")} style:width={pictures ? "160px" : "108px"}>
         {#each pictures ? [t("Emoji"), t("Icon"), t("Image")] : [t("Emoji"), t("Icon")] as name, i (name)}<button role="radio" aria-checked={tab === i} onclick={() => (tab = i)}>{name}</button>{/each}
       </div>{/if}
-      {#if kind !== "folder" || icon.symbol || icon.emoji}<button class="bin" title={t("Remove Icon")} aria-label={t("Remove Icon")} onclick={() => pick({})}><Icon name="trash" size={16} /></button>{/if}
+      {#if kind !== "folder" || icon.symbol || icon.emoji}<button class="bin" title={t("Remove Icon")} aria-label={t("Remove Icon")} onclick={() => pick({}, true)}><Icon name="trash" size={16} /></button>{/if}
     </div>
     {#if tab === 0}
       <label class="search"><Icon name="search" size={13} /><input {@attach focus} bind:value={query} spellcheck="false" placeholder={t("Search")} aria-label={t("Search emoji")} /></label>
@@ -92,7 +96,7 @@
     {:else if tab === 1}
       <div class="find">
         <label class="search"><Icon name="search" size={13} /><input {@attach focus} bind:value={symbolQuery} spellcheck="false" placeholder={t("Search")} aria-label={t("Search icons")}
-          onkeydown={(e) => { if (e.key === "Enter" && !e.isComposing && symbolQuery.trim() && symbols[0]) pick({ symbol: symbols[0] }); }} /></label>
+          onkeydown={(e) => { if (e.key === "Enter" && !e.isComposing && symbolQuery.trim() && symbols[0]) pick({ symbol: symbols[0] }, true); }} /></label>
         <span class="scope"><SpaceIcon icon={{ emoji: "", symbol: scopeIcon }} size={13} /><select title={t("Symbol Category")} aria-label={t("Symbol Category")} bind:value={scope}>
           <option value="suggested">{t("Suggested")}</option><option value="all">{t("All Symbols")}</option><hr />
           {#each all?.categories ?? [] as [c, title] (c)}<option value={c}>{lookup(title)}</option>{/each}

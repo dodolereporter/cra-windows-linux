@@ -586,6 +586,10 @@ describe("the window", () => {
       expect(sent.at(-1)).toMatchObject({ title: "expand", on: true });
       document.querySelector<HTMLElement>(".dismiss")!.click();
       expect(sent.at(-1)).toMatchObject({ title: "background" });
+      // A right click there does nothing (#2320).
+      sent.length = 0;
+      document.querySelector(".dismiss")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+      expect([sent, document.querySelector(".menu")]).toEqual([[], null]);
       press("Escape", 27);
       expect(sent.at(-1)).toEqual({ do: "key", code: 27, modifiers: 0 });
     });
@@ -696,6 +700,9 @@ describe("the window", () => {
     type("Search emoji", "rocket");
     tap(document.querySelector(".grid.emoji button"));
     expect(sent.findLast((c) => c.do === "setIcon")).toEqual({ do: "setIcon", id: "studio", emoji: "🚀" });
+    // It stays, to try another (#2320), with this one ringed.
+    expect(document.querySelector(".grid .current")?.textContent).toBe("🚀");
+    press("Escape", 27); press("Escape", 27);
     expect(picker()).toBeNull();
     expect(document.querySelector("h1 .emoji")!.textContent).toBe("🚀");
     // The dock's own menu, then a symbol by the first one found.
@@ -705,7 +712,10 @@ describe("the window", () => {
     tap([...picker()!.querySelectorAll("[role=radio]")].find((e) => e.textContent === "Icon"));
     await more(); await Promise.resolve(); flushSync();
     expect(picker()!.querySelectorAll(".grid button")).toHaveLength(120);
+    tap(picker()!.querySelector(".grid button"));
+    expect(picker()).not.toBeNull();
     press("Enter", 13, {}, type("Search icons", "star"));
+    expect(picker()).toBeNull();
     expect(sent.findLast((c) => c.do === "setIcon")).toEqual({ do: "setIcon", id: "studio", title: "star" });
     await vi.waitFor(() => { flushSync(); expect(document.querySelector("h1 .emoji path")).not.toBeNull(); });
     open();
@@ -747,6 +757,18 @@ describe("the window", () => {
     expect(sent.findLast((c) => c.do === "setIcon")).toEqual({ do: "setIcon", id });
     choose("Use Page Title");
     expect(sent.findLast((c) => c.do === "act")).toEqual({ do: "act", id, title: "usePageTitle" });
+  });
+
+  it("\"/\" opens Settings' search, but not from a field (#2568)", () => {
+    press(",", 188, { ctrlKey: true });
+    const field = () => document.querySelector<HTMLInputElement>("input[aria-label='Search every setting']");
+    press("/", 191, { ctrlKey: true });
+    expect(field()).toBeNull();
+    const typed = document.querySelector("[aria-label=Settings]")!.appendChild(document.createElement("input"));
+    press("/", 191, {}, typed);
+    expect(field()).toBeNull();
+    press("/", 191, { shiftKey: true });
+    expect(document.activeElement).toBe(field());
   });
 
   it("Settings' search takes the tabs' place, and lights the row picked", () => {
@@ -1064,6 +1086,18 @@ describe("the window", () => {
     expect(document.querySelector("[role=dialog]")).toBeTruthy();
     click("Remove Dictionary");
     expect(sent.at(-1)).toEqual({ do: "engine", title: "remove", id: "dict" });
+    // The sites Tab searches, each at an address of one's own (Discussion #2190).
+    expect(document.querySelector("[aria-label='Edit Amazon']")).toBeNull();
+    button("Site shortcuts").click(); flushSync();
+    expect(document.querySelector("[aria-label='Reset Amazon to default']")).toBeNull();
+    click("Reset YouTube to default");
+    expect(sent.at(-1)).toEqual({ do: "engine", title: "siteReset", keyword: "youtube.com" });
+    click("Edit Amazon");
+    const place = [...document.querySelectorAll<HTMLInputElement>("input[aria-label=Address]")].at(-1)!;
+    expect(place.value).toBe("https://www.amazon.com/s?k=%s");
+    type("https://www.amazon.de/s?k=%s", place);
+    button("Save").click();
+    expect(sent.at(-1)).toEqual({ do: "engine", title: "site", url: "https://www.amazon.de/s?k=%s", keyword: "amazon.com" });
   });
   it("Ctrl+, opens Settings: a menu, a switch, a recorded shortcut", () => {
     press(",", 188, { ctrlKey: true });
@@ -1581,6 +1615,14 @@ describe("the window", () => {
     expect(asked({ path: "C:/Users/ada/Downloads/setup.exe" })).toBe("C:/Users/ada/Downloads/setup.exe");
     expect(asked({ path: "C:/Users/ada/OneDrive/Down.loads/setup.EXE", cloud: true })).toBe("cloud.EXE");
     expect(asked({ path: "C:/Users/ada/OneDrive/Down.loads/folder", cloud: true })).toBe("cloud");
+  });
+  it("leaves Media open and empty when its introduction is closed (#2320)", () => {
+    const shelf = () => document.querySelector<HTMLElement>("aside[aria-label=Library]")!;
+    click("Library");
+    shelf().querySelector<HTMLElement>("[role=tab][aria-label=Media]")!.click(); flushSync();
+    shelf().querySelector<HTMLElement>(".card .shut")!.click(); flushSync();
+    expect(sent.at(-1)).toEqual({ do: "library", title: "mediaClosed" });
+    expect([shelf().querySelector(".card"), shelf().querySelector(".none strong")?.textContent]).toEqual([null, "Nothing here yet!"]);
   });
   it("shows the computer's media once asked, previews them and steps through them", async () => {
     const shelf = () => document.querySelector<HTMLElement>("aside[aria-label=Library]")!, tiles = () => [...shelf().querySelectorAll<HTMLElement>(".tile[title]:not([role])")];
@@ -2331,7 +2373,26 @@ describe("Windows' own buttons, and one address", () => {
     alter({ switcher: { cards: [{ id: "a", title: "A" }, { id: "b", title: "B" }], selected: 1, dark: true, highlight: "rgb(255 255 255 / 0.1)" } });
     expect([has("[aria-label='Recent tabs'] [role=option]"), has("[role=option].selected")]).toEqual([2, 1]);
     // TabSwitcherMetrics. No style sheet here: its own text.
-    for (const rule of [".panel { display: flex; padding: 16px 15px;", "flex: 0 1 182px; min-width: 0; width: 182px; height: 158px;", "left: 12px; right: 12px; top: 12px; height: 105px;"]) expect(switcherText).toContain(rule);
+    for (const rule of [".panel { overflow: clip; display: flex; padding: 16px 15px;", "flex: 0 1 182px; min-width: 0; width: 182px; height: 158px;", "left: 12px; right: 12px; top: 12px; height: 105px;"]) expect(switcherText).toContain(rule);
+  });
+  it("the cards after a closed one slide into its place, their highlight stays (#2473)", () => {
+    open({});
+    const moved: [string, Keyframe[], KeyframeAnimationOptions][] = [], real = Element.prototype.animate, box = Element.prototype.getBoundingClientRect, still = window.matchMedia;
+    window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    Element.prototype.animate = function (frames, how) { moved.push([this.closest("[role=option]")!.textContent!.trim() + " " + this.className.split(" ")[0], frames as Keyframe[], how as KeyframeAnimationOptions]); return {} as Animation; };
+    Element.prototype.getBoundingClientRect = function () { return { width: 182, height: 158, x: 0, y: 0, left: 0, top: 0, right: 182, bottom: 158 } as DOMRect; };
+    try {
+      const look = (slide: object | undefined, ...ids: string[]) => alter({ switcher: { cards: ids.map((id) => ({ id, title: id })), selected: 0, dark: true, highlight: "red", slide } as never });
+      look(undefined, "a", "b", "c");
+      moved.length = 0;
+      look({ n: 1, places: [0, 1], ms: 220, curve: [0.22, 1, 0.36, 1] }, "a", "c");
+      expect(moved.map(([what]) => what)).toEqual(["c page", "c name"]);
+      expect(moved[0]!.slice(1)).toEqual([[{ transform: "translateX(182px)" }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.22,1,0.36,1)", composite: "add" }]);
+      look({ n: 1, places: [0, 1], ms: 220, curve: [0.22, 1, 0.36, 1] }, "a", "c");
+      expect(moved).toHaveLength(2);
+    } finally { Element.prototype.animate = real; Element.prototype.getBoundingClientRect = box; window.matchMedia = still; }
+    // Cut off at the panel's edge.
+    expect(switcherText).toContain("overflow: clip;");
   });
   it("a card moved under a resting pointer by Ctrl+W isn't picked until it moves (#2473)", () => {
     open({});

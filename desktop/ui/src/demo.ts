@@ -207,7 +207,7 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
     ...(page === "environment" && keepActive ? { keepActive } : {}),
     ...(page === "profiles" ? { profiles: { intro: "Profiles help keep your data separate across Spaces.", list: [{ name: "Default", count: "2 Spaces" }, { id: "P1", name: "Studio", count: "0 Spaces" }],
       chosen: "P1", canDelete: true, pages: [{ title: "Passwords", symbol: "key.fill", colour: "rgb(77 184 89)", url: "chrome://password-manager/passwords" }] },
-      engines: { list: [{ id: "dict", name: "Dictionary", keyword: "dict", address: "https://dict.example/?q=%s" }], hint: "Put %s where the search words go", taken: 0 } } : {}),
+      engines: { list: [{ id: "dict", name: "Dictionary", keyword: "dict", address: "https://dict.example/?q=%s" }], sites: [{ name: "Amazon", host: "amazon.com", address: "https://www.amazon.com/s?k=%s" }, { name: "YouTube", host: "youtube.com", address: "https://tube.example/?q=%s", changed: true }], hint: "Put %s where the search words go", taken: 0 } } : {}),
     ...(page === "shortcuts" ? {
       shortcuts: [["closeTab", "Close Tab", "Ctrl+W"], ["newTab", "New Tab…", "Ctrl+T"], ["pinTab", "Pin Tab", "Ctrl+D"], ["reopenClosedTab", "Reopen Closed Tab", "Ctrl+Shift+T"]]
         .map(([id, name, key]) => ({ id: id!, name: name!, detail: `${name}.`, keys: [key!], custom: false, priority: "preferCra" })),
@@ -473,6 +473,7 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
           else if (command.title === "leave") leave();
           else if (command.title === "moveSpace") { const at = state.spaces.findIndex((s) => s.id === command.id); state.spaces.splice(command.n!, 0, ...state.spaces.splice(at, 1)); }
           else if (now) {
+            if (command.title === "mediaClosed") { media.closed = true; }
             if (command.title === "mediaOn") media.enabled = command.on!;
             if (command.title === "mediaFolder") { const f = media.folders.find((x) => x.id === command.url)!; f.on = !f.on; }
             if (command.title === "mediaHide") pictures = pictures.filter((f) => f.path !== command.url);
@@ -483,6 +484,7 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
             }
             if (command.title === "view") { delete state.toast; leave(); space.selectedTab = command.id; break; }
             state.library = library(now.page, command.title === "search" ? command.url : now.query, command.title === "filter" ? command.on : !!now.filter);
+            if (now.page === "media" && media.closed && !media.enabled) state.library.empty = { title: "Nothing here yet!" };
           }
           break;
         }
