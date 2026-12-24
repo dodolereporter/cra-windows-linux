@@ -4,6 +4,7 @@
   import type { MenuItem } from "./menus";
   import { moves } from "./motion";
   import DeveloperBar from "./DeveloperBar.svelte";
+  import { captionsWidth } from "./captions.svelte";
   import Hang from "./Hang.svelte";
   import Easel from "./Easel.svelte";
   import PaneBar from "./PaneBar.svelte";
@@ -78,7 +79,7 @@
   {#each panes.panes as p (p.id)}
     <section class={["pane", { empty: p.empty && !p.easel }]} data-pane={p.id} aria-current={p.focused || undefined} aria-label={p.title} style={at(p.frame)}>
       {#if p.bar && p.floats}<Hang bar={shell.peek ? undefined : shell.floatBar} height={32} corner="var(--contentCornerRadius) var(--contentCornerRadius) 0 0" {cover} {send}><PaneBar pane={p} {shell} width={p.frame.width} several={false} {icons} {send} {open} /></Hang>
-      {:else if p.bar}<div role="presentation" data-drag={(drags && !several) || undefined} onpointerdown={(e) => carry(e, p)}>{#if p.bar.developer}<DeveloperBar pane={p} {shell} room={p.id !== corner ? 0 : several && !shell.sidebar ? 206 : 174} past={p.id === corner ? past : 0} width={p.frame.width} {several} {icons} {send} {open} />{:else}<PaneBar pane={p} {shell} room={p.id !== corner ? 0 : several && !shell.sidebar ? 206 : 174} past={p.id === corner ? past : 0} lead={p.id !== corner && shell.look?.right && p.frame.x < 1 ? past : 0} width={p.frame.width} {several} {icons} {send} {open} />{/if}</div>{/if}
+      {:else if p.bar}<div role="presentation" data-drag={(drags && !several) || undefined} onpointerdown={(e) => carry(e, p)}>{#if p.bar.developer}<DeveloperBar pane={p} {shell} room={p.id !== corner ? 0 : several && !shell.sidebar ? captionsWidth() + 68 : captionsWidth() + 36} past={p.id === corner ? past : 0} width={p.frame.width} {several} {icons} {send} {open} />{:else}<PaneBar pane={p} {shell} room={p.id !== corner ? 0 : several && !shell.sidebar ? captionsWidth() + 68 : captionsWidth() + 36} past={p.id === corner ? past : 0} lead={p.id !== corner && shell.look?.right && p.frame.x < 1 ? past : 0} width={p.frame.width} {several} {icons} {send} {open} />{/if}</div>{/if}
       {const easel = $derived(p.easel ? shell.easels?.find((e) => e.page === p.id) : undefined)}
       {#if easel}<div class="away" style:top="{p.floats ? 0 : barHeight(p.bar)}px">{#key easel.board.id}<Easel {easel} {send} {open} />{/key}</div>{/if}
       {#if away(p.id)}<div class="away" style:top="{p.floats ? 0 : barHeight(p.bar)}px"><Elsewhere {window} id={p.id} {send} /></div>{/if}

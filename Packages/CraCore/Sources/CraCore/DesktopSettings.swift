@@ -287,7 +287,7 @@ public enum DesktopSettings {
         case .about: [(nil, ["about"]), (nil, ["support"]), (nil, ["credits"]), (L10n.tr("Updates"), ["updates", "checkForUpdates"]), (L10n.tr("Opening and quitting"), ["warnBeforeQuitting"])]
         // Without what has no effect here: the trackpad's and the engine's.
         case .environment: [(nil, ["soundEffects", "showLaunchAnimation"]), (L10n.tr("Memory"), ["tabSleepTimerEnabled", "tabSleepAfter", "tabSleepForMemory", "tabSleepMemoryLevel", "keepActiveSites"]), (L10n.tr("Power"), ["powerSavingMode"])]
-        case .pages: [(nil, ["pageEdges", "edgeToEdgeRoundedCorners", "autoHideTitleBar", "autoHideToolbar", "revealToolbarAtOnce", "darkenWebsites", "lightWebsites"]), (nil, ["shareThemeWithWebsites", "boostsEnabled", "showReaderButton", "notifyMe", "watchedPages"])]
+        case .pages: [(nil, ["pageEdges", "edgeToEdgeRoundedCorners", "windowButtons", "autoHideToolbar", "revealToolbarAtOnce", "darkenWebsites", "lightWebsites"]), (nil, ["shareThemeWithWebsites", "boostsEnabled", "showReaderButton", "notifyMe", "watchedPages"])]
         case .addressBar: [(nil, ["editAddressInPlace", "suggestionsUnderToolbarAddress", "toolbarShowsFullURL"])]
         case .sidebar: [(nil, ["spaceHeader", "translucentSidebar", "sidebarFollowsPage", "sidebarSide", "floatingSidebarOutline", "libraryClickBesideCloses", "sidebarPlayer", "nowPlayingTint", "nowPlayingStyle"]), (L10n.tr("Tabs"), ["tabSize", "tabColors", "selectedTabGlow", "tabHoverCard", "swipeBetweenSpaces"]),
                         (L10n.tr("Favorites"), ["favoriteLogoOutline", "favoritesPerRow", "stretchLastFavoritesRow", "narrowSidebar"]),
@@ -521,8 +521,9 @@ public enum DesktopSettings {
         case "openExternalLinksInLittleWindow":
             .toggle(L10n.tr("Links from other apps open in Little Window"), L10n.tr("Links from other apps open in a Little Window."), \.openExternalLinksInLittleWindow)
         case "autoHideToolbar": .toggle(L10n.tr("Hide the toolbar until you need it"), L10n.tr("The toolbar slides in when the pointer reaches the top."), \.autoHideToolbar)
-        case "autoHideTitleBar":
-            .toggle(L10n.tr("Hide the title bar until you need it"), L10n.tr("The window’s buttons slide in when the pointer rests at the top. A toolbar that is shown keeps them."), \.autoHideTitleBar)
+        case "windowButtons":
+            .menu(L10n.tr("Window buttons"), L10n.tr("Where close, minimize and maximize are. Hidden ones slide in when the pointer rests at the top. A toolbar that is shown keeps them."),
+                  WindowButtonsPlace.allCases.map { Option(value: $0.rawValue, title: $0.title) }, { $0.windowButtons.rawValue }) { $0.windowButtons = WindowButtonsPlace(rawValue: $1) ?? $0.windowButtons }
         case "revealToolbarAtOnce": .toggle(L10n.tr("Show the toolbar without waiting"), L10n.tr("The hidden toolbar slides in without a pause."), \.revealToolbarAtOnce)
         case "autoHideLittleWindowToolbar":
             .toggle(L10n.tr("Hide the Little Window toolbar until you need it"), L10n.tr("The toolbar slides in when the pointer reaches the top."), \.autoHideLittleWindowToolbar)

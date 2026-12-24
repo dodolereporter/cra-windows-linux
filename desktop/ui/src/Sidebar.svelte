@@ -14,7 +14,8 @@
   import { glow } from "./look";
   import { isDark, tileStyle } from "./tints";
   import { tintOf } from "./tints.svelte";
-  import type { Command, Download, Row, ShellState, Space } from "./host";
+  import type { Command, Download, Row, ShellState, Space, WindowTold } from "./host";
+  import WindowButtons from "./WindowButtons.svelte";
   import { clickFavorite, clickHeader, hand } from "./hand.svelte";
   import { tip } from "./hangs";
   import BarGlyph from "./BarGlyph.svelte";
@@ -46,7 +47,8 @@
   import Tidy from "./Tidy.svelte";
   import TabRow, { arrives, departs, drag, endDrag, land, overEnd } from "./TabRow.svelte";
 
-  let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, settled, gone, glassy = false }: {
+  let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, settled, gone, glassy = false, told, captions, lowers }: {
+    told: WindowTold; /** The window's buttons are at its top. */ captions: boolean; /** Its own row is under them. */ lowers: boolean;
     shell: ShellState; /** A menu is open: what it came from stays lit. */ menuOpen?: boolean; /** The + menu is. */ making?: boolean; create?: (middle: number, top: number) => void; /** Not at the end of a page's bar. */ appMenuHere: boolean; space: Space; tab?: Row; width: number; pager: Pager; /** The Library uncovers it: it is there at once. */ still: boolean; send: (c: Command) => void;
     open: (items: MenuItem[], x: number, y: number, up?: boolean) => void;
     /** It stopped moving; `docked` when it came from over the page. */
@@ -133,7 +135,7 @@
   /** On the right [SidebarSide]: a mirror of the left, but for what is in it. */
   const right = $derived(!!shell.look?.right);
   /** The window's buttons are over its top there, and its own row beside them while it has the room. */
-  const topped = $derived(right && !!shell.caption && !shell.fullScreen), lowered = $derived(topped && !shell.navigationInBar && width < 290);
+  const topped = $derived(right && !!shell.caption && !shell.fullScreen), led = $derived(!right && !!shell.sideButtons && !shell.fullScreen);
   const enter = (n: HTMLElement) => still ? { duration: 0 } : floats ? reveal(n, { spring: shell.floating?.placed ? undefined : shell.floating?.spring, right }) : sidebarSlide(n, right);
   const leave = (n: HTMLElement) => n.classList.contains("floating") ? tuck(n, n.classList.contains("right")) : sidebarSlide(n, n.classList.contains("right"));
 
@@ -213,7 +215,8 @@
   {#if floats || docking}<div class={["ground", { clear }]} style:background={space.palette.ground}>
     {#if space.palette.grain}<i style:background-image="url(./grain/{space.palette.grain.texture}.png)" style:opacity={space.palette.grain.opacity} style:mix-blend-mode={space.palette.grain.blend}></i>{/if}
   </div>{/if}
-  <header data-drag class={{ caption: shell.caption, headless, topped, lowered }}>
+  <header data-drag class={{ caption: shell.caption, headless, topped, led, lowered: lowers }}>
+    {#if captions}<WindowButtons dark={space.palette.dark} side={right ? "right" : "left"} round={floats} {told} {send} />{/if}
     {#if !shell.caption}<Lights {send} />{/if}
     {#if !narrow && !headless}<button class="toggle presses" data-control aria-label={t("Hide Sidebar")} title={t("Hide Sidebar") + (shell.tipKeys?.toggleSidebar ? ` (${shell.tipKeys.toggleSidebar})` : "")} onclick={() => perform("toggleSidebar")}><BarGlyph name="sidebar" /></button>{/if}
     <span class="fill"></span>
@@ -305,7 +308,9 @@
   .fill { flex: 1; }
   header.headless { height: 8px; padding: 0; }
   /* Under Windows' buttons, or beside them. */
-  header.topped { padding-right: calc(3 * var(--captionWidth)); }
+  header.topped { padding-right: var(--captionWidths); }
+  /* On one line with them, at the top. */
+  header.led { align-items: flex-start; height: 36px; padding: 0 6px 0 calc(var(--captionWidths) + 4px); }
   header.lowered { height: calc(var(--captionHeight) + 44px); padding: calc(var(--captionHeight) + 4px) 6px 0; }
   header.headless.topped { height: calc(var(--captionHeight) + 4px); padding: 0; }
   .right .toggle :global(svg) { scale: -1 1; }

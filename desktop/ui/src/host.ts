@@ -357,8 +357,10 @@ export interface ShellState {
   caption?: boolean;
   /** The bar that floats over its page: whether it is out, its slide in and out in ms, and whether it is the title bar. */
   floatBar?: { out: boolean; ms: number[]; title?: boolean };
-  /** Settings ▸ "Hide the title bar until you need it": the page has the room of the strip with the window's buttons. */
+  /** Settings ▸ "Window buttons" ▸ "Hidden until you need them": the page has the room of the strip with the window's buttons. */
   hidesTitle?: boolean;
+  /** Settings ▸ "Window buttons" ▸ In the sidebar: they are at its top, out or not, and no strip is above the page. */
+  sideButtons?: boolean;
   /** The window has the screen, and none of its buttons. */
   fullScreen?: boolean;
   /** The bar above the page has the address, or ← → ↻, in the sidebar's place. */
@@ -394,6 +396,13 @@ export interface QuickActionsState { rows: { alias: string; url?: string; script
 /** The engine's word on the window, and which of its buttons the pointer is on and holds: "minimize", "maximize", "close" or "". */
 export interface WheelTold { phase: "began" | "ended"; /** A touch pad, not a mouse's wheel. */ touch: boolean }
 /** `behind`: what there is behind the window [DesktopBehind]; `blurs`: the page can be blurred under a panel. */
+/** One of the desktop's own buttons: what it takes across, its picture's size, and its pictures, each once it is drawn. */
+export interface CaptionLook {
+  name: "minimize" | "maximize" | "close"; width: number; size: [number, number];
+  active: { normal?: string; hovered?: string; pressed?: string }; away: { normal?: string; hovered?: string; pressed?: string };
+}
+/** The desktop's, in its order; `ink`: what its glyphs are made of, unless it paints them. */
+export interface CaptionsTold { restored?: CaptionLook[]; maximized?: CaptionLook[]; ink?: "dark" | "light" }
 export interface WindowTold { active: boolean; maximized: boolean; hovered: string; pressed: string; behind?: "opaque" | "sharp" | "blurred"; blurs?: boolean }
 /** DesktopSidePanels.Shown: `pages` is what the pages need beside it. */
 export interface SidePanelState { key: string; name: string; icon?: string; width: number; pages: number }
@@ -660,7 +669,7 @@ export type Command =
   /** To the engine: where the window can be dragged, but for the controls there. */
   | { do: "drag"; at: number[][]; but: number[][]; /** Under what is over the page as well. */ over: boolean }
   /** To the engine: where minimise, maximise and close are; nothing without Windows' own. */
-  | { do: "windowButtons"; at: number[][] }
+  | { do: "windowButtons"; at: number[][]; /** Which each is. */ names?: string[] }
   | { do: "quit" }
   /** The "⋯" menu's own: About, and the Edit menu's. */
   | { do: "menuAct"; title: string }
@@ -688,6 +697,8 @@ export interface Host {
   listen(told: (state: ShellState) => void): void;
   /** Heard before `listen`. */
   window?(told: (state: WindowTold) => void): void;
+  /** The desktop's own window buttons, and again when its theme changes. */
+  captions?(told: (look: CaptionsTold) => void): void;
   /** A touch pad's fingers come down or leave it, or a mouse's wheel turns. */
   wheel?(told: (what: WheelTold) => void): void;
 }
@@ -695,7 +706,7 @@ export interface Host {
 declare global {
   interface Window {
     /** The engine (engine/chromium/cra_desktop), at chrome://yor; it calls onState. */
-    craEngine?: { send(json: string): void; onState?: (json: string) => void; onWindow?: (json: string) => void; onWheel?: (json: string) => void };
+    craEngine?: { send(json: string): void; onState?: (json: string) => void; onWindow?: (json: string) => void; onButtons?: (json: string) => void; onWheel?: (json: string) => void };
     chrome?: { send?: (message: string, args: string[]) => void };
   }
 }
@@ -711,6 +722,7 @@ export function engineHost(): Host | undefined {
     send: (command) => engine.send(JSON.stringify(command)),
     listen: (told) => { engine.onState = (json) => told(JSON.parse(json) as ShellState); engine.send('{"do":"ready"}'); },
     window: (told) => { engine.onWindow = (json) => told(JSON.parse(json) as WindowTold); },
+    captions: (told) => { engine.onButtons = (json) => told(JSON.parse(json) as CaptionsTold); },
     wheel: (told) => { engine.onWheel = (json) => told(JSON.parse(json) as WheelTold); },
   };
 }

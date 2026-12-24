@@ -331,13 +331,19 @@ void Look() {
   Expect(Send("{\"do\":\"siteControls\",\"on\":false}") && pointer(600, 301), "until it closes");
   Until([] { return Has("\"out\":false"); }, "then it goes");
   Expect(set("revealToolbarAtOnce", "off") && set("autoHideToolbar", "off") && !Has("\"floatBar\":") && !Has("\"floats\":true") && set("addressBarPlacement", "sidebar"), "in its place again");
-  // "Hide the title bar until you need it": a pointer that rests at the top brings it out, and one that passes doesn't.
-  Expect(set("autoHideTitleBar", "on") && Has("\"hidesTitle\":true") && Has("\"floatBar\":{\"ms\":[160,120],\"out\":false,\"title\":true}") && Has("\"tracks\":true"), "the title bar hides");
+  // "Window buttons" ▸ Hidden until you need them: a pointer that rests at the top brings it out, and one that passes doesn't.
+  Expect(set("windowButtons", "hidden") && Has("\"hidesTitle\":true") && Has("\"floatBar\":{\"ms\":[160,120],\"out\":false,\"title\":true}") && Has("\"tracks\":true"), "the title bar hides");
   Expect(Send("{\"do\":\"barArea\",\"x\":328,\"y\":10,\"width\":862,\"height\":780,\"n\":32}") && pointer(600, 12) && pointer(600, 300) && Has("\"out\":false"), "a quick pass at the top leaves it away");
   // The window tells where the pointer is again and again (CraView::TellPointer), still or not.
   Until([&] { return pointer(600, 12) && Has("\"out\":true"); }, "a rest there brings it out");
   Until([&] { return pointer(600, 300) && Has("\"out\":false"); }, "and it goes with the pointer");
-  Expect(set("addressBarPlacement", "toolbar") && !Has("\"hidesTitle\"") && set("addressBarPlacement", "sidebar") && set("autoHideTitleBar", "off") && !Has("\"floatBar\":"), "a toolbar keeps the window's buttons");
+  Expect(set("addressBarPlacement", "toolbar") && !Has("\"hidesTitle\"") && set("addressBarPlacement", "sidebar") && set("windowButtons", "top") && !Has("\"floatBar\":"), "a toolbar keeps the window's buttons");
+  // ▸ In the sidebar: it has them, and nothing hides or comes out over the page.
+  Expect(!Has("\"sideButtons\"") && set("windowButtons", "sidebar") && Has("\"sideButtons\":true") && !Has("\"hidesTitle\"") && !Has("\"floatBar\":"), "the sidebar has the window's buttons");
+  Expect(Send("{\"do\":\"perform\",\"title\":\"toggleSidebar\"}") && Has("\"sideButtons\":true") && Send("{\"do\":\"perform\",\"title\":\"toggleSidebar\"}"), "hidden as well");
+  Expect(set("addressBarPlacement", "toolbar") && !Has("\"sideButtons\"") && set("addressBarPlacement", "sidebar") && Has("\"sideButtons\":true"), "but for a toolbar's");
+  Expect(Send("{\"do\":\"windowFrame\",\"on\":true}") && !Has("\"sideButtons\"") && Send("{\"do\":\"windowFrame\",\"x\":40,\"y\":50,\"width\":900,\"height\":600,\"screen\":[0,0,1920,1080]}") && Has("\"sideButtons\":true"), "and a full screen window has none");
+  Expect(!set("windowButtons", "attic") && set("windowButtons", "top") && !Has("\"sideButtons\""), "at the top right again");
   Do("closeTab", tern);
   const std::string emu = IdOf("Emu");
   Expect(Act(emu, "tile:#FF453A") && Has("\"tile\":\"#FF453A\"") && Act(emu, "tile:") && !Has("\"tile\":\"#FF453A\""), "a favorite's own colour, and back");
