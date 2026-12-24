@@ -1,5 +1,9 @@
 # Text of Windows' and Linux's own Swift that stays English on purpose: file, text (* for a whole file), why, with tabs between.
 # scripts/l10n.py check fails on any other text there that skips L10n, and on a line here nothing needs.
+Packages/CraCore/Sources/CraCore/DesktopBoosts.swift	AA	what Case makes of letters
+Packages/CraCore/Sources/CraCore/DesktopBoosts.swift	Aa	what Case makes of letters
+Packages/CraCore/Sources/CraCore/DesktopBoosts.swift	CSS	the language
+Packages/CraCore/Sources/CraCore/DesktopBoosts.swift	JS	the language
 desktop/shell/Blocking.swift	YorShell.dll	this library's file
 desktop/shell/Blocking.swift	/libYorShell.so	this library's file
 desktop/shell/Blocking.swift	Default	Chromium's folder for the default profile

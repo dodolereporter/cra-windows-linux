@@ -109,7 +109,7 @@ describe("the app's name", () => {
 });
 
 /** Text that is the same in every language, or that nobody reads. */
-const same = new Set(["Yor", "CRA", "CSS", "JS", "Aa", "Tab", "Ctrl", "yorbrowser.com", "Control", "Shift", "Alt", "Meta", "Enter", "Escape", "Windows", "Auto", "White", "Black", "button square", "button wide", "note in", "./App.svelte"]);
+const same = new Set(["Yor", "CRA", "CSS", "JS", "Aa", "Tab", "Ctrl", "yorbrowser.com", "Control", "Shift", "Alt", "Meta", "Enter", "Escape", "Windows", "Auto", "White", "Black", "button square", "button wide", "note in", "./App.svelte", "./CodeField.svelte"]);
 const reads = (text: string) => { const s = text.replaceAll("%@", " ").trim(); return /[A-Z][a-z]|[a-z]{2,}\s+[a-z]{2,}|^[A-Z]{2,}/.test(s) && !/^(?:[a-z0-9]+(?:[-_.:/][A-Za-z0-9]*)*|[A-Za-z0-9]*[a-z][A-Z][A-Za-z0-9]*|[a-z][\w+.-]*:\S*)$/.test(s); };
 type Node = { type: string; start: number; end: number; [key: string]: unknown };
 
@@ -130,7 +130,7 @@ function plain(file: string): string[] {
     if (node.type === "Attribute" && !["title", "aria-label", "placeholder", "alt", "label", "tip"].includes(node.name as string) && (node.name === "class" || Array.isArray(node.value))) return;
     const text = node.type === "Text" ? node.data as string : node.type === "Literal" && typeof node.value === "string" ? node.value
       : node.type === "TemplateLiteral" ? (node.quasis as { value: { cooked: string } }[]).map((q) => q.value.cooked).join("%@") : undefined;
-    if (text !== undefined && !compared && reads(text) && !same.has(text.trim()) && !/px|var\(--|rgb|svg|url\(|ms linear|^M\s?\d/.test(text)) out.push(`${file}: ${text.trim()}`);
+    if (text !== undefined && !compared && reads(text) && !same.has(text.trim()) && !/px|var\(--|rgb|svg|url\(|ms linear|^M\s?\d|^<[a-z]|^mask:/.test(text)) out.push(`${file}: ${text.trim()}`);
     const compares = node.type === "BinaryExpression" && /[=!]==?/.test(node.operator as string);
     for (const [key, value] of Object.entries(node)) {
       if (["type", "start", "end", "loc", "parent", "metadata", "leadingComments", "trailingComments"].includes(key) || (node.type === "Property" && key === "key")) continue;

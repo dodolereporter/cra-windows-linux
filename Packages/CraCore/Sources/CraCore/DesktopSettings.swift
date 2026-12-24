@@ -130,7 +130,21 @@ public enum DesktopSettings {
         public var ticks: Bool?
         /// Several sliders under each other, each a row of its own.
         public var lines: [Row]?
+        /// Before its name (SettingsTileRow).
+        public var tile: Tile?
     }
+
+    /// A white glyph on 20 points of colour: a setting that changes nothing one could draw. `symbol`: the Mac's name for it.
+    public struct Tile: Codable, Equatable, Sendable {
+        public enum Colour: String, Codable, Sendable { case blue, purple }
+        public var symbol: String
+        public var colour: Colour
+    }
+    private static let tiles: [String: Tile] = [
+        "soundEffects": .init(symbol: "speaker.wave.2.fill", colour: .blue), "showLaunchAnimation": .init(symbol: "sparkles", colour: .blue), "swipeBetweenSpaces": .init(symbol: "hand.draw.fill", colour: .blue),
+        "shareThemeWithWebsites": .init(symbol: "paintpalette.fill", colour: .purple), "boostsEnabled": .init(symbol: "paintbrush.fill", colour: .purple),
+        "autoPictureInPicture": .init(symbol: "play.square", colour: .purple), "autoPictureInPictureOnSpaceSwitch": .init(symbol: "square.stack", colour: .purple),
+    ]
 
     /// `on`: filled.
     public struct Key: Codable, Equatable, Sendable {
@@ -147,6 +161,19 @@ public enum DesktopSettings {
         public var footnote: String?
         /// Buttons of their own under it, each with what it sends.
         public var buttons: [Option]?
+        /// What it is about (SettingsBlurb), over the card in place of the title, which the search still says.
+        public var intro: String?
+        /// Its switches are boxes to tick, on one card without lines (PreviewsPage).
+        public var checks: Bool?
+    }
+
+    private static func intro(_ page: Page, _ title: String?) -> String? {
+        switch (page, title) {
+        case (.previews, _): L10n.tr("Save a click! Hover your mouse over a Folder, Pinned, or Favorited tab to quickly preview what you need from that site!")
+        case (.views, L10n.tr("Little Window")): L10n.tr("Little Window is a smaller, simpler window. It’s perfect for quick lookups and reading funny tweets your friends send you.")
+        case (.views, L10n.tr("Peek")): L10n.tr("Peek is a way to preview a link without opening a new tab. It’s perfect for quickly looking at a link from an email, news article, or tweet.")
+        default: nil
+        }
     }
 
     /// `listsInUse`: the block lists' rules and how many lists they come from. `browsers`: those on this computer to import from.
@@ -254,11 +281,14 @@ public enum DesktopSettings {
                 if id == "toolbarShowsFullURL", !SettingsGate.toolbarFullURL.isOpen(SettingsGate.State(settings: settings)) { return nil }
                 if id == "suggestionsUnderToolbarAddress", !SettingsGate.toolbarSuggestions.isOpen(SettingsGate.State(settings: settings)) { return nil }
                 if id == "peekInEveryTab", !SettingsGate.peekInEveryTab.isOpen(SettingsGate.State(settings: settings)) { return nil }
-                return control(id)?.row(id, settings)
+                var row = control(id)?.row(id, settings)
+                row?.tile = tiles[id]
+                return row
             }, footnote: ids == ["addressBarPlacement"] ? toolbarKeys.map { L10n.tr("\($0) switches it too.") }
                 : ids == ["newTabOpens"] && settings.newTabOpens != .webPage ? L10n.tr("Right-click the Home Page to add your own sites.")
                 : title == "Memory" ? sleepNote(settings) : nil,
-               buttons: page == .about && ids.contains("warnBeforeQuitting") ? [Option(value: "moreSettings", title: L10n.tr("More Settings…")), Option(value: "resetTranslation", title: L10n.tr("Reset Translated-site Prompts"))] : nil)
+               buttons: page == .about && ids.contains("warnBeforeQuitting") ? [Option(value: "moreSettings", title: L10n.tr("More Settings…")), Option(value: "resetTranslation", title: L10n.tr("Reset Translated-site Prompts"))] : nil,
+               intro: intro(page, title), checks: page == .previews ? true : nil)
         }
     }
 
@@ -285,13 +315,14 @@ public enum DesktopSettings {
         case .general: [(L10n.tr("Address bar"), ["addressBarPlacement"]), (L10n.tr("New tab opens"), ["newTabOpens"]), (nil, ["newTabPageAddress"]),
                          (L10n.tr("Browsing"), ["defaultBrowser", "searchEngine"]), (L10n.tr("When Cra opens"), ["openAtLogin", "restoreWindows", "startOnNewTab"])]
         case .about: [(nil, ["about"]), (nil, ["support"]), (nil, ["credits"]), (L10n.tr("Updates"), ["updates", "checkForUpdates"]), (L10n.tr("Opening and quitting"), ["warnBeforeQuitting"])]
-        // Without what has no effect here: the trackpad's and the engine's.
-        case .environment: [(nil, ["soundEffects", "showLaunchAnimation"]), (L10n.tr("Memory"), ["tabSleepTimerEnabled", "tabSleepAfter", "tabSleepForMemory", "tabSleepMemoryLevel", "keepActiveSites"]), (L10n.tr("Power"), ["powerSavingMode"])]
-        case .pages: [(nil, ["pageEdges", "edgeToEdgeRoundedCorners", "windowButtons", "autoHideToolbar", "revealToolbarAtOnce", "darkenWebsites", "lightWebsites"]), (nil, ["shareThemeWithWebsites", "boostsEnabled", "showReaderButton", "notifyMe", "watchedPages"])]
+        // Without what has no effect here: the haptics' and the engine's.
+        case .environment: [(nil, ["soundEffects", "showLaunchAnimation", "swipeBetweenSpaces"]), (L10n.tr("Memory"), ["tabSleepTimerEnabled", "tabSleepAfter", "tabSleepForMemory", "tabSleepMemoryLevel", "keepActiveSites"]), (L10n.tr("Power"), ["powerSavingMode"])]
+        case .pages: [(nil, ["pageEdges", "edgeToEdgeRoundedCorners", "windowButtons", "autoHideToolbar", "revealToolbarAtOnce", "darkenWebsites", "lightWebsites", "showReaderButton"]), (nil, ["shareThemeWithWebsites", "boostsEnabled"]), (nil, ["notifyMe", "watchedPages"])]
         case .addressBar: [(nil, ["editAddressInPlace", "suggestionsUnderToolbarAddress", "toolbarShowsFullURL"])]
-        case .sidebar: [(nil, ["spaceHeader", "translucentSidebar", "sidebarFollowsPage", "sidebarSide", "floatingSidebarOutline", "libraryClickBesideCloses", "sidebarPlayer", "nowPlayingTint", "nowPlayingStyle"]), (L10n.tr("Tabs"), ["tabSize", "tabColors", "selectedTabGlow", "tabHoverCard", "swipeBetweenSpaces"]),
+        case .sidebar: [(nil, ["spaceHeader", "translucentSidebar", "sidebarFollowsPage", "sidebarSide", "floatingSidebarOutline", "libraryClickBesideCloses"]), (L10n.tr("Tabs"), ["tabSize", "tabColors", "selectedTabGlow", "tabHoverCard"]),
                         (L10n.tr("Favorites"), ["favoriteLogoOutline", "favoritesPerRow", "stretchLastFavoritesRow", "narrowSidebar"]),
-                        (L10n.tr("Folders"), ["folderCards", "siteIconsOnFolders", "showLoadedTabsInClosedFolders", "moreFolderIcons"])]
+                        (L10n.tr("Folders"), ["folderCards", "siteIconsOnFolders", "showLoadedTabsInClosedFolders", "moreFolderIcons"]),
+                        (L10n.tr("Player"), ["sidebarPlayer", "nowPlayingTint", "nowPlayingStyle"])]
         case .commandBar: [(nil, ["commandBarSiteColor", "siteSearchHistory", "commandBarRecentRows", "commandBarRows", "commandBarCurrentSpaceOnly"]), (nil, ["quickActions"])]
         case .previews: [(nil, ["folderPreviews", "calendarHoverPreview", "favoritePreviews", "outlookCalendarPreviews", "outlookMailPreviews", "recentPagesPreviews", "notionCalendarPreviews", "pullRequestPreviews"])]
         case .behavior: [(nil, ["reuseExistingTabs", "tidyTabs", "manualTabHeaders", "sharedFavorites", "openPinnedTabsInToday", "autoArchiveToast", "followSidebarOrderOnClose", "sidebarCloseDirection", "reopenClosedTabCurrentSpaceOnly", "reopenClosedTabKeepsSelection",

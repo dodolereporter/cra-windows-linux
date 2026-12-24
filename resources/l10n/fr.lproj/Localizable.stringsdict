@@ -163,6 +163,22 @@
 			<string>%lld pages</string>
 		</dict>
 	</dict>
+	<key>Import %lld Extensions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Importer %lld extension</string>
+			<key>other</key>
+			<string>Importer %lld extensions</string>
+		</dict>
+	</dict>
 	<key>%lld passwords</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

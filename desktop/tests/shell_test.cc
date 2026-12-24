@@ -1813,6 +1813,12 @@ void Import() {
   Expect(act("next"), "unlocks");
   Until([] { return Has("\"step\":\"spaces\""); }, "then the spaces");
   Expect(Has("\"title\":\"Chrome\"") && Has("\"preview\":{") && Has("\"title\":\"Docs\"") && Has("\"icon\":\"data:image/png;base64,iVBOR"), "with a look inside, icons too");
+  // Its folders open there, as the Mac's do.
+  const size_t reading = state.find("\"open\":false", state.find("\"pinned\":", state.find("\"preview\":{")));
+  const size_t place = state.rfind("\"at\":\"", reading) + 6;
+  const std::string spot = state.substr(place, state.find('"', place) - place);
+  Expect(reading != std::string::npos && act("folder", ",\"url\":\"" + spot + "\"") && Has("\"open\":true") && Has("\"depth\":1"), "a folder opens on what is in it");
+  Expect(act("folder", ",\"url\":\"" + spot + "\"") && !Has("\"open\":true") && !Has("\"depth\":1") && !act("folder", ",\"url\":\"0.x\""), "and shuts");
   Expect(act("space", ",\"n\":0,\"on\":false") && Has("\"ready\":false") && act("space", ",\"n\":0,\"on\":true") && Has("\"ready\":true"), "a space off and on");
   Expect(!act("space", ",\"n\":7,\"on\":true"), "one it has");
   orders.clear();
@@ -1919,9 +1925,15 @@ void Places(const std::vector<std::string>& ids, const std::string& home) {
       Expect(Has("\"step\":\"unlock\"") && act("next"), "its passwords");
     }
     Until([] { return Has("\"step\":\"spaces\""); }, "its spaces");
-    if (store) Until([] { return Has("{\"detail\":\"1 to add from the Chrome Web Store\",\"id\":\"extensions\",\"on\":true"); }, "and its extension");
     if (id == "arc") Expect(Has("\"title\":\"Home\"") && Has("\"title\":\"Work\"") && Has("\"id\":\"archive\""), "Arc's own spaces");
     if (id == "zen") Expect(Has("\"title\":\"Personal\"") && Has("\"title\":\"Reconstruct\"") && Has("\"title\":\"Gilles\""), "Zen's own spaces");
+    if (store) {
+      // Read beside the rest, and picked one by one on a step of their own.
+      const std::string one = "abcdefghijklmnopabcdefghijklmnop";
+      Expect(act("next") && Has("\"step\":\"extensions\"") && Has("\"id\":\"" + one + "\",\"name\":\"" + id + " extension\",\"on\":true") && Has("\"version\":\""), "then its extension");
+      Expect(act("extension", ",\"url\":\"" + one + "\",\"on\":false") && Has(" extension\",\"on\":false") && act("extension", ",\"url\":\"" + one + "\",\"on\":true") && !act("extension", ",\"url\":\"none\",\"on\":true"), "off and on");
+      Expect(act("back") && Has("\"step\":\"spaces\"") && act("next") && Has("\"step\":\"extensions\""), "back and on");
+    }
     Expect(act("next") && Has("\"step\":\"progress\""), "goes");
     if (!mozilla) {
       Until([&] { return !told("importCredentials").empty(); }, "the engine gets the password");

@@ -95,7 +95,8 @@ export interface SettingRow { id: string; title: string; detail: string; value: 
   ticks?: boolean;
   buttons?: { value: string; title: string }[]; busy?: boolean;
   /** A row that only tells something, and in red. */
-  note?: string; failed?: boolean }
+  note?: string; failed?: boolean;
+  /** A white glyph on a colour before its name. */ tile?: { symbol: string; colour: "blue" | "purple" } }
 /** "adaway", "anudeep" or a list's address. */
 export interface BlockListRow { id: string; name: string; detail: string; on: boolean; count?: string; fetching: boolean; failure?: string; removable: boolean }
 export interface BlockListsState {
@@ -123,6 +124,8 @@ export interface BoostEditorState {
   id: string; name: string; host: string; canUndo: boolean; canShare: boolean; invert: boolean; plain: boolean; contrast: number; brightness: number; saturation: number; font?: number;
   wheel: { big: number[]; small: number[]; sweep: number; tinted: boolean; tint: string; accent: string; tintRim: string; accentRim: string };
   zapped: string[]; zapping: boolean; picking: boolean; devTools: boolean; code: boolean; js: boolean; text: string;
+  /** What Size and Case say of a change, in its colour, and what Code has in it. */ size?: { text: string; colour: string }; letters?: { text: string; colour: string }; written: string;
+  /** The code's coloured parts: a kind (code.ts), its start and its end, in turn; and what can follow the caret. */ spans: number[]; choices?: { at: number; prefix: string; rows: string[] };
 }
 /** The picker's menu, at the click in the panes' area. */
 export interface BoostPick { x: number; y: number; rows: { action: string; title: string; off: boolean }[] }
@@ -177,7 +180,8 @@ export interface EnginesState {
   /** The extension that sets the engine, and what was picked. */
   blocked?: { name: string; engine: string };
 }
-export interface ImportItem { title: string; icon?: string; folder?: number }
+/** `folder`: how many are in it; `at`: its place in the preview's lists; `open`: only of a folder that opens; `depth`: how many it is in. */
+export interface ImportItem { title: string; icon?: string; folder?: number; split?: boolean; at?: string; open?: boolean; depth?: number }
 /** The first launch's steps around the import (Shell+Onboarding.swift). */
 export interface OnboardingState {
   intro: boolean; neighbours: string[]; isDefault: boolean; setDefault: boolean; atLogin: boolean; adAway: boolean; anudeep: boolean;
@@ -186,11 +190,11 @@ export interface OnboardingState {
 }
 /** The import window (Shell+Import.swift). */
 export interface ImportState {
-  step: "cover" | "defaultBrowser" | "privacy" | "source" | "unlock" | "file" | "spaces" | "progress" | "result" | "pins" | "personalize" | "outro"; browsers: { id: string; name: string; here: boolean }[]; browser?: string; name: string;
+  step: "cover" | "defaultBrowser" | "privacy" | "source" | "unlock" | "file" | "spaces" | "extensions" | "progress" | "result" | "pins" | "personalize" | "outro"; browsers: { id: string; name: string; here: boolean }[]; browser?: string; name: string;
   spaces: { id: number; title: string; emoji: string; tabs: number; on: boolean }[]; extras: { id: string; title: string; detail: string; on: boolean }[]; profiles: { id: string; name: string; on: boolean }[];
   preview?: { title: string; emoji: string; on: boolean; palette: Palette; favorites: ImportItem[]; pinned: ImportItem[]; today: ImportItem[] }; colours?: string[]; accent?: string;
   tiles: { id: string; title: string; detail: string; state: "waiting" | "working" | "done" | "failed"; skipped: { title: string; url: string; reason: string }[]; text: string }[];
-  onboarding?: OnboardingState;
+  onboarding?: OnboardingState; /** What it has from the Chrome Web Store, on their own step. */ extensions?: { id: string; name: string; version: string; icon?: string; on: boolean }[];
   ready: boolean; busy: boolean; finished: boolean; succeeded: boolean; problem?: string; takes: string; file?: string;
   /** What the browser keeps to itself, in a sentence. */
   kept?: string;
@@ -252,7 +256,7 @@ export interface SettingsState { agents?: AgentSettings;
   asksDefault?: boolean;
   engines?: EnginesState; profiles?: ProfilesState;
   page: string; tab: string; tabs: { id: string; title: string; first: string; pages: { id: string; title: string }[] }[];
-  sections: { title?: string; rows: SettingRow[]; footnote?: string; buttons?: { value: string; title: string }[] }[];
+  sections: { title?: string; rows: SettingRow[]; footnote?: string; buttons?: { value: string; title: string }[]; /** What it is about, in place of its title. */ intro?: string; /** Boxes to tick, without lines. */ checks?: boolean }[];
   shortcuts?: ShortcutRow[]; /** `current`: the tab in front, when it is one of them. */ pinShortcuts?: { groups: { title: string; rows: PinShortcut[] }[]; current?: string };
   /** Why the keys recorded for `id` weren't taken. */ shortcutNote?: { id: string; text: string }; priorities?: { id: string; title: string; subtitle: string }[];
 }
