@@ -185,7 +185,12 @@
 {/snippet}
 
 <!-- On the window: a field that goes leaves the keyboard to nothing. -->
-<svelte:window onkeydowncapture={(e) => { if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); e.stopPropagation(); searching = true; } }} onkeydown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) close(); }} />
+<svelte:window onkeydowncapture={(e) => { if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); e.stopPropagation(); searching = true; } }} onkeydown={(e) => {
+  if (e.defaultPrevented) return;
+  if (e.key === "Escape") close();
+  // What no field or control took, as on many websites [SettingsSearch.opens].
+  else if (e.key === "/" && !e.ctrlKey && !e.altKey && !e.metaKey && !recording && !(e.target as Element).closest?.("input:not([type=checkbox], [type=radio], [type=range]), textarea, select")) { e.preventDefault(); searching = true; }
+}} />
 <div class={["veil", { windowed }]} role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) close(); }}>
   <div class="window" role="dialog" aria-label={t("Settings")} tabindex="-1" {@attach focus}>
     {#if !windowed}<button class="shut" aria-label={t("Close Settings")} onclick={close}><Icon name="close" size={13} line={1.7} /></button>{/if}

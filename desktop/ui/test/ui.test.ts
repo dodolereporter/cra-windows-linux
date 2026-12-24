@@ -586,6 +586,10 @@ describe("the window", () => {
       expect(sent.at(-1)).toMatchObject({ title: "expand", on: true });
       document.querySelector<HTMLElement>(".dismiss")!.click();
       expect(sent.at(-1)).toMatchObject({ title: "background" });
+      // A right click there does nothing (#2320).
+      sent.length = 0;
+      document.querySelector(".dismiss")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+      expect([sent, document.querySelector(".menu")]).toEqual([[], null]);
       press("Escape", 27);
       expect(sent.at(-1)).toEqual({ do: "key", code: 27, modifiers: 0 });
     });
@@ -696,6 +700,9 @@ describe("the window", () => {
     type("Search emoji", "rocket");
     tap(document.querySelector(".grid.emoji button"));
     expect(sent.findLast((c) => c.do === "setIcon")).toEqual({ do: "setIcon", id: "studio", emoji: "🚀" });
+    // It stays, to try another (#2320), with this one ringed.
+    expect(document.querySelector(".grid .current")?.textContent).toBe("🚀");
+    press("Escape", 27); press("Escape", 27);
     expect(picker()).toBeNull();
     expect(document.querySelector("h1 .emoji")!.textContent).toBe("🚀");
     // The dock's own menu, then a symbol by the first one found.
@@ -705,7 +712,10 @@ describe("the window", () => {
     tap([...picker()!.querySelectorAll("[role=radio]")].find((e) => e.textContent === "Icon"));
     await more(); await Promise.resolve(); flushSync();
     expect(picker()!.querySelectorAll(".grid button")).toHaveLength(120);
+    tap(picker()!.querySelector(".grid button"));
+    expect(picker()).not.toBeNull();
     press("Enter", 13, {}, type("Search icons", "star"));
+    expect(picker()).toBeNull();
     expect(sent.findLast((c) => c.do === "setIcon")).toEqual({ do: "setIcon", id: "studio", title: "star" });
     await vi.waitFor(() => { flushSync(); expect(document.querySelector("h1 .emoji path")).not.toBeNull(); });
     open();
@@ -747,6 +757,18 @@ describe("the window", () => {
     expect(sent.findLast((c) => c.do === "setIcon")).toEqual({ do: "setIcon", id });
     choose("Use Page Title");
     expect(sent.findLast((c) => c.do === "act")).toEqual({ do: "act", id, title: "usePageTitle" });
+  });
+
+  it("\"/\" opens Settings' search, but not from a field (#2568)", () => {
+    press(",", 188, { ctrlKey: true });
+    const field = () => document.querySelector<HTMLInputElement>("input[aria-label='Search every setting']");
+    press("/", 191, { ctrlKey: true });
+    expect(field()).toBeNull();
+    const typed = document.querySelector("[aria-label=Settings]")!.appendChild(document.createElement("input"));
+    press("/", 191, {}, typed);
+    expect(field()).toBeNull();
+    press("/", 191, { shiftKey: true });
+    expect(document.activeElement).toBe(field());
   });
 
   it("Settings' search takes the tabs' place, and lights the row picked", () => {
