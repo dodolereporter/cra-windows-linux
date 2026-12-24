@@ -164,17 +164,17 @@ extension Shell {
             if let url = barCopies {
                 order("copy", text: url)
                 commandBar.close()
-                toast(L10n.tr("Copied Current URL"))
+                toastCopied(url, title: "")
                 break
             }
-            let picked = CleanURL.tabsToCopy(picked: picks, listed: store.listedTabIDs(in: space, window: window), open: current).compactMap { store.item($0)?.tab?.url }
+            let ids = CleanURL.tabsToCopy(picked: picks, listed: store.listedTabIDs(in: space, window: window), open: current), picked = ids.compactMap { store.item($0)?.tab?.url }
             if picked.count > 1 {
                 copyLinks(picked)
                 break
             }
             guard let url = picked.first.map(CleanURL.withoutTrackers) else { break }
             order("copy", text: url)
-            toast(L10n.tr("Copied Current URL"))
+            toastCopied(url, title: ids.first.flatMap(store.item)?.displayTitle ?? "")
         case "copyURLMarkdown":
             guard let item = current.flatMap(store.item), let url = item.tab?.url else { break }
             order("copy", text: CleanURL.markdown(title: item.displayTitle, url: url))

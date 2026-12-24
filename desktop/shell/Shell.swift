@@ -172,6 +172,8 @@ struct ShellCommand: Decodable {
         case memory, keepsActive
         /// The pointer is `on` the toast, or left it.
         case toastHeld
+        /// Two fingers on the toast, or the pointer with its button down: they "begin", "move" by `x` to the right and `y` up, and "end".
+        case toastSwiped
         /// Shell+Agents.swift: `title` pressed on an agent's pill, card or banner, or in its settings. From the engine: what a page an
         /// agent drives says.
         case agents, agentPage
@@ -347,6 +349,8 @@ struct ShellState: Encodable {
         var keys: String?
         /// A Show button goes to `tab`, instead of a click anywhere.
         var show: Bool?
+        /// A button shares the address it is about: "menu", or Windows' own "panel".
+        var share: String?
     }
     struct SpaceRow: Encodable {
         var id: UUID
@@ -728,6 +732,9 @@ final class Shell {
     var toastText: ShellState.Toast?
     @ObservationIgnored var toastHide: Task<Void, Never>?
     @ObservationIgnored var toastStays = Shell.toastTime
+    /// The page its button shares.
+    @ObservationIgnored var toastShares: Sharing?
+    @ObservationIgnored private var toastSwipe = ToastSwipe()
     @ObservationIgnored private var toasts = 0
     /// This window shows what another has open.
     var panel: PanelWindow?
@@ -813,11 +820,23 @@ final class Shell {
         return NewWindowPlacement.of(source: frame.map(up), sourceFullScreen: false, screen: screen.map(up), defaultSize: .zero).frame.map(up)
     }
 
-    func toast(_ text: String, shows tab: UUID? = nil, updates: Bool = false, saves: Int? = nil, keys: String? = nil, button: Bool = false, stays: TimeInterval = Shell.toastTime) {
+    func toast(_ text: String, shows tab: UUID? = nil, updates: Bool = false, saves: Int? = nil, keys: String? = nil, button: Bool = false, shares: Sharing? = nil, stays: TimeInterval = Shell.toastTime) {
         toasts += 1
         toastStays = stays
-        toastText = .init(n: toasts, text: text, tab: tab, updates: updates ? true : nil, saves: saves, keys: keys, show: button && tab != nil ? true : nil)
+        toastShares = shares
+        toastText = .init(n: toasts, text: text, tab: tab, updates: updates ? true : nil, saves: saves, keys: keys, show: button && tab != nil ? true : nil, share: shares == nil ? nil : Self.sharing)
         hideToast()
+    }
+
+    /// Sent away, as Arc's (ToastSwipe).
+    private func swipe(toast command: ShellCommand) -> Bool {
+        switch command.title {
+        case "begin": toastSwipe.begin()
+        case "move": if toastSwipe.move(right: command.x ?? 0, up: command.y ?? 0) { toastHide?.cancel(); toastText = nil }
+        case "end": toastSwipe.end()
+        default: return false
+        }
+        return true
     }
 
     /// Its time starts, again when the pointer leaves it; `held`: the pointer is on it (ShinyToast.hovered).
@@ -1127,6 +1146,7 @@ final class Shell {
         case .player: return run(player: command)
         case .keepActive: return run(keepActive: command)
         case .toastHeld: hideToast(held: command.on == true)
+        case .toastSwiped: return swipe(toast: command)
         case .pageMedia, .pageControls, .pictureMinimized, .memory, .keepsActive, .system, .launcher, .pageIcon, .iconsTaken, .iconPage, .iconFetched, .iconWanted: return false
         case .capture, .portrait, .captured, .captureDrawn, .captureKept, .captureImage: return run(capture: command)
         case .share: return run(share: command)

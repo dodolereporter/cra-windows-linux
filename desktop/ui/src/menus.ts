@@ -49,8 +49,8 @@ export function addressMenu(row: Row, keys?: Record<string, string>): MenuItem[]
 }
 /** The bar's address (PaneToolbarView.addressMenu), told by the shell. */
 export const barMenu = (pane: PaneState): MenuItem[] => paneMenu({ id: pane.id, options: pane.addressMenu ?? [] });
-/** Share…'s, on Linux, which has no panel for it. */
-export const shareMenu = (): MenuItem[] => [{ title: t("Copy Link"), run: { do: "share", title: "copy" } }, { title: t("Email Link…"), run: { do: "share", title: "mail" } }];
+/** Share…'s, on Linux, which has no panel for it; `toast`: of the address just copied. */
+export const shareMenu = (toast = false): MenuItem[] => [{ title: t("Copy Link"), run: { do: "share", title: toast ? "toast.copy" : "copy" } }, { title: t("Email Link…"), run: { do: "share", title: toast ? "toast.mail" : "mail" } }];
 /** SidebarMenus.containerItems: none, the space's with their dots, ✓ on the tab's own, then a new one. */
 function containers(row: Row, space: Space): MenuItem[] {
   const own = row.container?.id;

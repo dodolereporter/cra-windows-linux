@@ -297,7 +297,7 @@ export interface ShellState {
   sidePanel?: SidePanelState;
   extensionLook?: { popover?: boolean; headerAbove?: boolean; x?: number; y?: number };
   home?: HomeState;
-  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
+  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean; /** A button shares the address: with our menu, or Windows' panel. */ share?: "menu" | "panel" }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
   /** SVG, by live folder plugin. */
   pluginIcons?: Record<string, string>;
   profiles?: Profile[]; profileDialog?: ProfileDialogState;
@@ -501,6 +501,7 @@ export type Command =
   | { do: "texts" }
   /** The pointer keeps a toast that does something. */
   | { do: "toastHeld"; on: boolean }
+  | { do: "toastSwiped"; title: "begin" | "move" | "end"; /** To the right, and up. */ x?: number; y?: number }
   /** A Peek's card is `at`, pulled `x` to the side and `y` times its size. */
   | { do: "peekTug"; x: number; y: number; at: number[][] }
   /** The interface draws see-through over a dark glass or a pale one; its parts that are glass over the page (glass.cc). */
@@ -602,7 +603,7 @@ export type Command =
   | { do: "portrait"; title: "website" | "color" | "watermark" | "close"; n: number; x?: number }
   /** The engine's: a picture drawn here, a PNG in base64, to copy, save, or copy as Portrait's. */
   | { do: "captureDrawn"; title: "copy" | "save" | "portrait"; n: number; text: string }
-  | { do: "share"; title: "copy" | "mail" | "close" }
+  | { do: "share"; title: "copy" | "mail" | "close" | "toast.copy" | "toast.mail" | "toast.panel" }
   /** To the engine: where the site controls button is, which an extension's popup hangs from; nothing while there is none. */
   | { do: "sites"; at: number[][] }
   /** To the engine: the pinned extension's own button that was just pressed, for the popup it opens. */

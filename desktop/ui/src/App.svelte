@@ -269,7 +269,7 @@
   const off = $derived(shell?.floating && !shell.sidebar ? shell.floating.margin : 0);
   let frame = $state<HTMLElement>();
   let page = $state<HTMLElement>();
-  let peekOver = $state<{ wheeled(what: WheelTold): void }>(), littleOver = $state<{ wheeled(what: WheelTold): void }>();
+  let peekOver = $state<{ wheeled(what: WheelTold): void }>(), littleOver = $state<{ wheeled(what: WheelTold): void }>(), toastOver = $state<{ wheeled(what: WheelTold): void }>();
   let hole = $state<DOMRect>();
 
   // The host is given once, at the start.
@@ -278,7 +278,7 @@
   // svelte-ignore state_referenced_locally
   host.window?.((state) => { told = state; });
   // svelte-ignore state_referenced_locally
-  host.wheel?.((what) => { pager.told(what); peekOver?.wheeled(what); littleOver?.wheeled(what); });
+  host.wheel?.((what) => { pager.told(what); peekOver?.wheeled(what); littleOver?.wheeled(what); toastOver?.wheeled(what); });
   $effect(() => () => pager.stop());
   // svelte-ignore state_referenced_locally
   host.listen((state) => {
@@ -638,7 +638,7 @@
     {#if menu}<Menu {...menu} blurs={!!told.blurs} {send} pick={pickIcon} close={closeMenu} />{/if}
     {#if shell.permission}<div class="under">{#key shell.permission.n}<Permission permission={shell.permission} sidebar={false} width={0} {cover} {send} />{/key}</div>{/if}
     {#if shell.caption && !shell.little.card && (!shell.little.floats || shell.floatBar?.out)}<WindowButtons dark={!shell.little.tones.light} {told} {send} />{/if}
-    {#if shell.toast}<Toast toast={shell.toast} little {cover} {send} />{/if}
+    {#if shell.toast}<Toast bind:this={toastOver} toast={shell.toast} little menu={!!menu} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
   </div>
 {:else if shell?.panel && space}
   <div class={["window", { caption: shell.caption }]} style={colours} bind:this={frame}><div class="only" bind:this={page}>
@@ -740,7 +740,7 @@
     <FolderPreview preview={shell.folderPreview} enabled={!!shell.folderPreviews} off={!!drag.id || !!reveal || (over && !menu)} rows={anyRow} x={right ? around - off - width : off + width} {right} height={tall} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />
     <SitePreview preview={shell.sitePreview} meeting={beside && !reveal ? shell.meeting : undefined} moved={shell} off={!!drag.id || !!reveal || !!shell.renaming || (over && !menu)} x={right ? around - off - width : off + width} {right} height={tall} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />
     {#if shell.tabCards && beside && !reveal}<TabCard off={over || !!drag.id} rows={anyRow} picks={shell.picks?.ids ?? []} renaming={shell.renaming} open={space.selectedTab} splits={!!row} blank={!!shell.standalone} x={right ? around - off - width : off + width} {right} height={tall} {cover} {send} />{/if}
-    {#if shell.toast}<Toast toast={shell.toast} tones={space.palette.toast} {cover} {send} />{/if}
+    {#if shell.toast}<Toast bind:this={toastOver} toast={shell.toast} tones={space.palette.toast} menu={!!menu} {cover} {send} open={(items, x, y) => (menu = { items, x, y })} />{/if}
     {#if rising}<div class="shimmer" onanimationend={() => (rising = false)}></div>{/if}
     {#if buttoned && !titleHides}<WindowButtons dark={space.palette.dark} bar={right && beside ? undefined : corner?.bar} {told} {send} />{/if}
   </div>
