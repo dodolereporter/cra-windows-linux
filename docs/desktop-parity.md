@@ -8,7 +8,7 @@ Les approximations déjà connues sont dans [windows-linux-plan.md](windows-linu
 
 | État | Lignes | Sens |
 |---|---|---|
-| fait | 186 | le code est là, de l'interface au moteur |
+| fait | 194 | le code est là, de l'interface au moteur |
 | partiel | 43 | marche, mais il manque ce que dit la ligne |
 | absent | 0 | rien à l'écran |
 | sans objet | 17 | n'a pas de sens hors du Mac |
@@ -85,7 +85,7 @@ Repris de la dernière fusion de Cra (moteur -16), il reste, hors des tableaux :
 | Carte au survol d'un onglet (titre, adresse, mémoire) | fait | Settings ▸ Tab card on hover, éteinte au départ comme sur Mac |  |  |  | `TabCard.svelte` |
 | Bulles d'aide d'Arc, avec le raccourci | fait | Celles du système aussi, partout où un bouton a un titre ; leurs touches s'enfoncent quand on les tient, et la bulle part quand on tape le raccourci |  |  |  | `Tips.svelte`, `hangs.ts` |
 | Lignes, nom de l'espace, trait au-dessus du jour, glyphes : mesures et mouvements du Mac | partiel | Reste la pastille de Peek sur une ligne |  | S |  | `sidebar-look.test.ts`, `bar-glyphs.test.ts`, `small-looks.test.ts`, `glyphs.test.ts`, `drop.test.ts` |
-| Images des choix dans les Réglages (88 × 56) | partiel | Cinq choix ont la leur ; les autres pages sont sans image | non | M |  | `SettingsArt.svelte` |
+| Images des choix dans les Réglages (88 × 56) | fait | 75 images, comme sur le Mac |  |  |  | `settingsArt.ts` |
 | Messages (Copied Current URL…) : la pilule brillante d'Arc, aux couleurs de l'espace | partiel | Le bouton Partager et « Edit the shortcut » dans le message | non | S |  | `Toast.svelte`, `toast.test.ts` |
 | Menu du + : celui d'Arc, avec ses six lignes | fait |  |  |  |  | `CreateMenu.svelte`, `create-menu.test.ts` |
 | Menus : le raccourci à droite de chaque commande | fait | La barre d'une page a aussi Show Full URL et Automatically Hide Toolbar |  |  |  | `menus.ts`, `menu-keys.test.ts` |
@@ -311,7 +311,7 @@ Repris de la dernière fusion de Cra (moteur -16), il reste, hors des tableaux :
 | Sites sombres, et sites gardés clairs | fait |  |  |  |  | `DesktopDarkWebsites`, `Shell+DarkWebsites.swift`, `cra_desktop/dark_websites.cc`, `look_test` |
 | Aperçus (dossiers, agenda, mail, Notion, GitHub) | fait |  |  |  |  | `DesktopSitePreview`, `Shell+SitePreviews.swift`, `cra_desktop/hidden_pages.cc`, `previews_test` |
 | Liens : ouvrir devant, applications, sites, Air Traffic Control | fait | Une règle par application d'origine n'existe pas sur Mac non plus, et aucun système ici ne dit laquelle ouvre un lien |  |  |  | `DesktopSettings.swift`, `Shell+Routes.swift`, `system_test` (pas encore lancé) |
-| Onglets : ⌃Tab entre espaces, onglets non chargés | partiel | Ctrl+W dans le sélecteur ne ferme pas encore la carte (#2473). Un clic depuis une autre application ouvre toujours l'onglet, comme partout sous Windows et Linux |  |  |  | `Shell+Switcher.swift`, `DesktopFade` |
+| Onglets : ⌃Tab entre espaces, onglets non chargés | fait | Un clic depuis une autre application ouvre toujours l'onglet, comme partout sous Windows et Linux |  |  |  | `Shell+Switcher.swift`, `DesktopFade` |
 | Barre d'adresse : édition sur place, suggestions, Reader | fait |  |  |  |  | `DesktopSettings.swift` |
 | Système : mémoire, énergie, sons | fait | L'économie d'énergie est celle de Chromium (images et minuteurs) ; la barre de chargement se fige derrière une autre fenêtre. Les ombres des fenêtres sont au système |  |  |  | `system_watch.cc`, `Shell+System.swift`, `system_test` (pas encore lancé) |
 | Traduction, langue | fait | Langues, correcteur, langues à traduire ; pas « Translate with Google », qui enverrait le texte de la page |  |  |  | `DesktopTranslation.swift`, `Translations.svelte`, `translate_test` (pas encore lancé) |
@@ -364,7 +364,7 @@ Repris de la dernière fusion de Cra (moteur -16), il reste, hors des tableaux :
 | Mouvements réduits du système | fait | Seul ce qui dit une attente tourne encore |  |  |  | `app.css`, `motion.ts`, `access_test` |
 | Trousseau (GNOME, KDE, Windows) | partiel | GNOME essayé ; KDE jamais | non | S | H | `Credentials.swift` |
 | Installeur signé, paquets, magasins | partiel | L'installeur de Windows n'est pas signé : SmartScreen prévient. Dépôts apt et dnf, AUR et winget préparés et essayés en conteneur (winget : seulement son schéma), rien n'est publié ([package-repositories.md](package-repositories.md)) | non | M | H | `yor.nsi`, `package-linux-distros.sh` |
-| Textes de Chromium | partiel | Ses fenêtres disent encore « Chromium » | oui | S | H | `rebrand_strings.py` |
+| Textes de Chromium | fait | Ses fenêtres, ses bulles et ses pages d'avertissement disent Yor, dans toutes les langues ; restent les noms de Google (Chrome Web Store) | oui | S | H | `rebrand_strings.py` |
 
 ## Dans quel ordre
 
