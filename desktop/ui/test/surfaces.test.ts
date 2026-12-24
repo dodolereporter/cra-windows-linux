@@ -85,6 +85,16 @@ describe("the rest of the audit", () => {
     // Never half a letter.
     expect(cutMiddle(["🦀🦀🦀🦀"], 3, wide)).toEqual(["🦀…🦀"]);
   });
+  it("starts each page of Settings at its top, and leaves one alone that only changes", () => {
+    w.tell({ do: "openSettings", title: "sidebar" });
+    const body = () => document.querySelector<HTMLElement>("[aria-label=Settings] .body")!;
+    const tell = w.retell((s) => s);
+    body().scrollTop = 300;
+    tell({ ...w.now, settings: { ...w.now.settings! } });
+    expect(body().scrollTop).toBe(300);
+    tell({ ...w.now, settings: { ...w.now.settings!, page: "pages" } });
+    expect(body().scrollTop).toBe(0);
+  });
   it("rounds a crashed page's card as its page, square under a bar", () => {
     const crash = (page: string) => ({ page, before: "Maybe ", link: "reload", after: "", code: "9" });
     const here = w.now.spaces.find((s) => s.id === w.now.focusedSpace)!.selectedTab!;

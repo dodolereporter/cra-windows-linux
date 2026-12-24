@@ -129,6 +129,12 @@
   let lit = $state<string>();
   let body = $state<HTMLElement>();
   let last: number | undefined;
+  /** Each page starts at its top; a row found is brought to the middle after it. */
+  const shown = $derived(settings.page);
+  $effect(() => {
+    void shown;
+    for (const page of body?.querySelectorAll(".body") ?? []) page.scrollTop = 0;
+  });
   $effect(() => {
     const at = settings.lit;
     if (!at || at.n === last) return;
