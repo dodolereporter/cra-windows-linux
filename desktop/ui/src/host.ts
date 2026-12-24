@@ -121,6 +121,8 @@ export interface BoostEditorState {
   id: string; name: string; host: string; canUndo: boolean; canShare: boolean; invert: boolean; plain: boolean; contrast: number; brightness: number; saturation: number; font?: number;
   wheel: { big: number[]; small: number[]; sweep: number; tinted: boolean; tint: string; accent: string; tintRim: string; accentRim: string };
   zapped: string[]; zapping: boolean; picking: boolean; devTools: boolean; code: boolean; js: boolean; text: string;
+  /** What Size and Case say of a change, in its colour, and what Code has in it. */ size?: { text: string; colour: string }; letters?: { text: string; colour: string }; written: string;
+  /** The code's coloured parts: a kind (code.ts), its start and its end, in turn; and what can follow the caret. */ spans: number[]; choices?: { at: number; prefix: string; rows: string[] };
 }
 /** The picker's menu, at the click in the panes' area. */
 export interface BoostPick { x: number; y: number; rows: { action: string; title: string; off: boolean }[] }

@@ -92,7 +92,7 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
   let shownSidebar = true;
   const boosts: BoostRow[] = [{ id: "b-ink", name: "Ink", host: "example.com", on: true, builtIn: false, canShare: true }, { id: "b-calm", name: "Calm", host: "news.example", on: false, builtIn: false, canShare: false }, { id: "b-own", name: "Tidy", host: "video.example", on: true, builtIn: true, canShare: false }];
   const editor = (b: BoostRow): BoostEditorState => ({
-    id: b.id, name: b.name, host: b.host, canUndo: false, canShare: b.canShare, invert: false, plain: true, contrast: 50, brightness: 50, saturation: 50, zapped: [], zapping: false, picking: false, devTools: false, code: false, js: false, text: "",
+    id: b.id, name: b.name, host: b.host, canUndo: false, canShare: b.canShare, invert: false, plain: true, contrast: 50, brightness: 50, saturation: 50, zapped: [], zapping: false, picking: false, devTools: false, code: false, js: false, text: "", written: "", spans: [],
     wheel: { big: [-24, 14], small: [20, 20], sweep: 4.97, tinted: false, tint: "rgb(197 224 170)", accent: "rgb(55 70 59)", tintRim: "rgb(238 244 232)", accentRim: "rgb(182 190 184)" },
   });
   const shelf = { bar: "rgb(28 30 58)", separator: "rgb(255 255 255 / 0.1)", cream: "rgb(255 252 236)", creamHover: "rgb(240 236 215)", ink: "rgb(28 30 58)", text: "rgb(255 255 255)" };
@@ -112,7 +112,9 @@ export function demoHost(look: { caption?: boolean; toolbar?: boolean; darkPages
       else if (c.title === "picked") delete state.boost.pick;
       else if (c.title === "code") e.code = c.on!;
       else if (c.title === "script") { e.js = c.on!; e.text = ""; }
-      else if (c.title === "css" || c.title === "js") e.text = c.url!;
+      else if (c.title === "css" || c.title === "js") { e.text = c.url!; e.written = c.title.toUpperCase(); }
+      else if (c.title === "nextSize") e.size = { text: "110%", colour: "#FFA012" };
+      else if (c.title === "nextCase") e.letters = { text: "AA", colour: "#FFA012" };
       else if (c.title === "invert") e.invert = !e.invert;
       else if (c.title === "font") e.font = e.font === c.n ? undefined : c.n;
       else if (c.title === "contrast" || c.title === "brightness" || c.title === "saturation") e[c.title] = c.x!;

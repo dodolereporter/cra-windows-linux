@@ -93,6 +93,8 @@ export function art(): Record<string, Glyph> {
     pin: "push-pin|regular", star: "star|regular", "rectangle.split.2x1": "square-split-horizontal|regular", "bubble.left": "chat-circle|regular", "pin.fill": "push-pin|fill", magnifyingglass: "magnifying-glass|bold", globe: "globe|bold", cursorarrow: "cursor|fill", "character.cursor.ibeam": "cursor-text|bold",
     "computermouse.fill": "mouse|fill", "doc.plaintext": "article|bold", "puzzlepiece.extension.fill": "puzzle-piece|fill", "envelope.fill": "envelope-simple|fill", "clock.fill": "clock|fill", "archivebox.fill": "archive|fill", curlybraces: "brackets-curly|bold", "clock.arrow.circlepath": "clock-counter-clockwise|bold",
     "checkmark.circle.fill": "check-circle|fill", timer: "timer|bold", "eye.fill": "eye|fill", "lock.fill": "lock|fill",
+    // The Boost code's suggestions.
+    wrench: "wrench|bold", "chevron.left.forwardslash.chevron.right": "code|bold",
     // SettingsTileRow's.
     "speaker.wave.2.fill": "speaker-high|fill", sparkles: "sparkle|fill", "hand.draw.fill": "hand-swipe-right|fill", "paintpalette.fill": "palette|fill", "paintbrush.fill": "paint-brush|fill", "play.square": "monitor-play|bold", "square.stack": "stack|bold" };
   return Object.fromEntries(Object.entries(drawn).map(([name, id]) => [name, glyph(id)]));

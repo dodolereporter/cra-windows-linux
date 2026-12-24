@@ -1442,8 +1442,6 @@
 
 /* Elsewhere.svelte */
 "Open in another window" = "Ouvert dans une autre fenêtre";
-"A page shows in one window at a time. Click here to see it in this window." = "Une page ne s’affiche que dans une fenêtre à la fois. Cliquez ici pour la voir dans celle-ci.";
-"Show Here" = "Afficher ici";
 
 /* Home.svelte */
 "Hide" = "Masquer";

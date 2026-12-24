@@ -5,3 +5,6 @@ Element.prototype.animate ??= () => {
   return animation as unknown as Animation;
 };
 Element.prototype.getAnimations ??= () => [];
+// Nor has it a layout: the code editor asks where its text is.
+Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect ??= () => new DOMRect();

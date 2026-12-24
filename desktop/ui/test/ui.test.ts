@@ -1,7 +1,9 @@
+import { EditorView } from "@codemirror/view";
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addressFor, shownAddress } from "../src/address";
 import App from "../src/App.svelte";
+import { codeReady } from "../src/BoostEditor.svelte";
 import { demoHost, demoPlayer } from "../src/demo";
 import { callCentres, islandPlaces, openLayout, places, progress, restCall, restHeight } from "../src/player";
 import islandSamples from "./island-samples.json";
@@ -313,9 +315,11 @@ describe("the window", () => {
   it("shows a tab another window has as its dimmed picture, and asks for it", () => {
     retell((s) => ({ ...s, elsewhere: [s.spaces[0]!.selectedTab!] }));
     const card = document.querySelector<HTMLElement>("main .elsewhere")!;
-    expect(card.textContent).toContain("Open in another window");
+    // Nothing over it [PageElsewhere.look]: any use of the window brings the page.
+    expect(card.textContent!.trim()).toBe("");
+    expect(card.getAttribute("aria-label")).toBe("Open in another window");
     expect(card.querySelector("img")!.getAttribute("src")).toMatch(/^\.\/away\/W\/.+\.jpg/);
-    card.querySelector("button")!.click();
+    card.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
     expect(sent).toContainEqual({ do: "activateWindow" });
   });
 
@@ -1727,7 +1731,8 @@ describe("the window", () => {
     type("zzz", shelf().querySelector("input")!);
     expect(shelf().querySelector(".empty strong")!.textContent!.trim()).toBe("No matches");
   });
-  it("edits a Boost beside the page", () => {
+  it("edits a Boost beside the page", async () => {
+    await codeReady();
     const panel = () => document.querySelector<HTMLElement>(".place [role=dialog]"), labelled = (l: string) => panel()!.querySelector<HTMLElement>(`[aria-label="${l}"]`)!;
     const press = (l: string) => { labelled(l).click(); flushSync(); }, named = (t: string) => { [...panel()!.querySelectorAll("button")].find((b) => b.textContent!.trim() === t)!.click(); flushSync(); };
     const items = () => [...document.querySelectorAll("[role=menuitem]")].map((e) => e.textContent!.trim());
@@ -1757,11 +1762,18 @@ describe("the window", () => {
     fonts[2]!.click(); flushSync();
     expect(sent.at(-1)).toEqual({ do: "boost", title: "font", n: boostLook.fonts[2]!.at });
     expect(panel()!.querySelectorAll(".picked")).toHaveLength(1);
-    named("Size");
+    // A click takes the next size, a right click lists them.
+    const listed = (l: string) => { labelled(l).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); flushSync(); };
+    press("Size");
+    expect(sent.at(-1)).toEqual({ do: "boost", title: "nextSize" });
+    expect([labelled("Size").textContent, labelled("Size").style.getPropertyValue("--says")]).toEqual(["110%", "#FFA012"]);
+    listed("Size");
     expect(items()).toEqual(boostLook.sizes.map((s) => s.title));
     choose(boostLook.sizes[4]!.title);
     expect(sent).toContainEqual({ do: "boost", title: "size", n: 4 });
-    named("Case");
+    press("Case");
+    expect([sent.at(-1), labelled("Case").textContent]).toEqual([{ do: "boost", title: "nextCase" }, "AA"]);
+    listed("Case");
     choose(boostLook.cases[1]!);
     expect(sent).toContainEqual({ do: "boost", title: "case", n: 1 });
     const wheel = labelled("Color");
@@ -1783,19 +1795,24 @@ describe("the window", () => {
     // Code.
     named("Code");
     expect(panel()!.style.width).toBe("480px");
-    const text = () => panel()!.querySelector("textarea")!;
+    const text = () => panel()!.querySelector<HTMLElement>("[role=textbox]")!;
     expect(text().getAttribute("aria-label")).toBe("CSS");
-    text().value = "p { color: red }"; text().dispatchEvent(new Event("input", { bubbles: true })); flushSync();
-    expect(sent.at(-1)).toEqual({ do: "boost", title: "css", url: "p { color: red }" });
+    EditorView.findFromDOM(text())!.dispatch({ changes: { from: 0, insert: "p { color: red }" } }); flushSync();
+    expect(sent.at(-1)).toMatchObject({ do: "boost", title: "css", url: "p { color: red }" });
     expect(panel()!.querySelector("[aria-label='Refresh this Page']")).toBeNull();
     named("JS");
     expect(text().getAttribute("aria-label")).toBe("JavaScript");
-    expect(text().value).toBe("");
+    expect(EditorView.findFromDOM(text())!.state.doc.toString()).toBe("");
+    // The one warning about sharing a script, until it is dismissed.
+    expect(panel()!.querySelector(".notice")!.textContent).toBe("When you share a Boost, its JavaScript is left out.");
+    press("Dismiss");
+    expect(panel()!.querySelector(".notice")).toBeNull();
     press("Refresh this Page");
     expect(sent.at(-1)).toEqual({ do: "boost", title: "reload" });
     press("Show Selector Picker");
     expect(labelled("Hide Selector Picker").getAttribute("aria-pressed")).toBe("true");
     named("Back");
+    expect([...panel()!.querySelectorAll("button")].find((b) => b.textContent!.startsWith("Code"))!.textContent).toBe("CodeCSS");
     press("Done");
     expect(sent).toContainEqual({ do: "boost", title: "close" });
     expect(panel()).toBeNull();
