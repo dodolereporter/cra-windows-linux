@@ -58,6 +58,42 @@ void PickedTabs() {
   Expect(Picked() == 0, "the empty part ends the picks");
 }
 
+// The Create a Space page: a draft that only becomes a space at the end of its animation.
+bool Perform(const std::string& id);
+void NewSpacePage() {
+  const std::string home = Space(), open = Selected();
+  auto page = [](const std::string& title, const std::string& more = "") { return Send("{\"do\":\"newSpace\",\"title\":\"" + title + "\"" + more + "}"); };
+  auto told = [](const std::string& key) { const std::string all = state.substr(state.find("\"newSpace\":{")); const size_t at = all.find("\"" + key + "\":"); return all.substr(at + key.size() + 3, all.find_first_of(",}", at + key.size() + 3) - at - key.size() - 3); };
+  Expect(!page("name", Quoted("text", "Nothing")), "no page, nothing to name");
+  auto drawn = [&] { return state.substr(state.find("\"ground\":", state.find("\"id\":\"" + home)), 120); };
+  const std::string ground = drawn(), open_mark = "\"selectedTab\":\"" + open;
+  Expect(Perform("newSpace") && Has("\"makingSpace\":true") && Has("\"newSpace\":{") && !Has(open_mark), "New Space… opens the page, on an empty one");
+  Expect(drawn() != ground, "in its own colours");
+  Expect(!Has("\"home\":{"), "with nothing beside it");
+  Expect(told("ready") == "false" && !page("create"), "nameless, it can't be made");
+  Expect(page("name", Quoted("text", "Tide")) && told("ready") == "true" && Has("\"name\":\"Tide\",\"profileName\":\""), "a name");
+  const std::string id = told("id").substr(1, 36);
+  Expect(Do("setIcon", id, Quoted("emoji", "🌊")) && told("emoji") == "\"🌊\"", "an icon from the picker");
+  Expect(!Has("\"chosen\":true") && page("theme") && Has("\"theme\":{") && Send(R"({"do":"theme","title":"swatch","n":3})") && Has("\"chosen\":true"), "a theme from the editor");
+  const std::string mine = told("button");
+  Expect(Send(R"({"do":"closeTheme"})") && !Has("\"theme\":{") && told("button") == mine, "which stays once that is closed");
+  Expect(!page("engine", Quoted("keyword", "nobody")) && page("engine"), "an engine there is");
+  Expect(!page("made") && page("create") && Has("\"making\":true") && !page("name", Quoted("text", "Late")), "Create Space plays first");
+  Expect(!Has("\"title\":\"Tide\""), "and makes nothing yet");
+  Expect(page("made") && !Has("\"newSpace\":{") && !Has("\"makingSpace\":true") && Has("\"title\":\"Tide\"") && Space() != home, "then the space is there, and open");
+  const std::string tide = Space();
+
+  Expect(Do("focusSpace", home) && Selected() == open, "the first is as it was");
+  Expect(Perform("newSpace") && Send(R"({"do":"cancelSpace"})") && !Has("\"newSpace\":{") && Selected() == open, "Cancel leaves nothing");
+  Expect(drawn() == ground, "not even its colours");
+  Expect(Perform("newSpace") && page("name", Quoted("text", "Gone")) && Do("focusSpace", tide) && !Has("\"newSpace\":{") && !Has("\"title\":\"Gone\""), "going to another space cancels it");
+  Do("focusSpace", home);
+  Expect(Perform("newSpace") && page("name", Quoted("text", "Kept")) && page("create") && Do("focusSpace", tide) && Has("\"title\":\"Kept\"") && Space() == tide, "but once Create Space was pressed it is made, behind");
+  Expect(Perform("deleteSpace") && Perform("nextSpace") && Perform("deleteSpace") && !Has("\"title\":\"Kept\""), "gone again");
+  Do("focusSpace", home);
+  Do("selectTab", open);
+}
+
 void RowMenus() {
   const std::string ant = IdOf("Ant"), zoo = IdOf("Zoo");
   Expect(Send(R"({"do":"perform","title":"previousSpace"})"), "back in the first space");
@@ -328,6 +364,7 @@ void Look() {
 
 void Sidebar() {
   PickedTabs();
+  NewSpacePage();
   RowMenus();
   Drops();
   PinnedElsewhere();

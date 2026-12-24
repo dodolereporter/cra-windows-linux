@@ -51,6 +51,8 @@ export interface Space extends IconOf {
   /** Where Move to Folder ▸ goes. */
   places?: { id: string; title: string; depth: number }[];
 }
+/** The Create a Space page's draft (Shell+NewSpace.swift): `chosen` once a theme was picked, `making` once Create Space was pressed. */
+export interface NewSpace extends IconOf { id: string; name: string; chosen?: boolean; ready: boolean; button: string; profile?: string; profileName: string; usual: string; engine?: string; engines: { keyword: string; name: string }[]; making?: boolean }
 /** Settings ▸ Design where it isn't Arc's (CraCore's DesktopAppearance): `css` goes over look.css, in points. */
 export interface Look {
   css?: Record<string, number>; margin: number; corner: number; /** The page fills the window. */ fills?: boolean; narrow?: boolean;
@@ -297,7 +299,7 @@ export interface ShellState {
   sidePanel?: SidePanelState;
   extensionLook?: { popover?: boolean; headerAbove?: boolean; x?: number; y?: number };
   home?: HomeState;
-  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
+  bar?: Bar; toast?: { n: number; text: string; tab?: string; updates?: boolean; /** Its Save button is for this picture. */ saves?: number; /** The key in its text, drawn as a cap. */ keys?: string; /** A button shows the tab. */ show?: boolean }; capture?: CaptureState; /** A new number: a capture was taken, and is heard. */ shutter?: number; portrait?: PortraitState; /** Share… lists what to do with a link. */ shares?: string; renaming?: string; makingSpace: boolean; newSpace?: NewSpace; settings?: SettingsState; importing?: ImportState; dialog?: DialogState; switcher?: SwitcherState; theme?: ThemeEditorState; permission?: PermissionState; downloads: { progress?: number; rows?: Download[]; flight?: DownloadFlight; renamed?: DownloadRenamed }; player?: PlayerState;
   /** SVG, by live folder plugin. */
   pluginIcons?: Record<string, string>;
   profiles?: Profile[]; profileDialog?: ProfileDialogState;
@@ -576,6 +578,7 @@ export type Command =
   | { do: "barHover"; n: number; x: number; y: number }
   | { do: "barReturn"; on: boolean; title?: "split" }
   | { do: "newTabPaste"; on?: boolean }
+  | { do: "newSpace"; title: "name" | "profile" | "engine" | "theme" | "create" | "made"; text?: string; id?: string; keyword?: string }
   | { do: "barNotice"; title: "show" | "dismiss" | "settings" | "learnMore" }
   | { do: "barTab" | "barLeaveScope" | "barEscape" | "barClose" | "barScrolled" }
   | { do: "systemDark"; on: boolean }

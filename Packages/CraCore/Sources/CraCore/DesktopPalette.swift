@@ -144,6 +144,13 @@ public struct DesktopPalette: Codable, Equatable, Sendable {
         return (last.map { RGB($0.r, $0.g, $0.b) } ?? RGB(0.5, 0.5, 0.5), dark, theme)
     }
 
+    /// The theme's first colour as the sidebar draws it (`gradientColors.first`), and whether the space is dark.
+    static func head(theme: SpaceTheme, systemDark: Bool, forcedDark: Bool?, translucent: Bool = false) -> (colour: RGB, dark: Bool) {
+        let shown = forcedDark ?? systemDark, light = theme.usesLightMaterial(systemDark: shown, forcedDark: forcedDark)
+        let theme = theme.resolved(systemDark: shown), dark = translucent ? !light : theme.isDark
+        return (Ground(theme: theme, dark: dark, lightMaterial: light, systemDark: systemDark, translucent: translucent).first, dark)
+    }
+
     /// SpaceTheme.toolbarColor: less saturated on a dark theme, deep on a light one.
     static func toolbar(_ c: RGB, dark: Bool) -> RGB {
         let (h, s, v) = SpaceTheme.hsb(c.r, c.g, c.b)

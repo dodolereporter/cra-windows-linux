@@ -8,6 +8,7 @@ extension Shell {
 
     func run(icon command: ShellCommand) -> Bool {
         guard let id = command.id else { return false }
+        if id == creation?.id, command.do == .tintIcon { return run(newSpaceIcon: command, picture: nil) }
         if command.do == .tintIcon {
             // More folder icons: its icon alone in the folder's place, or on its front (FolderIconPlacePicker).
             if store.settings.moreFolderIcons, let folder = store.item(id), folder.isFolder, !folder.isLiveFolder, !folder.isTabGroup {
@@ -21,6 +22,7 @@ extension Shell {
         }
         let picture = command.path.flatMap { Data(base64Encoded: $0) }
         if command.path != nil, !(picture.map(DesktopIcon.isStoredPicture) ?? false) { return false }
+        if id == creation?.id { return run(newSpaceIcon: command, picture: picture) }
         if store.item(id)?.isTab == true { return run(tabIcon: picture, kind: command.title, id) }
         let icon = SpaceIcon(emoji: command.emoji ?? "", symbol: command.title, image: picture)
         if var space = store.space(id) {

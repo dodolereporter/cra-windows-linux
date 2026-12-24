@@ -148,9 +148,7 @@ extension Shell {
         case "pauseAllMedia": shared.pauseAllMedia(from: self)
         case "newTabInGroup": if let group = current.flatMap({ store.groupForNewTab(of: $0) }) { openBar(.newTab, group: group) }
         case "newGroupWithTab": newGroupWithTab()
-        case "newSpace":
-            leaveLibrary()
-            makingSpace = true
+        case "newSpace": beginSpaceCreation()
         case "newFolder":
             renaming = store.settings.folderCards ? store.newGroup(inSpace: space) : store.newFolder(inSpace: space)?.id
         case "closeTab":

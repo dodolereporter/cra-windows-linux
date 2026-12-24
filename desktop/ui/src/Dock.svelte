@@ -2,15 +2,15 @@
      there, and held over one opens it. -->
 <script lang="ts">
   import { rowFrom } from "./drop";
-  import { centring, iconSize, overflows, squeezed, widths } from "./dock";
+  import { centring, iconSize, overflows, squeezed, whileMaking, widths } from "./dock";
   import { spaceIdle, tip } from "./hangs";
-  import type { Command, Row, ShellState, Space } from "./host";
+  import type { Command, NewSpace, Row, ShellState, Space } from "./host";
   import AgentFace from "./AgentFace.svelte";
   import { marks as atWork } from "./agentPages.svelte";
   import SpaceIcon from "./SpaceIcon.svelte";
   import { drag, endDrag } from "./TabRow.svelte";
 
-  let { spaces, space, narrow = false, find, menu, keys, profile, send }: { keys?: Record<string, string>; /** Its profile's name. */ profile: (s: Space) => string | undefined; spaces: ShellState["spaces"]; space: Space; /** "Fit more in a narrow sidebar". */ narrow?: boolean; find: (id: string) => Row | undefined; menu: (s: Space, x: number, y: number) => void; send: (c: Command) => void } = $props();
+  let { spaces, space, narrow = false, draft, find, menu, keys, profile, send }: { keys?: Record<string, string>; /** Its profile's name. */ profile: (s: Space) => string | undefined; spaces: ShellState["spaces"]; space: Space; /** "Fit more in a narrow sidebar". */ narrow?: boolean; /** The one being made, lit after them. */ draft?: NewSpace; find: (id: string) => Row | undefined; menu: (s: Space, x: number, y: number) => void; send: (c: Command) => void } = $props();
 
   /** The space held: from which cell and over which one, and how far it follows the pointer. */
   let held = $state<{ id: string; from: number; to: number; x: number; moved: boolean; lands: boolean }>();
@@ -45,9 +45,9 @@
   let room = $state(0);
   let hovered = $state<string>();
   const wide = $derived(spaces.some((s) => s.id === hovered) ? hovered : space.id);
-  const tight = $derived(room > 0 && squeezed(spaces.length, room, narrow));
+  const tight = $derived(room > 0 && !draft && squeezed(spaces.length, room, narrow));
   const small = (s: Space) => tight && s.id !== wide;
-  const cells = $derived(room > 0 ? widths(spaces.length, spaces.findIndex((s) => s.id === wide), room, narrow) : []);
+  const cells = $derived(room > 0 && draft ? whileMaking(spaces.length, room) : room > 0 ? widths(spaces.length, spaces.findIndex((s) => s.id === wide), room, narrow) : []);
 
   // More than fit at their narrowest: opening one scrolls it to the middle, and a sideways swipe over the row is the row's.
   let row = $state<HTMLElement>();
@@ -85,13 +85,15 @@
 
 <div class={["dock", { tight }]} role="presentation" bind:this={row} bind:clientWidth={room} onwheel={(e) => { if (cut && Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.stopPropagation(); }}>
   {#each spaces as s, i (s.id)}
-    <button class={["space", { current: s.id === (tight ? wide : space.id), small: small(s), dot: small(s) || (!s.emoji && !s.symbol && !s.image), dark: space.palette.dark, target: target === s.id, held: held?.moved && held.id === s.id, slides: held?.moved && (held.id !== s.id || held.lands) }]}
+    <button class={["space", { current: !draft && s.id === (tight ? wide : space.id), small: small(s), dot: small(s) || (!s.emoji && !s.symbol && !s.image), dark: space.palette.dark, target: target === s.id, held: held?.moved && held.id === s.id, slides: held?.moved && (held.id !== s.id || held.lands) }]}
       data-icon="dock {s.id}" {@attach tip(() => ({ text: atWork.spaces[s.id] ?? s.title, badge: profile(s), keys: keys?.[`space${i + 1}`], at: "above", ms: spaceIdle }))} aria-label={s.title} style:translate={shift(s.id, i)} style:width={cells[i] ? `${cells[i]}px` : undefined} style:font-size={cells[i] ? `${iconSize(cells[i])}px` : undefined}
       onpointerenter={() => (hovered = s.id)} onpointerleave={() => (hovered = undefined)}
       onpointerdown={(e) => press(e, s.id, i)} oncontextmenu={(e) => { e.preventDefault(); menu(s, e.clientX, e.clientY); }}
       ondragover={(e) => over(e, s)} ondragleave={leave} ondrop={(e) => drop(e, s)}
       onclick={() => { if (just) just = false; else send({ do: "focusSpace", id: s.id }); }}>{#if !small(s) && (s.emoji || s.symbol || s.image)}<SpaceIcon icon={s} size={cells[i] ? Math.min(11, iconSize(cells[i])) : 11} picture={cells[i] ? Math.min(16, Math.floor(cells[i])) : 16} />{/if}{#if atWork.spaces[s.id]}<i class="agent" role="img" aria-label={atWork.spaces[s.id]}><AgentFace side={8} still /></i>{/if}</button>
   {/each}
+  {#if draft}{const icon = $derived(!!draft.chosen && !!(draft.emoji || draft.symbol || draft.image))}
+    <span class={["space current", { dot: !icon, dark: space.palette.dark }]} style:width={cells.length ? `${cells.at(-1)}px` : undefined}>{#if icon}<SpaceIcon icon={draft} size={11} picture={16} />{/if}</span>{/if}
 </div>
 
 <style>

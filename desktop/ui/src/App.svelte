@@ -92,6 +92,7 @@
   const picked = $derived.by((): { icon: IconOf; kind: "space" | "split" | "folder" | "tab"; group?: "logo" | "folder" | "picked"; replaces?: boolean } | undefined => {
     const space = picking && shell?.spaces.find((s) => s.id === picking!.id);
     if (space) return { icon: space, kind: "space" };
+    if (picking && picking.id === shell?.newSpace?.id) return { icon: shell.newSpace, kind: "space" };
     const all = (rows: Row[]): Row[] => rows.flatMap((r) => [r, ...all(r.children)]);
     const row = picking && shell && all(shell.spaces.flatMap((s) => [...s.favorites, ...s.pinned, ...s.today])).find((r) => r.id === picking!.id), split = row?.split;
     if (row?.look?.picks) return { icon: { emoji: "" }, kind: "tab", group: row.look.picks };
@@ -217,8 +218,8 @@
   }
   const pager = new Pager({
     spaces: () => shell?.spaces ?? [], focused: () => shell?.spaces.findIndex((s) => s.id === shell?.focusedSpace) ?? 0, width: () => width,
-    off: () => !shell || !!shell.swipeOff || !!shell.standalone || !!shell.little || busy || (!!shell.bar && !shell.home?.searching), offersNew: () => !shell?.incognito,
-    focus: (id) => send({ do: "focusSpace", id }), newSpace: () => send({ do: "perform", title: "newSpace" }),
+    off: () => !shell || !!shell.swipeOff || !!shell.standalone || !!shell.little || (busy && !shell.newSpace) || !!shell.newSpace?.making || (!!shell.bar && !shell.home?.searching), offersNew: () => !shell?.incognito,
+    focus: (id) => send({ do: "focusSpace", id }), newSpace: () => send({ do: "perform", title: "newSpace" }), creating: () => !!shell?.newSpace, cancel: () => send({ do: "cancelSpace" }),
     library: {
       reveal: () => reveal, toward: () => toward, open: () => !!shell?.library, allowed: () => beside, width: () => wide || wanted || 1, fromHidden: () => !!shell?.library?.fromHidden,
       drag(r) {
@@ -294,6 +295,7 @@
     else if (shell?.floating && !shell.sidebar && !state.library && moves()) going = goes;
     else if (going !== goes || state.library || !moves()) { out = false; going = undefined; }
     if (shell && !shell.sidebar !== !state.sidebar && !shell.floating && !state.floating && !shell.library && !state.library && !reveal && moves()) pass();
+    if (state.newSpace && !shell?.newSpace) pager.out = 0;
     shell = state;
     icons.turns = state.icons ?? {};
     extensionLooks.all = state.extensionIcons ?? {};
@@ -653,7 +655,7 @@
     <div class={["side", { receding: reveal }]} style:width={reveal ? `${column}px` : undefined} style:--shrink={1 - 0.1 * Math.min(1, reveal)} style:--fade={swiped ? underAlpha(reveal) : Math.max(0, 1 - 2 * reveal)}
       style:--about={right ? `calc(100% - ${wide}px) 50%` : `${wide}px 50%`} inert={reveal > 0.5}>
     {#if shell.library ? tabbed : beside}
-      <Sidebar {shell} menuOpen={!!menu || !!making} making={!!making} create={(middle, top) => (making = { middle, top })} glassy={overPage(space.palette, told)} appMenuHere={!corner} {space} tab={addressed} {width} {pager} {send} still={reveal > 0} open={(items, x, y, up) => (menu = { items, x, y, up })}
+      <Sidebar {shell} menuOpen={!!menu || !!making} making={!!making} create={(middle, top) => (making = { middle, top })} glassy={overPage(space.palette, told)} appMenuHere={!corner} {space} tab={addressed} {width} {pager} {send} still={reveal > 0} open={(items, x, y, up) => (menu = { items, x, y, up })} pick={pickIcon}
         settled={(docked) => { if (docked) { out = false; going = undefined; } moved++; }} gone={() => { if (!shell?.floating) { out = false; going = undefined; } }} />
     {/if}
     </div>
@@ -709,7 +711,7 @@
     <Agents agents={shell.agents} headers={shell.headers} {spot} {whole} {round} {cover} {send} />
     {@render captures()}
     {#if shell.bar && !shell.home?.searching}<CommandBar bar={shell.bar} dark={shell.incognito} {send} />{/if}
-    {#if shell.makingSpace}<NewSpace {send} />{/if}
+    {#if shell.makingSpace && !shell.newSpace}<NewSpace {send} />{/if}
     {#if shell.settings}<Settings settings={shell.settings} spaces={shell.spaces} {send} />{/if}
     {#if shell.importing}<Import state={shell.importing} {send} />{/if}
     {#if shell.theme}<ThemeEditor blurs={!!told.blurs} above={shell.caption ? buttonsEnd + 6 : 0} theme={shell.theme} palette={space.palette} left={cardEdge ?? (right ? around - (beside ? column + off : 0) - 382 : beside ? column + off : 0)} {click} {send} />{/if}

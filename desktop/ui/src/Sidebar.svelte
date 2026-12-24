@@ -34,6 +34,7 @@
   import Address from "./Address.svelte";
   import { appMenu, folderMenu, pickedMenu, refreshMenu, spaceMenu, splitMenu, tabMenu, type MenuItem } from "./menus";
   import { moves, reveal, sidebar as sidebarSlide, sidebarCurve, sidebarMs, tuck } from "./motion";
+  import NewSpacePage from "./NewSpacePage.svelte";
   import NewSpacePlus from "./NewSpacePlus.svelte";
   import type { Pager } from "./pager.svelte";
   import { colours } from "./palette";
@@ -45,9 +46,9 @@
   import SpaceIcon from "./SpaceIcon.svelte";
   import TabRow, { arrives, departs, drag, endDrag, land, overEnd } from "./TabRow.svelte";
 
-  let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, settled, gone, glassy = false }: {
+  let { shell, menuOpen = false, making = false, create, appMenuHere, space, tab, width, pager, still, send, open, pick, settled, gone, glassy = false }: {
     shell: ShellState; /** A menu is open: what it came from stays lit. */ menuOpen?: boolean; /** The + menu is. */ making?: boolean; create?: (middle: number, top: number) => void; /** Not at the end of a page's bar. */ appMenuHere: boolean; space: Space; tab?: Row; width: number; pager: Pager; /** The Library uncovers it: it is there at once. */ still: boolean; send: (c: Command) => void;
-    open: (items: MenuItem[], x: number, y: number, up?: boolean) => void;
+    open: (items: MenuItem[], x: number, y: number, up?: boolean) => void; /** The icon picker, on what has `data-icon`. */ pick: (icon: { id: string; at: string }) => void;
     /** It stopped moving; `docked` when it came from over the page. */
     settled: (docked: boolean) => void;
     /** Held out, it is a glass over the page [SidebarGlass]. */
@@ -133,6 +134,8 @@
   const right = $derived(!!shell.look?.right);
   /** The window's buttons are over its top there, and its own row beside them while it has the room. */
   const topped = $derived(right && !!shell.caption && !shell.fullScreen), lowered = $derived(topped && !shell.navigationInBar && width < 290);
+  /** The Create a Space page has the column [SidebarView.showSpaceCreation]. */
+  const creating = $derived(!!shell.newSpace);
   const enter = (n: HTMLElement) => still ? { duration: 0 } : floats ? reveal(n, { spring: shell.floating?.placed ? undefined : shell.floating?.spring, right }) : sidebarSlide(n, right);
   const leave = (n: HTMLElement) => n.classList.contains("floating") ? tuck(n, n.classList.contains("right")) : sidebarSlide(n, n.classList.contains("right"));
 
@@ -206,12 +209,14 @@
 {#snippet newTab()}<button class={["new", { active: shell.bar && !shell.bar.push.text && (!space.selectedTab || tab), ringed: shell.ring === "newTab" }]} onpointerenter={(e) => pastes(e, true)} onpointermove={(e) => pastes(e, true)} onpointerleave={(e) => pastes(e, false)}
   onclick={(e) => (shell.newTabPaste && e.ctrlKey ? send({ do: "newTabPaste" }) : perform("newTab"))}>{#if shell.newTabPaste}<PermissionGlyph name="doc.on.clipboard" /><span>{shell.newTabPaste.title}<small>{shell.newTabPaste.text}</small></span>{:else}<Icon name="plus" line={1.5} />{t("New Tab")}{/if}</button>{/snippet}
 
-<aside data-pages class={{ floating: floats, docking, right }} style:width="{width}px" bind:this={node} in:enter|global out:leave|global onintrostart={() => (landed = false)} onintroend={() => { landed = true; settled(false); }} onoutrostart={() => (landed = false)} {@attach blursPage(() => clear, () => shell.floating?.corner ?? 12, send)} onoutroend={gone}
+<aside data-pages class={{ floating: floats, docking, right, creating, held: creating && pager.tracking }} style:--pull={creating ? pager.out : undefined} style:width="{width}px" bind:this={node} in:enter|global out:leave|global onintrostart={() => (landed = false)} onintroend={() => { landed = true; settled(false); }} onoutrostart={() => (landed = false)} {@attach blursPage(() => clear, () => shell.floating?.corner ?? 12, send)} onoutroend={gone}
   style:--edge={space.palette.floatingDark ? (shell.floating?.edge ?? 0) : 0} style:--rest="{shell.floating?.margin ?? 5}px" style:--corner="{shell.floating?.corner ?? 12}px" onpointermove={near} onpointerleave={() => hovers(false)}>
   {#if glassy && floats}<div class="ground glass" style:background={space.palette.glass!.blurred}></div>{/if}
   {#if floats || docking}<div class={["ground", { clear }]} style:background={space.palette.ground}>
     {#if space.palette.grain}<i style:background-image="url(./grain/{space.palette.grain.texture}.png)" style:opacity={space.palette.grain.opacity} style:mix-blend-mode={space.palette.grain.blend}></i>{/if}
   </div>{/if}
+  {#if shell.newSpace}<NewSpacePage page={shell.newSpace} {space} profiles={shell.profiles ?? []} {width} pull={pager.out} held={pager.tracking} theming={!!shell.theme} {send} {open} {pick}
+    top={headless ? (topped ? "calc(var(--captionHeight) + 4px)" : "8px") : lowered ? "calc(var(--captionHeight) + 44px)" : "44px"} />{/if}
   <header data-drag class={{ caption: shell.caption, headless, topped, lowered }}>
     {#if !shell.caption}<Lights {send} />{/if}
     {#if !narrow && !headless}<button class="toggle presses" data-control aria-label={t("Hide Sidebar")} title={t("Hide Sidebar") + (shell.tipKeys?.toggleSidebar ? ` (${shell.tipKeys.toggleSidebar})` : "")} onclick={() => perform("toggleSidebar")}><BarGlyph name="sidebar" /></button>{/if}
@@ -276,11 +281,11 @@
   {#if pager.shown}<NewSpacePlus {pager} dark={space.palette.dark} />{/if}
 
   <footer>
-    <LibraryButton keys={shell.tipKeys?.openLibrary} bind:node={library} dark={space.palette.dark} press={() => shell.downloads.progress === undefined ? send({ do: "library", title: "open" }) : send({ do: "library", title: "show", url: "downloads" })}>{#if shell.downloads.progress !== undefined}<span class="bin" transition:fade={{ duration: 200 }}><DownloadBadge progress={shell.downloads.progress} /></span>{/if}</LibraryButton>
-    <Dock spaces={shell.standalone || shell.hidesDock ? [] : shell.spaces} {space} narrow={shell.look?.narrow} find={findRow} keys={shell.tipKeys} profile={(s) => (shell.profiles?.length ? shell.profiles.find((p) => p.id === s.profile)?.name : undefined)} menu={(s, x, y) => open(spaceMenu(s, shell, "dock"), x, y, true)} {send} />
+    {#if !creating}<LibraryButton keys={shell.tipKeys?.openLibrary} bind:node={library} dark={space.palette.dark} press={() => shell.downloads.progress === undefined ? send({ do: "library", title: "open" }) : send({ do: "library", title: "show", url: "downloads" })}>{#if shell.downloads.progress !== undefined}<span class="bin" transition:fade={{ duration: 200 }}><DownloadBadge progress={shell.downloads.progress} /></span>{/if}</LibraryButton>{/if}
+    <Dock spaces={shell.standalone || shell.hidesDock ? [] : shell.spaces} {space} draft={shell.newSpace} narrow={shell.look?.narrow} find={findRow} keys={shell.tipKeys} profile={(s) => (shell.profiles?.length ? shell.profiles.find((p) => p.id === s.profile)?.name : undefined)} menu={(s, x, y) => open(spaceMenu(s, shell, "dock"), x, y, true)} {send} />
     {#if footed}<button class="side" aria-label={t("Show Sidebar")} title={t("Show Sidebar")} onclick={() => perform("toggleSidebar")}><Icon name="sidebar" /></button>{/if}
     {#if appMenuHere}<button class="side" aria-label={t("Cra menu")} title={t("Cra menu")} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); open(appMenu(shell), b.x, b.y - 6, true); }}><Icon name="more" /></button>{/if}
-    {#if shell.incognito}<span class="side"></span>{:else}<button class={["side add", { making }]} aria-label={t("Create")} aria-expanded={making} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); create?.(b.x + b.width / 2, b.y); }}><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 7h12M7 1v12" /></svg></button>{/if}
+    {#if shell.incognito}<span class="side"></span>{:else if !creating}<button class={["side add", { making }]} aria-label={t("Create")} aria-expanded={making} onclick={(e) => { const b = e.currentTarget.getBoundingClientRect(); create?.(b.x + b.width / 2, b.y); }}><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 7h12M7 1v12" /></svg></button>{/if}
   </footer>
 </aside>
 
@@ -317,6 +322,11 @@
   .caption .toggle { position: relative; left: 0; margin-right: 2px; }
   .caption .fill { order: 1; }
   .refreshes:hover, .side:hover { background: var(--hover); }
+  /* Its column leaves to the left as the page comes from the right, on the space's spring [LibrarySwipe], and comes back in 0.12 s. */
+  .column, aside > :global([data-address]) { transition: translate 0.12s ease-out, clip-path 0.12s ease-out, visibility 0s; }
+  .creating .column, .creating > :global([data-address]) { --back: calc((1 - var(--pull)) * 100%); translate: calc(-1 * var(--back)) 0; clip-path: inset(0 0 0 var(--back)); transition-duration: 0.275s; pointer-events: none;
+    transition-timing-function: linear(0, 0.157, 0.41, 0.622, 0.771, 0.865, 0.923, 0.957, 0.976, 0.987, 0.993, 0.996, 1); }
+  .creating.held .column, .creating.held > :global([data-address]) { transition: none; }
   .column { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .spaces { display: grid; flex: 1; min-height: 0; overflow: hidden; }
   /* The tabs go from 3 px above the first download, and come back over the 170 px above that. */
