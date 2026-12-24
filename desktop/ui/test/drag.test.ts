@@ -368,6 +368,16 @@ describe("a row dragged", () => {
     expect(cell(0).style.translate).toBe("");
     vi.useRealTimers();
   });
+  it("goes nowhere beside itself, but a copy of it does", () => {
+    show(list("a", "b"));
+    const at = (how: MouseEventInit) => { w.fire(w.row("b"), "dragover", { clientX: 60, clientY: rowTop(1) + 4, ...how }, { dataTransfer: data() }); flushSync(); };
+    lift("a");
+    at({});
+    expect(line()).toBeUndefined();
+    at({ ctrlKey: true });
+    w.fire(w.row("b"), "drop", { ctrlKey: true }, { dataTransfer: data() });
+    expect(w.last("moveItem")).toMatchObject({ id: "a", n: 1, on: true });
+  });
   it("leaves the list on cards, where a gap opens in its size, and floats over the pointer (7)", () => {
     const top = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetTop"), high = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
     Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get() { return nav(); } });
