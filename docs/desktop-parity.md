@@ -43,7 +43,7 @@ Cra du 24 décembre 2026 (`2b6875aa8`), 141 changements dont 48 fusions, triés 
 
 | Porté | Où | Essai |
 |---|---|---|
-| Les Boosts d'Arc à l'import, lus dans une copie (#1858) | `ArcBoostsImport.swift`, `Shell+Import.swift` | `ArcBoostsImportTests`, `shell_test` (Wine) |
+| Les Boosts d'Arc à l'import, lus dans une copie (#1858) | `ArcBoostsImport.swift`, `Shell+Import.swift` | `ArcBoostsImportTests`, `shell_test` (Wine) ; **le dossier d'un vrai Arc de Windows reste à vérifier** |
 | Edit Boost… dans la Bibliothèque | `boosts.ts` | `ui.test.ts` |
 | Air Traffic Control : une règle se glisse (#258, #2529) | `Routes.svelte`, `routeDrag.ts`, `Shell+Routes.swift` | `commands.test.ts`, `command_checks.inc`, `routes_test` |
 | Réglages ▸ General ▸ Language, et Restart Cra (#2539) | `DesktopSettings.swift`, `Texts.swift`, `Updates.swift` | `DesktopSettingsTests`, `shell_test`, `surfaces.test.ts`, `language_test` |

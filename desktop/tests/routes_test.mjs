@@ -31,10 +31,12 @@ test("routes_test", async () => {
   await until("the one under the pointer does", async () => (await seen(0)) === "1" && (await seen(1)) === "0");
   const lift = async (to) => { await real(`press ${x} ${y}`); for (let i = 1; i <= 10; i++) { await real(`move ${x} ${y + Math.round((to * i) / 10)}`); await sleep(20); } await sleep(250); };
 
+  const places = () => ui.eval(`JSON.stringify([...document.querySelectorAll(".route")].map((e) => Math.round(e.getBoundingClientRect().y)))`).then(JSON.parse);
+  const [first, second] = await places();
   await lift(pitch + 8);
   picture("held");
-  const places = await ui.eval(`JSON.stringify([...document.querySelectorAll(".route")].map((e) => Math.round(e.getBoundingClientRect().y + e.offsetHeight / 2 + screenY)))`).then(JSON.parse);
-  if (Math.abs(places[0] - y - pitch - 8) > 3 || Math.abs(places[1] - y) > 3) throw new Error(`held at ${places}, from ${y} by ${pitch + 8}`);
+  const [held, next] = await places();
+  if (Math.abs(held - first - pitch - 8) > 3 || Math.abs(next - first) > 3) throw new Error(`held at ${held}, the next at ${next}: they were at ${first} and ${second}`);
   console.log("ok: it follows the pointer, and the next one makes room");
   await real("tap Escape");
   await until("Escape puts it back", () => ui.eval(`!document.querySelector(".route.held")`));
