@@ -44,6 +44,5 @@ podman run --rm --init --network none --userns=keep-id --security-opt label=disa
   printf "#!/bin/sh\nhere=\"\$(dirname \"\$(readlink -f \"\$0\")\")\"\ncase \"\$1\" in --mcp|--cli) for each in \"\$here\"/*/*/yor-mcp; do exec \"\$each\" \"\$@\"; done ;; esac\nexec \"\$here/yor/yor-browser\" \"\$@\"\n" > $dir/AppRun; chmod 755 $dir/AppRun
   mksquashfs $dir /tmp/fs -root-owned -noappend -comp zstd -Xcompression-level 15 -quiet -no-progress
   cat /runtime /tmp/fs > "/out/Yor-$VERSION-x86_64.AppImage"; chmod 755 "/out/Yor-$VERSION-x86_64.AppImage"'
-# GitHub renames a file with a ~ in it.
-for each in "$OUT"/yor-browser*~*; do mv "$each" "${each//\~/-}"; done
+"$REPO/scripts/github-names.sh" "$OUT"
 ls -lh "$OUT" | grep -E 'yor-browser|AppImage'
