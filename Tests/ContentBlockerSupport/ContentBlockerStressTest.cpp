@@ -81,6 +81,9 @@ void TestEdgeCases() {
     Expect(!cra_blocker::ShouldBlockHosts("ads.doubleclick.net", "news.example.com"), "paused page is not blocked");
     Expect(cra_blocker::ShouldBlockHosts("ads.doubleclick.net", "other.example.com"), "unpaused page still blocks");
 
+    Expect(cra_blocker::IsPaused("news.example.com") && !cra_blocker::IsPaused("other.example.com"), "a page asks if its site is paused");
+    Expect(!cra_blocker::IsPaused("example.com"), "the site it is part of is not");
+
     // Live swap to empty and back to populated.
     cra_blocker::Publish(new cra_blocker::DomainSet());
     Expect(!cra_blocker::IsActive() && cra_blocker::Count() == 0, "empty swap deactivates blocker");

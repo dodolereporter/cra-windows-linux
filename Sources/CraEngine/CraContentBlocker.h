@@ -155,9 +155,8 @@ inline void SetPausedHosts(DomainSet hosts) {
 }
 
 inline bool IsPaused(const std::string& pageHost) {
-    auto& state = State();
-    std::shared_lock lock(state.mutex);
-    return state.pausedHosts.count(pageHost) > 0;
+    ReaderPin pin(State());
+    return pin.table && pin.table->pausedHosts && pin.table->pausedHosts->Contains(pageHost);
 }
 
 inline size_t Count() {
