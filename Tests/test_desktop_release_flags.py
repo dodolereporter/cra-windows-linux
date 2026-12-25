@@ -33,6 +33,13 @@ class ReleaseFlags(unittest.TestCase):
                 subprocess.run([REPO / "scripts/github-names.sh", folder], check=True)
                 self.assertEqual([each.name for each in pathlib.Path(folder).iterdir()], [wanted])
 
+    def test_the_packages_say_who_made_them_and_call_no_version_a_beta(self):
+        text = (REPO / "desktop/linux/packages/nfpm.yaml").read_text()
+        self.assertNotIn("${", text[text.index("  packager:"):], "nfpm puts no variable in the Arch packager")
+        winget = (REPO / "desktop/repositories/winget/YorBrowser.Yor.locale.en-US.yaml").read_text()
+        for each in (text, winget):
+            self.assertNotRegex(each, r"(?i)\ba beta\b")
+
 
 if __name__ == "__main__":
     unittest.main()
