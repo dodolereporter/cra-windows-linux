@@ -69,6 +69,7 @@ describe("the sidebar", () => {
     const tell = (favoritesCard?: boolean) => w.retell((s) => ({ ...s, spaces: s.spaces.map((x, i) => (i ? x : { ...x, favorites: [], favoritesCard })) }));
     tell(true);
     expect(card()!.textContent).toContain("Drag to add Favorites");
+    expect(card()!.querySelector("p")!.style.width).toBe("");   // Arc's own, for two lines
     card()!.querySelector("button")!.click(); flushSync();
     expect(w.last("act")).toEqual({ do: "act", id: space().id, title: "closeFavoritesCard" });
     w.fire(w.row(color), "dragstart", {}, { dataTransfer: carrying({}) });
