@@ -22,7 +22,7 @@ Le même relevé, compté dans les sources :
 | Quoi | Total | Fait | Partiel | Absent | Sans objet ou interne |
 |---|---|---|---|---|---|
 | Commandes (annexe A) | 136 | 134 | 0 | 0 | 2 |
-| Réglages enregistrés (annexe B) | 202 | 160 | 0 | 4 | 38 |
+| Réglages enregistrés (annexe B) | 204 | 162 | 0 | 4 | 38 |
 | Patchs du moteur du Mac (annexe C) | 119 | 60 | 0 | 21 à reprendre, 6 à trier | 32 |
 
 Tailles : S, une ligne, un menu ou un petit geste ; M, un sujet entier avec ses essais ; L, plusieurs écrans ou un nouveau morceau du moteur.
@@ -36,6 +36,43 @@ Repris de la dernière fusion de Cra (moteur -16), il reste, hors des tableaux :
 - **Separate From Pinned Tab** : la commande et la page gardée vivante. (M)
 - **Une extension qui ne répond plus** : le Mac l'éteint et la rallume (`ExtensionPulse`, #1766) ; rien ici. (M, C++)
 - **Recherche des réglages** : ouvrir la feuille des listes de blocage sur la ligne trouvée. (S)
+
+### Les changements de Cra repris pour la 1.0.0
+
+Cra du 24 décembre 2026 (`2b6875aa8`), 141 changements dont 48 fusions, triés un à un.
+
+| Porté | Où | Essai |
+|---|---|---|
+| Les Boosts d'Arc à l'import, lus dans une copie (#1858) | `ArcBoostsImport.swift`, `Shell+Import.swift` | `ArcBoostsImportTests`, `shell_test` (Wine) |
+| Edit Boost… dans la Bibliothèque | `boosts.ts` | `ui.test.ts` |
+| Air Traffic Control : une règle se glisse (#258, #2529) | `Routes.svelte`, `routeDrag.ts`, `Shell+Routes.swift` | `commands.test.ts`, `command_checks.inc`, `routes_test` |
+| Réglages ▸ General ▸ Language, et Restart Cra (#2539) | `DesktopSettings.swift`, `Texts.swift`, `Updates.swift` | `DesktopSettingsTests`, `shell_test`, `surfaces.test.ts`, `language_test` |
+| La carte des favoris vides, plus large quand sa phrase prend une troisième ligne | `FavoritesCard.svelte` | `language_test` (en français) |
+| Favoris dans les fenêtres détachées (#2589) | `Shell.swift`, `Sidebar.svelte` | `sidebar_checks.inc`, `ui.test.ts` |
+| New Header with 1 Item dans le menu d'un onglet (#2526) | `Shell+Picks.swift`, `menus.ts` | `sidebar_checks.inc`, `sidebar.test.ts` |
+| Fenêtre d'une extension sans icône à montrer (#2434) | `cra_view.cc` | `extension_windows_test` |
+| Lien ouvert dans un Peek, une Little Window ou Split View : couleur d'un lien visité (#2609) | `opened_link.cc` | `visited_links_test` |
+| Recherches sur les sites d'Arc dans les mots-clés du profil (#2563) | `SearchEngines.swift`, `search_engines.cc` | `library_checks.inc`, `site_searches_test` |
+| Carte vivante d'un Easel hors de la vue : plus d'images | `Easel.svelte`, `Shell+Easels.swift`, `easel_live.cc` | `easels.test.ts`, `easels_test` |
+| Extensions gérées par Cra : ce qui les remet, dans la langue de Cra (#2608) | `profile_extensions.cc` | pas d'essai à part |
+| Ni téléchargements de composants inutiles, ni histogrammes gardés sur le disque (#2635) | `mac_patches.py` | `network_test` |
+
+Venus avec la fusion, sans code à part : le blocage plus rapide, la vérification de YouTube (#2667) et les scriptlets, le bruit contre le pistage
+et la lecture de la couleur des pages du moteur ; dans la barre, effacer une page visitée garde la ligne du dossier ; Zap reste dans sa fenêtre
+(#2349) ; le verbe Archiver dans l'aperçu d'un dossier (#2607) ; les résumés et les liens instantanés en français ; les langues à deux écritures ;
+les traductions, dont le français.
+
+Propre au Mac : les compositeurs gardés pour les pages cachées, la mémoire ARM64, les scripts de page natifs (#2231), la couleur lue sur un écran P3, les
+pages des Réglages plus rapides (SwiftUI), les questions derrière Clear… (#2650), le cadre des Little Windows, Mission Control (#2596), les largeurs
+des sélecteurs d'icônes, du nom d'un Boost, des bulles et de l'aperçu d'un média, que la page règle seule ici ;
+l'iPhone ; et 5-Second Previews et Tidy Downloads, qui demandent une IA.
+
+Laissés de côté :
+
+- **Le mot quand l'affichage retombe sur le processeur** (#2637) : le moteur du Mac le dit, mais aucun écran de Cra ne le montre encore.
+- **La mémoire rendue quand Cra est masqué** (#2638) : à mesurer ici d'abord. (S)
+- **Le groupe d'onglets qu'une extension apprend de la barre latérale** (#2096) : sur le Mac, le moteur a l'appel et rien ne s'en sert encore. (M)
+- **Japonais, ukrainien et turc** : de 85 à 86 % des textes de Windows et Linux ; il en faut 90.
 
 ### Les 178 changements de Cra repris pour la bêta 4
 
@@ -94,7 +131,7 @@ Sans objet hors du Mac : l'iPhone, Mission Control, Liquid Glass, les espaces du
 | Quitter : question, téléchargements en cours | fait | Fermer la dernière fenêtre pendant un téléchargement pose la question de Cra |  |  |  | `Shell+Dialog.swift`, `downloads.cc`, `quit_test` |
 | Premier lancement : animation, import, favoris, thème | fait | Dans sa propre fenêtre ; « Try It for a Week » est sur la page d'accueil, comme sur le Mac. Windows ne laisse que la personne rendre les liens à l'autre navigateur : ses réglages s'ouvrent | non | S | H | `Shell+Onboarding.swift`, `Shell+Panel.swift` |
 | Import de Zen | fait |  |  |  |  | `ZenImporter.swift`, `Shell+Import.swift` |
-| Import d'Arc, Dia, Chrome, Edge, Firefox | partiel | Dia sous Windows sans ses espaces (fichier chiffré) ; mots de passe de Chrome sous Windows par un fichier CSV ; extensions choisies une à une, qui arrivent en pages du magasin | non | M | H | `DesktopBrowsers.swift` |
+| Import d'Arc, Dia, Chrome, Edge, Firefox | partiel | Les Boosts d'Arc viennent avec ses espaces, lus dans une copie de ce qu'il garde du compte ; sous Windows leur dossier est celui que dit son application, jamais vu sur un vrai Arc ; Dia sous Windows sans ses espaces (fichier chiffré) ; mots de passe de Chrome sous Windows par un fichier CSV ; extensions choisies une à une, qui arrivent en pages du magasin | non | M | H | `DesktopBrowsers.swift` |
 | Import du fichier exporté par Arc (`Arc Data Export.md`) | fait | Propre à Windows et Linux : pour qui n'a plus Arc, arrêté le 22 décembre 2026. Le fichier n'a ni titres, ni icônes, ni thèmes, et ne dit pas quels onglets étaient favoris : tout arrive épinglé |  |  |  | `ArcDataFile.swift`, `Shell+Import.swift`, `arc_file_test` |
 | Import de Safari, Crest, Phi, Yab, Ardia | sans objet | Ces navigateurs n'existent que sur Mac |  |  |  | `Services/Import` |
 | Menu du Dock, icône dans la barre des menus | sans objet | Remplacés par la liste de la barre des tâches (partie 15) |  |  |  | `MenuBarItem.swift` |
@@ -167,7 +204,7 @@ Sans objet hors du Mac : l'iPhone, Mission Control, Liquid Glass, les espaces du
 | Précédent et Suivant, appui long : l'historique de l'onglet | fait | Aussi au clic droit ; Ctrl-clic sur un bouton : la page dans un nouvel onglet |  |  |  | `pages.svelte.ts`, `PageOver.svelte`, `pages_test`, `taken_test` |
 | Recharger, appui long : vider le cache… | fait | Clic droit sur Recharger dans la barre de la page, comme sur Mac |  |  |  | `Shell+Address.swift`, `PaneBar.svelte` |
 | Téléchargement | fait |  |  |  |  | `Downloads.svelte`, `Shell+Downloads.swift` |
-| Bibliothèque : archives, espaces, Boosts, médias | fait | Share Boost… est dans la Bibliothèque et dans l'éditeur |  |  |  | `Library.svelte`, `boosts.ts`, `boosts_test` |
+| Bibliothèque : archives, espaces, Boosts, médias | fait | Edit Boost… est dans le menu d'un Boost ; Share Boost… est dans la Bibliothèque et dans l'éditeur |  |  |  | `Library.svelte`, `boosts.ts`, `boosts_test` |
 | Services, dictée, partage de macOS dans les menus | sans objet | Fonctions de macOS |  |  |  | `AppDelegate.swift` |
 
 ## 4. Barre de commande et raccourcis
@@ -190,7 +227,7 @@ Sans objet hors du Mac : l'iPhone, Mission Control, Liquid Glass, les espaces du
 | Raccourcis modifiables, priorité page ou Cra | fait | S'enregistrent sur la touche de la ligne ; celle qu'une autre commande a aussi est marquée ; un onglet épinglé ou un favori peut avoir la sienne, qui l'ouvre depuis n'importe quel espace ; chaque commande a sa description, et la page le menu « … » du Mac |  |  |  | `DesktopKeys.swift`, `Settings.svelte`, `Smiley.svelte`, `settings_test`, `DesktopShortcuts.swift` |
 | Un raccourci sur les autres claviers (AZERTY…) | partiel | Le moteur donne la lettre tapée ; jamais essayé sur Windows | non | S | H | `KeyboardLayoutCharacters.swift` |
 | Raccourci Little Window depuis une autre application | partiel | Ctrl+Alt+N, à changer ou à couper dans les réglages ; à essayer sous Windows et Wayland | oui | S | H | `global_keys.cc`, partie 15 |
-| Air Traffic Control : tel site dans tel espace | fait |  |  |  |  | `Routes.svelte`, `Shell+Routes.swift` |
+| Air Traffic Control : tel site dans tel espace | fait | Une règle se glisse par sa poignée pour changer l'ordre : la première qui convient sert |  |  |  | `Routes.svelte`, `routeDrag.ts`, `Shell+Routes.swift` |
 | Liens d'autres applications vers Cra | fait |  |  |  |  | `little_test` |
 | Clic sur un lien qui part dans un autre navigateur | fait |  |  |  |  | `g_external_link` |
 | Demander avant d'ouvrir une application (mailto, Zoom) | fait | La question est celle de Cra ; les sites qui ouvrent des liens sont dans les réglages, comme sur Mac, qui n'a pas de liste des applications |  |  |  | `page_tells.cc`, `link_handlers.cc`, `LinkHandlers.svelte`, `taken_test` |
@@ -283,7 +320,7 @@ Sans objet hors du Mac : l'iPhone, Mission Control, Liquid Glass, les espaces du
 | Bouton de la Bibliothèque | fait |  |  |  |  | `LibraryButton.svelte` |
 | Téléchargements, archives, espaces | fait |  |  |  |  | `library_test` |
 | Médias | fait |  |  |  |  | `media_test` |
-| Boosts dans la Bibliothèque | fait | Interrupteur, Rename, Share Boost…, Delete ; `boosts_test` passe |  |  |  | `boosts_test` |
+| Boosts dans la Bibliothèque | fait | Interrupteur, Edit Boost…, Rename, Share Boost…, Delete ; `boosts_test` passe |  |  |  | `boosts_test` |
 | Easels | fait | La page de la Bibliothèque ; voir la partie 14 |  |  |  | `EaselGrid.svelte`, `easels_test` |
 | Téléchargement : animation, vignette, glisser le fichier dehors | fait | Barre latérale cachée : un bouton de la Bibliothèque vient sur la page le recevoir |  |  |  | `DownloadFlight.svelte`, `drag_file.cc` |
 | Téléchargement : renommer, annuler le nom | fait |  |  |  |  | `DownloadRenameCard.svelte`, `Shell+Downloads.swift` |
@@ -296,7 +333,7 @@ Sans objet hors du Mac : l'iPhone, Mission Control, Liquid Glass, les espaces du
 | Sur Mac | État | Ce qui manque | C++ | Taille | Lot | Où |
 |---|---|---|---|---|---|---|
 | Installer du Chrome Web Store, retirer, options | fait |  |  |  |  | `extensions_test`, `webstore_test` |
-| Clic sur une extension, sa fenêtre | fait | La fenêtre d'Arc (barre, coins, place gardée), ou une bulle accrochée à l'icône ; un clic à côté la ferme sans rien faire d'autre |  |  |  | `popup_frame.cc`, `DesktopExtensionLook.swift`, `extension_windows_test` |
+| Clic sur une extension, sa fenêtre | fait | La fenêtre d'Arc (barre, coins, place gardée), ou une bulle accrochée à l'icône ; sans icône à montrer, la fenêtre en haut à gauche ; un clic à côté la ferme sans rien faire d'autre |  |  |  | `popup_frame.cc`, `DesktopExtensionLook.swift`, `extension_windows_test` |
 | Épingler, ordre, pastille de nombre | fait |  |  |  |  | `extensions.cc` |
 | Page Extensions des réglages | fait | Liste par profil, dossier ou fichier .crx, dans le profil de l'espace affiché ; à vérifier par `extension_menu_test` sur un moteur reconstruit |  |  |  | `Extensions.svelte`, `Shell+Extensions.swift`, `profile_extensions.cc` |
 | Raccourcis des extensions | fait | Réglables par la page de Chrome ; une commande de Cra garde sa touche, même quand la page l'a d'abord |  |  |  | `ExtensionCommands`, `Shell+Perform.swift`, `extension_windows_test` |
@@ -546,7 +583,7 @@ marque de migration ou un ancien champ, sans ligne dans les réglages.
 
 - **fait** (152) : `siteSearchHistory`, `openPinnedTabsInToday`, `showLaunchAnimation`, `tabColors`, `translucentSidebar`, `tabHoverCard`, `swipeBetweenSpaces`, `searchEngine`, `customSearchEngines`, `newTabsAtTop`, `newFoldersAtTop`, `newTabButtonAtTop`, `showToolbar`, `toolbarShowsFullURL`, `memberName`, `peekClosesOnBack`, `hasSeenImportPrompt`, `introPlayed`, `peekLinksToOtherSites`, `peekInEveryTab`, `peekExpandInSourceTab`, `peekOnShiftClick`, `littleWindowOnOptionCommandClick`, `splitMorePanes`, `splitGrid`, `splitStacks`, `splitMiddleClickAddsPane`, `groupCommandClickedLinks`, `optionShiftClickOpensTabInGroup`, `linksStayInPinnedFolders`, `folderCards`, `recentTabsInCurrentSpace`, `backgroundTabsBelowCurrent`, `autoPictureInPicture`, `autoPictureInPictureOnSpaceSwitch`, `autoPictureInPictureSites`, `adAwayEnabled`, `anudeepEnabled`, `customBlocklists`, `disabledCustomBlocklists`, `strictListsVersion`, `personalBlockFilters`, `pausedFilterHosts`, `personalFiltersEnabled`, `warnBeforeQuitting`, `autoArchiveToast`, `httpsOnly`, `websiteAppearance`, `mediaLibraryEnabled`, `mediaFolders`, `mediaHidden`, `littleWindowArchiveAfter`, `restoreWindows`, `startOnNewTab`, `newTabOpens`, `newTabPageAddress`, `homeHiddenSites`, `homePage`, `blockCookieBanners`, `boostsEnabled`, `searchSuggestions`, `commandBarCurrentSpaceOnly`, `commandBarRecentRows`, `commandBarRows`, `followSidebarOrderOnClose`, `sidebarCloseDirection`, `reuseExistingTabs`, `reopenClosedTabCurrentSpaceOnly`, `reopenClosedTabKeepsSelection`, `resetPinnedTabsOnLaunch`, `loadPinnedTabsOnLaunch`, `renamedPinnedTabsShowPage`, `showLoadedTabsInClosedFolders`, `showSpaceHeader`, `showSpaceHeaderOnSingleSpace`, `sharedFavorites`, `floatingSidebarOutline`, `favoritesPerRow`, `stretchLastFavoritesRow`, `revealHiddenSidebarAtOnce`, `libraryClickBesideCloses`, `newDocumentApps`, `profileAutoArchive`, `tabSleepTimerEnabled`, `tabSleepAfter`, `tabSleepOnMemoryPressure`, `keepActiveSites`, `nowPlayingTint`, `sidebarPlayer`, `editAddressInPlace`, `suggestionsUnderToolbarAddress`, `linkRoutes`, `showReaderButton`, `readerFont`, `readerTextSize`, `readerWidth`, `readerTheme`, `appLinks`, `notifyMe`, `developerHosts`, `disabledDefaultDeveloperHosts`, `ignoreCacheHosts`, `tabContainersEnabled`, `autoHideToolbar`, `revealToolbarAtOnce`, `autoHideLittleWindowToolbar`, `autoHidePeekToolbar`, `siteIconsOnFolders`, `tabSwitcherRingsAcrossSpaces`, `folderPreviews`, `favoriteBadgeOffHosts`, `shareThemeWithWebsites`, `favoritePreviews`, `recentPagesPreviews`, `outlookMailPreviews`, `outlookCalendarPreviews`, `notionCalendarPreviews`, `pullRequestPreviews`, `favoriteLogoOutline`, `liveCalendar`, `calendarHoverPreview`, `calendarTimeToNextMeeting`, `calendarMeetingLink`, `fadeUnloadedPinnedTabs`, `fadeUnloadedTodayTabs`, `fadeUnloadedFavorites`, `commandBarSiteColor`, `edgeToEdgeContent`, `edgeToEdgeRoundedCorners`, `pageMargin`, `darkenWebsites`, `lightWebsites`, `selectedTabGlow`, `sidebarFollowsPage`, `sidebarDensity`, `tabTextSize`, `cornerRoundness`, `narrowSidebar`, `tabHeight`, `sidebarSide`, `defaultLinkDestination`, `littleWindowShortcutEverywhere`, `openLinksInForeground`, `recentGroupColors`, `powerSavingMode`, `powerSavingOnBatteryOnly`, `powerSavingLowBatteryOnly`, `fingerprintingProtection`, `perfRecording`, `perfHidesSiteNames`, `autoArchive`, `tabSleepAtCriticalMemory`.
 - **fait depuis** (5) : `tidyTabs`, `moreFolderIcons`, `manualTabHeaders`, `downloadLocations`, `adaptiveDarkSites`.
-- **ajoutés depuis** (4) : `soundEffects`, `nowPlayingStyle`, `sidePanelHeaderAbove`, `extensionPopupsAttachedToIcon`.
+- **ajoutés depuis** (6) : `soundEffects`, `nowPlayingStyle`, `sidePanelHeaderAbove`, `extensionPopupsAttachedToIcon`, `favoritesInDraggedOutWindows`, `language` (anglais et français : les autres langues n'ont pas encore 90 % des textes).
 - **absent** (4) : `adBlocker` (le choix uBlock Origin à la place des listes de Cra, avec son installation ; l'extension s'installe par son fichier .crx, et se partage ensuite entre profils), `translateWithGoogle` (envoie le texte à Google), `chatGPTInCommandBar` (IA), `askedToStar` (la ligne « Star » de la carte de mise à jour).
 - **interne** (11) : `siteSearchHistoryDefaultMigrated`, `autoArchiveDays`, `newTabButtonDefaultMigrated`, `showStatusBar`, `toolbarDefaultMigrated`, `littleWindowOnOptionCommandClickDefaultMigrated`, `splitStacksDefaultMigrated`, `backgroundTabsBelowCurrentDefaultMigrated`, `warnBeforeQuittingDefaultMigrated`, `autoArchiveEnabled`, `commandBarScopeMigrated`.
 - **sans objet** (27) : `disableSidebarEmptyWindowDrag`, `chromeEngine`, `fullscreenVideosOwnSpace`, `hapticFeedbackOnReorder`, `hapticFeedbackOnSpaceSwipe`, `keepInMenuBar`, `allowAppleEventsJavaScript`, `liquidGlassCommandBar`, `liquidGlassSidebarControls`, `glassStyle`, `sidebarGlassActiveOnly`, `sidebarGlassMonochromeTint`, `sidebarGlassOpacity`, `tidyTabTitles`, `tidyDownloads`, `tidyGroupNames`, `groupAutoColor`, `groupEmoji`, `fiveSecondPreviews`, `askOnPage`, `instantLinks`, `sendAnonymousData`, `shareUsageStats`, `crashReports`, `askedToShare`, `switchTabsFromBehind`, `pageTopWindowDrag` (ici un clic prend toujours le premier plan, et le haut de la fenêtre la déplace déjà).
@@ -558,7 +595,8 @@ crochets de `cra_desktop` en refont d'autres.
 
 - **repris tel quel** (43) par `mac_patches.py` : `cra-dark-page-frames`, `settings-cra-owns`, `blink-xr-camera-update-uaf`, `0003-disable-autofill-download-manager`, `disable-dial-repeating-discovery`, `disable-domain-reliability`, `disable-fetching-field-trials`, `disable-fonts-googleapis-references`, `disable-intranet-redirect-detector`, `disable-mei-preload`, `disable-network-time-tracker`, `disable-profile-avatar-downloading`, `disable-untraceable-urls`, `disable-webrtc-log-uploader`, `safe_browsing-disable-incident-reporting`, `safe_browsing-disable-reporting-of-safebrowsing-over`, `safe-browsing-update-interval`, `safe-browsing-launch-update`, `blocked-popups`, `cra-history-no-expiry`, `cra-returning-page-loads-fresh`, `cra-paint-holding`, `settings-no-on-startup`, `settings-like-arc`, `cra-service-worker-bfcache-evict`, `cra-dialog-dismissal-detached-contents`, `cra-accessibility-selection-no-node`, `cra-feature-observer-after-performance-manager`, `renderer-startup-reused-process`, `tab-group-sync-closed-window`, `fingerprinting-protection`, `cra-prefs`, `cra-pip-session-gone`, `page-live-connections`, `extension-managed-by-cra`, `extension-shared-remove-hint`, `extension-shared-storage`, `extensions-manifest-v2`, `webstore-installer-own-install`, `cra-adaptive-dark-mode`, `cra-dark-site-own-theme`, `cra-dark-websites-background-threshold`, `cra-shared-worker-attach-ended` (compilé sous Linux ; Windows reste à compiler).
 - **refait** (22) : `cra-downloads`, `cra-download-tabs`, `cra-download-started-animation`, `cra-keys`, `cra-boost-tint`, `cra-content-blocking`, `cra-extension-install-prompt`, `extension-popup-no-popout-wait`, `extension-install-ui-null-tab`, `cra-permissions`, `cra-session-cookies`, `cra-close-without-asking`, `cra-page-menu`, `cra-links`, `cra-page-window-bounds`, `cra-exclusive-access-notice`, `cra-link-handlers`, `cra-native-page-dialogs`, `cra-password-save-prompt`, `extension-side-panels`, `cra-web-app-folder`, `cra-fullscreen-status`.
-- **repris depuis** : `auto-pip-tab-hidden`.
+- **repris depuis** : `auto-pip-tab-hidden`, `cra-prune-component-updater`, `cra-no-persistent-histograms`.
+- **venus avec la fusion du 24 décembre 2026** : écartés, `cra-hidden-compositor-cap` (la classe est celle du Mac) et `cra-native-scripts` (les scripts de page passent déjà par le moteur ici) ; la mémoire rendue quand Cra est masqué (`TrimMemory`) n'est pas reprise.
 - **lot F, fini** : pris tels quels, `cra-hidden-pages-tabs-query`, `cra-tabs-shown-index`, `cra-shown-pages-tabs-discard` ; refaits dans `webext_edits.py`, `cra-extension-dialogs-parent`, `cra-extension-page-chooser`, `cra-extension-popup-window`, `extension-tab-activate`, `extension-window-focus`. Écartés : `extension-profiles`, `extension-reload-location` et `extension-store-copies-install-type` ne servent qu'aux extensions de `--load-extension`, que Windows et Linux n'emploient pas ; `extensions-action-updates` dit par CDP ce qu'ici `ToolbarActionsModel` dit déjà.
 - **lot A, fini** : `cra-page-dialogs` refait (`page_place.cc`). Écartés : `cra-fedcm-dialog` (la page a toujours une fenêtre de Chrome) et `cra-find-bar-hosted-page` (`g_front` place déjà la recherche).
 - **lot J** : `cra-cast-dialog` et `cra-devtools` refaits, `speech-on-device` pris tel quel, jamais essayé avec un micro ; le modèle de Google n'existe pas pour Linux ARM. Reste `translate-ui`, avec la traduction.

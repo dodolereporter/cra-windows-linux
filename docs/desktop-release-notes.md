@@ -14,6 +14,8 @@ From an older version: install it over yours. Your data stays, also when Yor is 
 New in this one, for those who have beta 4:
 
 - **Arc's exported file.** Arc stopped on December 22. If you kept the `.md` file of its *Export Data*, Yor makes your spaces, folders and tabs again from it, on Windows and Linux: the ⋯ menu ▸ Import from Another Browser… ▸ Arc's file. That file mixes favorites, pinned and today's tabs, so they all come as pinned tabs. Nothing you already have in Yor changes.
+- **From Cra, the Mac browser Yor follows.** Its changes up to December 24: Yor's language, English or French, in Settings ▸ General; the routes of Air Traffic Control dragged into order; your favorites in the windows you make by dragging a tab out, if you turn it on in Settings ▸ Tabs & Links; and lighter, faster ad blocking.
+- **Arc's Boosts on Windows.** The import from Arc brings them too, when Arc is still installed.
 
 [What beta 4 brought](https://github.com/yorbrowser/yor/releases/tag/desktop-v0.1.0-beta.4): Tidy, the window buttons where you want them, and the warning before a dangerous site.
 
