@@ -24,9 +24,10 @@ test("visited_links_test", async () => {
     const [, r, g] = inflateSync(Buffer.concat(parts));
     return g > 200 && r < 60 ? "green" : r > 200 && g < 60 ? "red" : `${r},${g}`;
   };
+  let bar = 0;
   const at = async (name) => {
     const [left, top] = await ui.eval(`(({ x, y }) => [screenX + x, screenY + y])(document.querySelector("main").getBoundingClientRect())`);
-    return `${Math.round(left + 140)} ${Math.round(top + 40 + names.indexOf(name) * 90 + 30)}`;
+    return `${Math.round(left + 140)} ${Math.round(top + bar + 40 + names.indexOf(name) * 90 + 30)}`;
   };
   const with_ = async (key, name) => { const to = await at(name); await real(`down ${key}`); await real(`click ${to}`); await real(`up ${key}`); };
   for (const name of names) if ((await colour(name)) !== "red") throw new Error(`${name} is ${await colour(name)} already`);
@@ -46,6 +47,7 @@ test("visited_links_test", async () => {
   const menu = async (name, down) => { await real(`menu ${await at(name)}`); await sleep(500); for (let i = 0; i < down; i++) await real("tap Down"); await real("tap Return"); await page(`/seen?n=${name}`); };
   await menu("split", 3);
   await until("and one in Split View", async () => (await colour("split")) === "green");
+  bar = 32;   // The pane's own, now that there are two.
   await menu("little", 4);
   await until("and one in a Little Window", async () => (await colour("little")) === "green");
   if ((await colour("never")) !== "red") throw new Error("one nobody opened turned");

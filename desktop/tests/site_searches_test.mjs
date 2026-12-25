@@ -27,12 +27,12 @@ test("site_searches_test", async () => {
 
   await send({ do: "openTab", url: "chrome://settings/searchEngines" });
   let engines = await until("the engine's page of them opens", () => target((url) => url.startsWith("chrome://settings/searchEngines")));
-  const listed = () => engines.eval(`import("chrome://resources/js/cr.js").then((cr) => cr.sendWithPromise("getSearchEnginesList")).then((all) => JSON.stringify(all.actives.map((e) => [e.keyword, e.modelIndex ?? e.id])))`).then(JSON.parse);
+  const listed = () => engines.eval(`import("chrome://resources/js/cr.js").then((cr) => cr.sendWithPromise("getSearchEnginesList")).then((all) => JSON.stringify(all.actives.map((e) => [e.keyword, e.id])))`).then(JSON.parse);
   await until("which lists them", async () => (await listed()).some(([keyword]) => keyword === "youtube.com"));
   await sleep(500);
   picture("engines");
-  const [, index] = (await listed()).find(([keyword]) => keyword === "youtube.com");
-  await engines.eval(`chrome.send("removeSearchEngine", [${index}])`);
+  const [, id] = (await listed()).find(([keyword]) => keyword === "youtube.com");
+  await engines.eval(`chrome.send("removeSearchEngine", [${JSON.stringify(id)}])`);
   await until("YouTube is removed", async () => !(await listed()).some(([keyword]) => keyword === "youtube.com"));
   await sleep(300);
   if (await scoped("yout")) throw new Error("it still takes Tab");
