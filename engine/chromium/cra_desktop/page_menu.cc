@@ -20,6 +20,7 @@
 #include "content/public/browser/web_contents.h"
 #include "cra_desktop/cra_view.h"
 #include "cra_desktop/decisions.h"
+#include "cra_desktop/opened_link.h"
 #include "cra_desktop/shell_library.h"
 #include "cra_desktop/translator.h"
 #include "third_party/blink/public/mojom/context_menu/context_menu.mojom.h"
@@ -166,6 +167,10 @@ bool RunPageMenu(content::WebContents* contents, const content::ContextMenuParam
     return false;
   }
   if (contents) {
+    // As Chrome's own menu opens a link (RenderViewContextMenuBase::OpenURLWithExtraHeaders).
+    const GURL& document = params.frame_url.is_empty() ? params.page_url : params.frame_url;
+    NoteLink(contents, params.link_url, /*click=*/false, params.frame_origin,
+             content::Referrer::SanitizeForRequest(params.link_url, content::Referrer(document.GetAsReferrer(), params.referrer_policy)));
     Send(contents, command == kMenuOpenLinkSplitView ? "openLinkInSplit" : "openLinkInLittle", params.link_url);
   }
   return true;

@@ -28,6 +28,7 @@ class CommandLine;
 namespace content {
 struct ContextMenuParams;
 struct GlobalRenderFrameHostId;
+struct Referrer;
 class NavigationThrottleRegistry;
 class WeakDocumentPtr;
 class WebContents;
@@ -112,12 +113,13 @@ inline bool (*g_split)(BrowserWindowInterface* browser, content::WebContents* fr
 inline void (*g_navigation_throttles)(content::NavigationThrottleRegistry& registry) = nullptr;
 
 // `source`'s page opens `url` elsewhere than in its own tab, `keeps_opener` for a script that holds on to it. True: Cra
-// opened it (a Peek, a Little Window, a split), and Chrome drops it.
+// opened it (a Peek, a Little Window, a split), and Chrome drops it. `initiator_origin` and `referrer`: the frame the link is
+// in and what its request says it came from, where Chrome still has them.
 inline bool (*g_link_open)(content::WebContents* source, const GURL& url, ui::mojom::WindowOpenDisposition disposition, bool user_gesture,
-                           bool keeps_opener) = nullptr;
+                           bool keeps_opener, const std::optional<url::Origin>& initiator_origin, const content::Referrer& referrer) = nullptr;
 
 // `source`'s page starts the download of `url` itself: an Alt-click does. True: Cra opened it instead.
-inline bool (*g_download_opens)(content::WebContents* source, const GURL& url) = nullptr;
+inline bool (*g_download_opens)(content::WebContents* source, const GURL& url, const std::optional<url::Origin>& initiator_origin) = nullptr;
 
 // Another program opened `url` with the browser, which runs. True: Cra opened it.
 inline bool (*g_outside_link)(const GURL& url) = nullptr;

@@ -351,16 +351,18 @@ EDITS = mac_patches.edits() + glass_edits.edits() + [
      '#include "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h"\n' + INCLUDE),
     (DELEGATE, "  tabs::TabInterface* const source_tab =\n      source ? tabs::TabInterface::MaybeGetFromContents(source) : nullptr;\n",
      "  if (cra_desktop::g_link_open && source && params.is_renderer_initiated &&\n"
-     "      cra_desktop::g_link_open(source, params.url, params.disposition, params.user_gesture, /*keeps_opener=*/false)) {\n    return nullptr;\n  }\n\n"
+     "      cra_desktop::g_link_open(source, params.url, params.disposition, params.user_gesture, /*keeps_opener=*/false,\n"
+     "                                 params.initiator_origin, params.referrer)) {\n    return nullptr;\n  }\n\n"
      "  tabs::TabInterface* const source_tab =\n      source ? tabs::TabInterface::MaybeGetFromContents(source) : nullptr;\n"),
     (DELEGATE, "  FullscreenController* fullscreen_controller =\n      exclusive_access_manager_->fullscreen_controller();\n#if BUILDFLAG(IS_MAC)\n",
-     "  if (cra_desktop::g_link_open && source && cra_desktop::g_link_open(source, target_url, disposition, user_gesture, new_contents->HasOpener())) {\n"
+     "  if (cra_desktop::g_link_open && source && cra_desktop::g_link_open(source, target_url, disposition, user_gesture, new_contents->HasOpener(),\n"
+     "                                                          std::nullopt, content::Referrer())) {\n"
      "    return nullptr;\n  }\n\n"
      "  FullscreenController* fullscreen_controller =\n      exclusive_access_manager_->fullscreen_controller();\n#if BUILDFLAG(IS_MAC)\n"),
     (DOWNLOADS, '#include "chrome/browser/download/chrome_download_manager_delegate.h"\n',
      '#include "chrome/browser/download/chrome_download_manager_delegate.h"\n' + INCLUDE),
     (DOWNLOADS, "  // Check whether download is restricted for saved tab groups.\n",
-     "  if (cra_desktop::g_download_opens && content_initiated && cra_desktop::g_download_opens(web_contents, url)) {\n"
+     "  if (cra_desktop::g_download_opens && content_initiated && cra_desktop::g_download_opens(web_contents, url, request_initiator)) {\n"
      "    OnCheckDownloadAllowedFailed(std::move(check_download_allowed_cb));\n    return;\n  }\n\n"
      "  // Check whether download is restricted for saved tab groups.\n"),
     (STARTUP, '#include "chrome/browser/ui/startup/startup_browser_creator_impl.h"\n',

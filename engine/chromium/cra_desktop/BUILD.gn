@@ -92,6 +92,8 @@ source_set("cra_desktop") {
     "page_asks.h",
     "page_icons.cc",
     "page_icons.h",
+    "opened_link.cc",
+    "opened_link.h",
     "page_menu.cc",
     "page_menu.h",
     "page_orders.cc",

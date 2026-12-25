@@ -31,6 +31,8 @@ WHOLE = [
     "page-live-connections",
     # Settings ▸ Privacy ▸ Fingerprinting protection.
     "cra-prefs", "fingerprinting-protection",
+    # What nobody uses: parts Chrome downloads for itself, and a file of figures that go nowhere.
+    "cra-prune-component-updater", "cra-no-persistent-histograms",
     # Extensions: Manifest V2, and those shared between profiles (cra_desktop/profile_extensions.cc has the hooks' part).
     "extensions-manifest-v2", "webstore-installer-own-install", "extension-managed-by-cra", "extension-shared-remove-hint", "extension-shared-storage",
     # The blank page that holds a window's strip open is no tab to them (CraView marks it), and a page in sight isn't discarded.

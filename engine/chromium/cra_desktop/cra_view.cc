@@ -7,6 +7,7 @@
 
 #include "base/auto_reset.h"
 #include "base/base64.h"
+#include "base/command_line.h"
 #include "base/containers/fixed_flat_map.h"
 #include "base/functional/bind.h"
 #include "base/json/json_reader.h"
@@ -46,6 +47,8 @@
 #include "chrome/browser/ui/views/frame/contents_web_view.h"
 #include "chrome/browser/ui/views/frame/multi_contents_view.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
+#include "chrome/common/pref_names.h"
+#include "components/prefs/pref_service.h"
 #include "cra_desktop/picture_in_picture.h"
 #include "components/input/native_web_keyboard_event.h"
 #include "content/public/browser/navigation_controller.h"
@@ -76,6 +79,7 @@
 #include "cra_desktop/media.h"
 #include "cra_desktop/now_playing.h"
 #include "cra_desktop/link_handlers.h"
+#include "cra_desktop/opened_link.h"
 #include "cra_desktop/page_asks.h"
 #include "cra_desktop/page_icons.h"
 #include "cra_desktop/page_orders.h"
@@ -103,8 +107,6 @@
 #include "content/public/browser/render_widget_host_observer.h"
 #include "content/public/browser/ssl_status.h"
 #include "net/base/filename_util.h"
-#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
-#include "third_party/blink/public/mojom/navigation/was_activated_option.mojom.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/input/web_keyboard_event.h"
 #include "third_party/blink/public/common/input/web_mouse_event.h"
@@ -120,6 +122,7 @@
 #include "ui/display/screen.h"
 #include "ui/base/clipboard/clipboard.h"
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
+#include "ui/base/ui_base_switches.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/events/keycodes/keyboard_codes.h"
 #include "ui/gfx/animation/tween.h"
@@ -361,14 +364,6 @@ gfx::Transform Standing(const gfx::Vector2dF& scale, const gfx::PointF& centre, 
   return transform;
 }
 
-// NavigationRequest's ShouldPropagateUserActivation: a click carries over to the same host or the same site.
-bool ClickCarriesOver(const url::Origin& from, const GURL& to) {
-  using net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES;
-  return (from.scheme() == "http" || from.scheme() == "https") && to.SchemeIsHTTPOrHTTPS() &&
-         (from.host() == to.host() ||
-          net::registry_controlled_domains::SameDomainOrHost(to, from, INCLUDE_PRIVATE_REGISTRIES));
-}
-
 // A side's window is being made, and Chrome asks what kind it is.
 bool g_making_side = false;
 
@@ -556,6 +551,11 @@ class CraView::Page : public content::WebContentsObserver {
     if (!id.empty()) {
       ShellLibrary::Get().Send("", Json(base::DictValue().Set("do", "pageGone").Set("id", std::exchange(id, ""))));
     }
+  }
+  void DidOpenRequestedURL(content::WebContents* made, content::RenderFrameHost* source, const GURL& url, const content::Referrer& referrer,
+                           WindowOpenDisposition disposition, ui::PageTransition transition, bool started_from_context_menu,
+                           bool renderer_initiated) override {
+    NoteMadeForLink(url, source, referrer);
   }
   void BeforeUnloadFired(bool proceed) override {
     if (!std::exchange(asks, false)) {
@@ -1229,7 +1229,13 @@ void CraView::OnShellOrder(const std::string& window, const std::string& json) {
       g_small_windows_named = true;
       return;
     }
-    if (*run->FindString("do") == "quit") {
+    const bool restarts = *run->FindString("do") == "restart";
+    if (restarts || *run->FindString("do") == "quit") {
+      if (restarts) {
+        // Chrome opens itself again once it has ended (browser_shutdown.cc), in the language Cra has then.
+        g_browser_process->local_state()->SetBoolean(prefs::kRestartLastSessionOnShutdown, true);
+        base::CommandLine::ForCurrentProcess()->RemoveSwitch(switches::kLang);
+      }
       // Cra has asked, also about downloads: Chrome would ask again.
       base::SequencedTaskRunner::GetCurrentDefault()->PostTask(FROM_HERE, base::BindOnce([] {
         DownloadCoreService::CancelAllDownloads(DownloadCoreService::CancelDownloadsTrigger::kShutdown);
@@ -2006,6 +2012,9 @@ views::View* CraView::PopupAnchor(bool* from_right) {
   const gfx::Rect pressed = std::exchange(pressed_, gfx::Rect());
   const gfx::Rect button = clicked && !pressed.IsEmpty() ? pressed : sites_;
   *from_right = (clicked || extension_look_.popover) && !button.IsEmpty();
+  // With no icon to point at it opens as with the setting off (ExtensionPopupStyle.shown, #2434).
+  popup_look_ = extension_look_;
+  popup_look_.popover = popup_look_.popover && *from_right;
   popup_anchor_->SetBoundsRect(*from_right ? button : gfx::Rect(40, 9, 1, 1));
   return popup_anchor_;
 }
@@ -2106,7 +2115,6 @@ bool CraView::OpensPeek(content::WebContents* source, const GURL& url, const std
     if (!page || page->id.empty() || view->closing_) {
       continue;
     }
-    view->peek_click_ = ClickCarriesOver(source->GetPrimaryMainFrame()->GetLastCommittedOrigin(), url) ? url : GURL();
     base::DictValue told;
     told.Set("do", "linkOpens");
     told.Set("id", page->id);
@@ -2122,9 +2130,9 @@ bool CraView::OpensPeek(content::WebContents* source, const GURL& url, const std
       }
       return true;
     }
-    view->peek_click_ = GURL();
-    return false;
+    break;
   }
+  DropLink();
   return false;
 }
 
@@ -2755,7 +2763,7 @@ void CraView::CloseGone() {
   }
 }
 
-content::WebContents* CraView::AddPage(TabStripModel& model, const std::string& url, bool show, bool clicked, const std::pair<std::string, int>* state) {
+content::WebContents* CraView::AddPage(TabStripModel& model, const std::string& url, bool show, const std::pair<std::string, int>* state) {
   content::WebContents::CreateParams params(model.profile());
   params.initially_hidden = !show;
   std::unique_ptr<content::WebContents> contents = content::WebContents::Create(params);
@@ -2766,10 +2774,7 @@ content::WebContents* CraView::AddPage(TabStripModel& model, const std::string& 
     return added;
   }
   content::NavigationController::LoadURLParams load{GURL(url)};
-  if (clicked) {
-    load.has_user_gesture = true;
-    load.was_activated = blink::mojom::WasActivatedOption::kYes;
-  }
+  TakeLink(added, load);
   if (!url.empty()) {
     added->GetController().LoadURLWithParams(load);
   }
@@ -2797,12 +2802,8 @@ content::WebContents* CraView::AddTab(const Tabs& tabs, const std::string& id, b
     PageFor(contents)->TellAll();
     return contents;
   }
-  const bool clicked = id == tabs.peek && peek_click_ == GURL(tabs.urls.at(id)) && !peek_click_.is_empty();
-  if (id == tabs.peek) {
-    peek_click_ = GURL();
-  }
   const auto state = peek_states_.extract(id);
-  content::WebContents* contents = AddPage(strip, empty ? "" : tabs.urls.at(id), /*show=*/false, clicked, state.empty() ? nullptr : &state.mapped());
+  content::WebContents* contents = AddPage(strip, empty ? "" : tabs.urls.at(id), /*show=*/false, state.empty() ? nullptr : &state.mapped());
   PageFor(contents)->id = id;
   // Its load began before it had its id, which nobody was told: the loading bar would miss it. After this state is done with.
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(FROM_HERE, base::BindOnce([](base::WeakPtr<CraView> self, const std::string& id) {

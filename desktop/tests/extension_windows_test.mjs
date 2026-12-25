@@ -127,6 +127,23 @@ test("extension_windows_test", async () => {
   console.log("ok: and within the window, its frame counted");
   await real("tap Escape");
   await gone("Escape closes the one that points at its button");
+  // promise: #2434
+  await send({ do: "perform", title: "toggleSidebar" });
+  await until("the sidebar goes, and the icon with it", () => ui.eval(`document.querySelector("main").getBoundingClientRect().x < 20`));
+  await sleep(500);
+  const alone = new Set(windows().map(String));
+  await send({ do: "runExtension", id: `${id}` });
+  ({ its } = { its: await until("its popup opens without one", popped) });
+  await sleep(700);
+  picture("no-icon");
+  const corner = windows().filter((w) => !alone.has(String(w)) && w[2] >= 240 && w[2] < 500 && w[3] >= 120).sort((a, b) => a[2] - b[2])[0];
+  const edge = await ui.eval("screenX");
+  if (!corner || corner[3] - (corner[2] - 242) < 154 || Math.abs(corner[0] + (corner[2] - 242) / 2 - edge - 40) > 3) throw new Error(`a window at the window's top left: ${corner}, from ${edge}`);
+  console.log("ok: then it is a window at the top left of the browser's");
+  await real("tap Escape");
+  await gone("Escape closes that one too");
+  await send({ do: "perform", title: "toggleSidebar" });
+  await until("the sidebar is back", () => ui.eval(`document.querySelector("main").getBoundingClientRect().x > 100`));
   await send({ do: "setSetting", title: "extensionPopupsAttachedToIcon", url: "off" });
 
   // Its side panel.

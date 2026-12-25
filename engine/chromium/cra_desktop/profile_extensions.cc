@@ -93,6 +93,10 @@ bool Manages(const std::string& folder, const std::string& id) {
   return found != Shared().managed.end() && found->second.contains(id);
 }
 
+std::u16string ManagedHint() {
+  return Text("Cra manages this extension. Remove it, or choose its profiles, in Cra's Settings ▸ Extensions.");
+}
+
 // Kept installed where it is shared; still turned on and off, and given its sites, as any other.
 class Policy : public extensions::ManagementPolicy::Provider {
  public:
@@ -103,7 +107,7 @@ class Policy : public extensions::ManagementPolicy::Provider {
       return false;
     }
     if (error) {
-      *error = Text("Cra manages this extension. Remove it, or choose its profiles, in Cra's Settings ▸ Extensions.");
+      *error = ManagedHint();
     }
     return true;
   }
@@ -112,8 +116,16 @@ class Policy : public extensions::ManagementPolicy::Provider {
   const std::string folder_;
 };
 
-bool ManagedByCra(content::BrowserContext* context, const std::string& id) {
-  return context && Manages(FolderOf(Profile::FromBrowserContext(context)), id);
+// The words chrome://extensions says of one (SharedExtensions.managedTitle, .removalHint), in Cra's language.
+const cra::ManagedExtensionText* ManagedByCra(content::BrowserContext* context, const std::string& id) {
+  if (!context || !Manages(FolderOf(Profile::FromBrowserContext(context)), id)) {
+    return nullptr;
+  }
+  static const base::NoDestructor<cra::ManagedExtensionText> text([] {
+    const std::u16string hint = ManagedHint();
+    return cra::ManagedExtensionText{.title = base::UTF16ToUTF8(Text("Managed by Cra")), .error = hint, .hint = base::UTF16ToUTF8(hint)};
+  }());
+  return text.get();
 }
 
 const Storage* StorageOf(content::BrowserContext* context, const std::string& id, std::string& folder) {

@@ -43,6 +43,7 @@
 #include "cra_desktop/interface_ui.h"
 #include "cra_desktop/media.h"
 #include "cra_desktop/devtools.h"
+#include "cra_desktop/opened_link.h"
 #include "cra_desktop/page_asks.h"
 #include "cra_desktop/page_menu.h"
 #include "cra_desktop/page_orders.h"
@@ -218,6 +219,9 @@ class LinkThrottle : public content::NavigationThrottle {
     const bool link = handle->IsInPrimaryMainFrame() && handle->HasUserGesture() && handle->IsRendererInitiated() &&
                       !handle->GetWebContents()->GetController().IsInitialNavigation() &&
                       ui::PageTransitionCoreTypeIs(transition, ui::PAGE_TRANSITION_LINK) && !(transition & ui::PAGE_TRANSITION_FORWARD_BACK);
+    if (link) {
+      NoteLink(handle->GetWebContents(), handle->GetURL(), /*click=*/true, handle->GetInitiatorOrigin(), content::Referrer(handle->GetReferrer()));
+    }
     return link && CraView::OpensPeek(handle->GetWebContents(), handle->GetURL(), "link") ? CANCEL_AND_IGNORE : PROCEED;
   }
   const char* GetNameForLogging() override { return "CraLinkThrottle"; }
@@ -280,7 +284,7 @@ void Install() {
     }
   };
   g_link_open = [](content::WebContents* source, const GURL& url, WindowOpenDisposition disposition, bool user_gesture,
-                   bool keeps_opener) {
+                   bool keeps_opener, const std::optional<url::Origin>& initiator_origin, const content::Referrer& referrer) {
     if (disposition != WindowOpenDisposition::kCurrentTab && CraView::StopsPopup(source, url)) {
       return true;
     }
@@ -290,11 +294,15 @@ void Install() {
                       : disposition == WindowOpenDisposition::kNewBackgroundTab ? "behind"
                       : disposition == WindowOpenDisposition::kNewSplitView     ? "split"
                                                                                 : nullptr;
+    NoteOpenedLink(source, url, /*click=*/true, initiator_origin, referrer);
     return user_gesture && how && CraView::OpensPeek(source, url, how, keeps_opener);
   };
   g_block_request = &BlocksRequest;
   g_rules_let = &RulesLet;
-  g_download_opens = [](content::WebContents* source, const GURL& url) { return CraView::OpensPeek(source, url, "download"); };
+  g_download_opens = [](content::WebContents* source, const GURL& url, const std::optional<url::Origin>& initiator_origin) {
+    NoteLink(source, url, /*click=*/false, initiator_origin, content::Referrer());
+    return CraView::OpensPeek(source, url, "download");
+  };
   g_outside_link = [](const GURL& url) { return CraView::OpensOutside(url); };
   InstallTaskbar();
   g_external_link = [](const GURL& url, bool from_page, bool user_gesture) {
