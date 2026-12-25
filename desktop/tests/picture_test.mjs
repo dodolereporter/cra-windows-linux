@@ -46,6 +46,15 @@ test("picture_test", async () => {
   await until("its button pauses", () => video("paused"));
   await sleep(300);
   picture("paused");
+  // Dragged by its picture, it stays where it is let go: its button answers there, and again once it is back.
+  const drag = async (from, to) => { const ends = [from, to].map(([dx, dy]) => `${Math.round(x + dx)} ${Math.round(y + dy)}`); await real(`drag ${ends.join(" ")}`); await sleep(300); await real(`release ${ends[1]}`); await sleep(500); };
+  await drag([w / 2, h / 4], [w / 2 - 300, h / 4 + 200]);
+  await press(w / 2 - 300, h / 2 + 200);
+  await until("dragged away, its button plays there", async () => !(await video("paused")));
+  await drag([w / 2 - 300, h / 4 + 200], [w / 2, h / 4]);
+  await press(w / 2, h / 2);
+  await until("and pauses once it is dragged back", () => video("paused"));
+  await sleep(300);
   await press(16 + (w - 32) / 4, h - 10.5);
   await until("the scrubber seeks a quarter in", async () => Math.abs(await video("currentTime") - 1) < 0.15);
   await press(16 + (w - 32) * 0.75, h - 10.5);
