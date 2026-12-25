@@ -26,7 +26,7 @@ test("language_test", async () => {
   await ui.eval(`document.querySelector("[data-row=language]").scrollIntoView({ block: "center" })`);
   await sleep(300);
   picture("picked");
-  const before = shown();
+  const before = windows || shown();
   await ui.eval(`document.querySelector("[data-row=language] button").click()`).catch(() => {});
   await ended();
   if (!before) throw new Error("no window was there to begin with");
